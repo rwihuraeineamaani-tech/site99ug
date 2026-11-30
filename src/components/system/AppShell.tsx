@@ -535,6 +535,13 @@ function ShellFrame({
     return () => document.body.classList.remove("deck", "deck-light");
   }, [theme]);
 
+  // The fixed bottom bar only shows on phone screens; tell the festive snow
+  // toggle and gift boxes to float above it instead of covering the tabs.
+  useEffect(() => {
+    document.documentElement.classList.toggle("mobile-nav", groups.length > 0);
+    return () => document.documentElement.classList.remove("mobile-nav");
+  }, [groups.length]);
+
   const light = resolveTheme(theme) === "light";
 
   return (

@@ -678,3 +678,9 @@ html.festive-on .public-shell :is(a, button)[class*="rounded-full"][class*="bg-"
 .festive-gifts { animation: festive-gift-wiggle 4s ease-in-out infinite; }
 @keyframes festive-gift-wiggle { 0%,88%,100% { transform: rotate(0); } 92% { transform: rotate(-4deg); } 96% { transform: rotate(4deg); } }
 @media (prefers-reduced-motion: reduce) { .festive-card, .festive-gifts { animation: none; } }
+
+/* Keep the snow toggle and gift boxes clear of the phone bottom navigation bar */
+:root { --festive-lift: 0px; }
+@media (max-width: 767.98px) { html.mobile-nav { --festive-lift: 60px; } }
+.festive-toggle { bottom: calc(1rem + var(--festive-lift) + env(safe-area-inset-bottom)); }
+.festive-gifts { bottom: calc(0.75rem + var(--festive-lift) + env(safe-area-inset-bottom)); }

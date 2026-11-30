@@ -48,7 +48,7 @@ export function FestiveGifts() {
         onClick={() => setOpen(true)}
         aria-label="Open your Site 99 gift"
         title="Open your Site 99 gift"
-        className="festive-gifts fixed bottom-3 right-4 z-[62] flex h-auto items-end gap-0.5 p-0 drop-shadow-lg transition hover:-translate-y-1 hover:bg-transparent [&_svg]:!size-auto"
+        className="festive-gifts fixed right-4 z-[62] flex h-auto items-end gap-0.5 p-0 drop-shadow-lg transition hover:-translate-y-1 hover:bg-transparent [&_svg]:!size-auto"
       >
         {BOXES.map((b, i) => <Box key={i} {...b} />)}
       </Button>
