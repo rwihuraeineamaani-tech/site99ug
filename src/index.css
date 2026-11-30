@@ -2,7 +2,6 @@
 @tailwind components;
 @tailwind utilities;
 
-@import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;500;600;700;800;900&display=swap');
 
 @layer base {
   :root {
@@ -668,7 +667,13 @@ html.festive-on .public-shell :is(a, button)[class*="rounded-full"][class*="bg-"
 html.festive-on .public-shell :is(a, button)[class*="rounded-full"][class*="bg-"][class*="py-"] { position: relative; }
 
 
-.festive-card { animation: festive-card-in .45s cubic-bezier(.2,1.4,.4,1); }
+:root { --festive-card: 352 78% 27%; --festive-card-foreground: 44 87% 94%; --festive-gold: 45 77% 46%; --festive-accent: 45 90% 61%; --festive-backdrop: 0 0% 0%; }
+.festive-backdrop { background: hsl(var(--festive-backdrop) / .6); }
+.festive-card { font-family: 'Montserrat', system-ui, sans-serif; letter-spacing: 0; background: hsl(var(--festive-card)); color: hsl(var(--festive-card-foreground)); border-color: hsl(var(--festive-gold)); animation: festive-card-in .45s cubic-bezier(.2,1.4,.4,1); }
+.festive-card h2 { font-family: inherit; letter-spacing: 0; }
+.festive-accent { color: hsl(var(--festive-accent)); }
+.festive-card .festive-close { color: inherit; }
+.festive-card .festive-close:hover { color: inherit; background: hsl(var(--festive-card-foreground) / .1); }
 @keyframes festive-card-in { from { transform: scale(.6) translateY(30px); opacity: 0; } to { transform: none; opacity: 1; } }
 .festive-gifts { animation: festive-gift-wiggle 4s ease-in-out infinite; }
 @keyframes festive-gift-wiggle { 0%,88%,100% { transform: rotate(0); } 92% { transform: rotate(-4deg); } 96% { transform: rotate(4deg); } }

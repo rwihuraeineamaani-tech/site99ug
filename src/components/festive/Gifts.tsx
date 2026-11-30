@@ -1,5 +1,7 @@
 import { useState } from "react";
 import { X } from "lucide-react";
+import { useLocation } from "react-router-dom";
+import { Button } from "@/components/ui/button";
 
 const BOXES = [
   { box: "#c8102e", ribbon: "#f5c542", w: 34, h: 30, tilt: -6 },
@@ -21,38 +23,57 @@ function Box({ box, ribbon, w, h, tilt }: (typeof BOXES)[number]) {
 
 export function FestiveGifts() {
   const [open, setOpen] = useState(false);
+  const { pathname } = useLocation();
+  const isPortal = /^\/(portal|talent-portal)(\/|$)/.test(pathname) || pathname === "/residents/portal";
+  const isStaff = /^\/app(\/|$)/.test(pathname);
+  const message = isPortal ? {
+    title: "Your brand, our favourite gift.",
+    first: "This Christmas, we’re celebrating the trust you’ve placed in Site 99 and the stories we’ve brought to life together. Thank you for letting us be part of your journey.",
+    second: "May your festive season bring time to recharge, moments worth keeping and fresh inspiration for your brand in the New Year.",
+    signoff: "Merry Christmas, your Site 99 team.",
+  } : isStaff ? {
+    title: "To the people behind the magic.",
+    first: "Every shoot, brave idea and final edit carries a little of you. Thank you for the care and creativity you’ve poured into Site 99 this year.",
+    second: "This Christmas, make room for rest, good food and your favourite people. Here’s to creating something remarkable together in the New Year.",
+    signoff: "Merry Christmas, the Site 99 family.",
+  } : {
+    title: "A little Christmas magic from Site 99.",
+    first: "From our creative corner in Uganda to wherever you’re celebrating, we’re sending you a season full of laughter, good company and stories worth sharing.",
+    second: "May Christmas bring you joy and the New Year bring bold ideas to life. Here’s to new connections and beautiful possibilities.",
+    signoff: "With festive wishes, Site 99.",
+  };
   return (
     <>
-      <button
+      <Button variant="ghost"
         onClick={() => setOpen(true)}
         aria-label="Open your Site 99 gift"
         title="Open your Site 99 gift"
-        className="festive-gifts fixed bottom-3 right-4 z-[62] flex items-end gap-0.5 drop-shadow-lg transition hover:-translate-y-1"
+        className="festive-gifts fixed bottom-3 right-4 z-[62] flex h-auto items-end gap-0.5 p-0 drop-shadow-lg transition hover:-translate-y-1 hover:bg-transparent [&_svg]:!size-auto"
       >
         {BOXES.map((b, i) => <Box key={i} {...b} />)}
-      </button>
+      </Button>
       {open && (
-        <div className="fixed inset-0 z-[80] flex items-center justify-center bg-black/60 p-5 backdrop-blur-sm" onClick={() => setOpen(false)}>
+        <div className="festive-backdrop fixed inset-0 z-[80] flex items-center justify-center p-5 backdrop-blur-sm" onClick={() => setOpen(false)}>
           <div
             role="dialog"
             aria-label="Season's greetings from Site 99"
             onClick={(e) => e.stopPropagation()}
-            className="festive-card relative w-full max-w-sm overflow-hidden rounded-2xl border-4 border-[#d4a017] bg-[#7a0f1d] p-7 text-center text-[#fdf6e3] shadow-2xl"
+            aria-modal="true"
+            className="festive-card relative max-h-[calc(100dvh-40px)] w-full max-w-sm overflow-y-auto rounded-lg border-4 p-7 text-center shadow-2xl"
           >
-            <button onClick={() => setOpen(false)} aria-label="Close" className="absolute right-3 top-3 rounded-full p-1 hover:bg-white/10">
+            <Button variant="ghost" size="icon-sm" onClick={() => setOpen(false)} aria-label="Close" className="festive-close absolute right-2 top-2">
               <X className="h-5 w-5" />
-            </button>
+            </Button>
             <div className="mx-auto mb-3 w-fit"><Box {...BOXES[1]} /></div>
-            <p className="text-xs uppercase tracking-[0.3em] text-[#f5c542]">Season's greetings</p>
-            <h2 className="mt-2 font-serif text-2xl font-semibold">Merry Christmas from Site 99</h2>
-            <p className="mt-4 text-sm leading-relaxed text-[#fdf6e3]/90">
-              Thank you for every idea, every shoot day and every late edit that made this year ours.
-              May your December be full of good food, loud laughter and people you love.
+            <p className="festive-accent text-xs uppercase">Season's greetings</p>
+            <h2 className="mt-2 text-2xl font-semibold">{message.title}</h2>
+            <p className="mt-4 text-sm leading-relaxed">
+              {message.first}
             </p>
-            <p className="mt-3 text-sm leading-relaxed text-[#fdf6e3]/90">
-              Here's to a bolder, brighter New Year. We can't wait to create it with you.
+            <p className="mt-3 text-sm leading-relaxed">
+              {message.second}
             </p>
-            <p className="mt-5 text-sm font-semibold text-[#f5c542]">With love, the Site 99 family.</p>
+            <p className="festive-accent mt-5 text-sm font-semibold">{message.signoff}</p>
           </div>
         </div>
       )}
