@@ -644,3 +644,14 @@ body.deck { background-color: hsl(var(--paper)); color: hsl(var(--ink)); }
 .deck .eyebrow { letter-spacing: 0.14em; }
 /* Neutral pill buttons always carry an edge, so they never melt into a white card */
 .deck :is(button, a).press.rounded-full:is(.bg-paper-raised, .bg-paper) { border-width: 1px; border-style: solid; }
+
+/* Festive season */
+:root { --festive-red: 356 80% 52%; --festive-gold: 43 95% 56%; --festive-green: 145 60% 40%; --festive-blue: 205 90% 60%; }
+.festive-lights::before { content: ""; position: absolute; inset: 0 0 auto; height: 2px; background: hsl(var(--foreground) / 0.25); }
+.festive-bulb { position: relative; top: 1px; width: 7px; height: 11px; border-radius: 50% 50% 45% 45%; animation: festive-twinkle 1.6s ease-in-out infinite; }
+.festive-red { background: hsl(var(--festive-red)); --glow: var(--festive-red); }
+.festive-gold { background: hsl(var(--festive-gold)); --glow: var(--festive-gold); }
+.festive-green { background: hsl(var(--festive-green)); --glow: var(--festive-green); }
+.festive-blue { background: hsl(var(--festive-blue)); --glow: var(--festive-blue); }
+@keyframes festive-twinkle { 0%,100% { opacity: 1; box-shadow: 0 0 8px 2px hsl(var(--glow) / 0.8); } 50% { opacity: .35; box-shadow: none; } }
+@media (prefers-reduced-motion: reduce) { .festive-bulb { animation: none; } }
