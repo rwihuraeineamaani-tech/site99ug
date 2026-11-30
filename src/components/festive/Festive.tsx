@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Snowflake } from "lucide-react";
 
 /** Festive season runs 25 Nov to 6 Jan. */
@@ -9,23 +9,6 @@ export function isFestiveSeason(d = new Date()) {
 
 const KEY = "site99:festive-snow";
 const reduceMotion = () => typeof matchMedia !== "undefined" && matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-/** Small Santa hat placed on a logo. Parent must be `relative`. */
-export function SantaHat({ className = "" }: { className?: string }) {
-  if (!isFestiveSeason()) return null;
-  return (
-    <svg aria-hidden viewBox="0 0 64 52" className={`festive-hat pointer-events-none absolute ${className}`}>
-      <defs>
-        <linearGradient id="hatRed" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#e8333f" /><stop offset="1" stopColor="#9e1020" />
-        </linearGradient>
-      </defs>
-      <path d="M8 40 C14 18 30 4 50 8 C56 10 58 18 56 26 C52 20 46 18 42 22 C46 28 50 34 54 40 Z" fill="url(#hatRed)" />
-      <rect x="4" y="36" width="54" height="12" rx="6" fill="#fbfbfb" />
-      <circle cx="56" cy="28" r="6" fill="#fbfbfb" />
-    </svg>
-  );
-}
 
 function Snow() {
   const ref = useRef<HTMLCanvasElement>(null);
@@ -69,60 +52,6 @@ function Snow() {
     return () => { cancelAnimationFrame(raf); removeEventListener("resize", resize); };
   }, []);
   return <canvas ref={ref} aria-hidden className="pointer-events-none fixed inset-0 z-[60] h-full w-full" />;
-}
-
-const BULB = ["#ff3b3b", "#ffc53d", "#2fd16a", "#3da9ff", "#fff2cf"];
-
-/** SVG strand: drooping wire with glass bulbs, each twinkling on its own rhythm. */
-function Lights() {
-  const [width, setWidth] = useState(() => innerWidth);
-  useEffect(() => { const r = () => setWidth(innerWidth); addEventListener("resize", r); return () => removeEventListener("resize", r); }, []);
-  const span = width < 640 ? 70 : 90;
-  const sag = 16;
-  const { path, bulbs } = useMemo(() => {
-    const segs = Math.max(4, Math.round(width / span));
-    const seg = width / segs;
-    let d = `M0 2`;
-    const b: { x: number; y: number; rot: number; color: string; delay: number; dur: number }[] = [];
-    for (let i = 0; i < segs; i++) {
-      const x0 = i * seg, x1 = x0 + seg;
-      d += ` Q${x0 + seg / 2} ${2 + sag * 2} ${x1} 2`;
-      for (const t of [0.3, 0.7]) {
-        // point on quadratic: y = 2 + 2*sag*2*t*(1-t)
-        const x = x0 + seg * t, y = 2 + 4 * sag * t * (1 - t);
-        const slope = 4 * sag * (1 - 2 * t) / seg;
-        b.push({ x, y, rot: Math.atan(slope) * 57 + (Math.random() * 14 - 7), color: BULB[b.length % BULB.length],
-          delay: Math.random() * 4, dur: 2.4 + Math.random() * 3 });
-      }
-    }
-    return { path: d, bulbs: b };
-  }, [width, span]);
-  return (
-    <svg aria-hidden width={width} height={56} className="festive-strand pointer-events-none fixed left-0 top-0 z-[61]" style={{ overflow: "visible" }}>
-      <defs>
-        <radialGradient id="glassShine" cx="0.35" cy="0.3" r="0.7">
-          <stop offset="0" stopColor="#fff" stopOpacity="0.95" /><stop offset="0.35" stopColor="#fff" stopOpacity="0.15" /><stop offset="1" stopColor="#000" stopOpacity="0.25" />
-        </radialGradient>
-        <linearGradient id="capMetal" x1="0" x2="1">
-          <stop offset="0" stopColor="#5b5f55" /><stop offset="0.5" stopColor="#c9cbbf" /><stop offset="1" stopColor="#4a4d45" />
-        </linearGradient>
-      </defs>
-      <path d={path} fill="none" stroke="#1d2a1d" strokeWidth="2.2" strokeLinecap="round" />
-      <path d={path} fill="none" stroke="#3b4d38" strokeWidth="0.8" transform="translate(0 -0.6)" />
-      {bulbs.map((b, i) => (
-        <g key={i} transform={`translate(${b.x} ${b.y}) rotate(${b.rot})`}>
-          <g className="festive-sway" style={{ animationDelay: `${-b.delay}s`, animationDuration: `${b.dur + 2}s` }}>
-            <circle cx="0" cy="17" r="15" fill={b.color} className="festive-halo" style={{ animationDelay: `${-b.delay}s`, animationDuration: `${b.dur}s` }} />
-            <rect x="-3.2" y="0" width="6.4" height="6" rx="1" fill="url(#capMetal)" />
-            <g className="festive-glow" style={{ animationDelay: `${-b.delay}s`, animationDuration: `${b.dur}s` }}>
-              <path d="M-4.6 5.5 C-7.5 11 -6.5 21 0 24 C6.5 21 7.5 11 4.6 5.5 Z" fill={b.color} />
-              <path d="M-4.6 5.5 C-7.5 11 -6.5 21 0 24 C6.5 21 7.5 11 4.6 5.5 Z" fill="url(#glassShine)" />
-            </g>
-          </g>
-        </g>
-      ))}
-    </svg>
-  );
 }
 
 /** Sparkle and snowflake burst on every tap or click. */
@@ -172,7 +101,6 @@ export function FestiveLayer() {
   const toggle = () => { const v = !on; setOn(v); localStorage.setItem(KEY, v ? "on" : "off"); };
   return (
     <>
-      <Lights />
       {active && <Snow />}
       <button
         onClick={toggle}

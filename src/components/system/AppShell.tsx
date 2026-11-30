@@ -76,7 +76,7 @@ import { useTodo } from "@/hooks/useTodo";
 import { useChatUnread } from "@/hooks/useChatUnread";
 import { useCommunicationUnread } from "@/hooks/useCommunicationUnread";
 import logo from "@/assets/site99-logo.png";
-import { SantaHat } from "@/components/festive/Festive";
+
 import {
   Sidebar,
   SidebarContent,
@@ -552,7 +552,6 @@ function ShellFrame({
             {groups.length > 0 && <SidebarTrigger className="focus-ring" />}
             <Link to="/" className="relative shrink-0 focus-ring rounded-md">
               <img src={logo} alt="Site 99" className="h-8 w-auto md:h-12" />
-              <SantaHat />
             </Link>
             <span className="hidden sm:block h-8 w-px bg-rule" aria-hidden />
             <div className="hidden min-w-0 flex-col justify-center sm:flex">
