@@ -19,13 +19,13 @@ function Snow() {
     const dpr = Math.min(devicePixelRatio || 1, 2);
     const resize = () => { w = innerWidth; h = innerHeight; c.width = w * dpr; c.height = h * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); };
     resize(); addEventListener("resize", resize);
-    const n = Math.min(110, Math.round(innerWidth / 12));
+    const n = Math.min(34, Math.max(12, Math.round(innerWidth / 30)));
     const flakes = Array.from({ length: n }, () => ({
-      x: Math.random() * w, y: Math.random() * h, r: 0.8 + Math.random() * 2.8,
-      s: 0.3 + Math.random() * 1, d: Math.random() * Math.PI * 2,
+      x: Math.random() * w, y: Math.random() * h, r: 0.6 + Math.random() * 1.5,
+      s: 0.25 + Math.random() * 0.7, d: Math.random() * Math.PI * 2,
     }));
     // settled snow along the bottom
-    const cols = 80; const pile = new Array(cols).fill(0); const maxPile = 14;
+    const cols = 80; const pile = new Array(cols).fill(0); const maxPile = 5;
     const tick = () => {
       ctx.clearRect(0, 0, w, h);
       ctx.fillStyle = "rgba(255,255,255,0.9)";
@@ -33,10 +33,10 @@ function Snow() {
         f.y += f.s * (0.6 + f.r / 3); f.d += 0.01; f.x += Math.sin(f.d) * 0.45;
         const col = Math.max(0, Math.min(cols - 1, Math.floor((f.x / w) * cols)));
         if (f.y > h - pile[col]) {
-          if (pile[col] < maxPile && f.r > 2) pile[col] += 0.12;
+          if (pile[col] < maxPile && f.r > 1.6) pile[col] += 0.05;
           f.y = -5; f.x = Math.random() * w;
         }
-        ctx.globalAlpha = 0.5 + f.r / 6;
+        ctx.globalAlpha = 0.35 + f.r / 8;
         ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2); ctx.fill();
       }
       ctx.globalAlpha = 0.92;
