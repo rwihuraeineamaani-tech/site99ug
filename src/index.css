@@ -667,3 +667,9 @@ html.festive-on .public-shell :is(a, button)[class*="rounded-full"][class*="bg-"
   filter: drop-shadow(0 1px 1px rgb(0 0 0 / .15)); border-radius: 9999px; }
 html.festive-on .public-shell :is(a, button)[class*="rounded-full"][class*="bg-"][class*="py-"] { position: relative; }
 
+
+.festive-card { animation: festive-card-in .45s cubic-bezier(.2,1.4,.4,1); }
+@keyframes festive-card-in { from { transform: scale(.6) translateY(30px); opacity: 0; } to { transform: none; opacity: 1; } }
+.festive-gifts { animation: festive-gift-wiggle 4s ease-in-out infinite; }
+@keyframes festive-gift-wiggle { 0%,88%,100% { transform: rotate(0); } 92% { transform: rotate(-4deg); } 96% { transform: rotate(4deg); } }
+@media (prefers-reduced-motion: reduce) { .festive-card, .festive-gifts { animation: none; } }

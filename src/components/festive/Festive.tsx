@@ -1,3 +1,4 @@
+import { FestiveGifts } from "./Gifts";
 import { useEffect, useRef, useState } from "react";
 import { Snowflake } from "lucide-react";
 
@@ -102,6 +103,7 @@ export function FestiveLayer() {
   return (
     <>
       {active && <Snow />}
+      <FestiveGifts />
       <button
         onClick={toggle}
         aria-label={on ? "Stop the snow" : "Let it snow"}
