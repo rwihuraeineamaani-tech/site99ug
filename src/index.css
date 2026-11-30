@@ -645,13 +645,35 @@ body.deck { background-color: hsl(var(--paper)); color: hsl(var(--ink)); }
 /* Neutral pill buttons always carry an edge, so they never melt into a white card */
 .deck :is(button, a).press.rounded-full:is(.bg-paper-raised, .bg-paper) { border-width: 1px; border-style: solid; }
 
-/* Festive season */
-:root { --festive-red: 356 80% 52%; --festive-gold: 43 95% 56%; --festive-green: 145 60% 40%; --festive-blue: 205 90% 60%; }
-.festive-lights::before { content: ""; position: absolute; inset: 0 0 auto; height: 2px; background: hsl(var(--foreground) / 0.25); }
-.festive-bulb { position: relative; top: 1px; width: 7px; height: 11px; border-radius: 50% 50% 45% 45%; animation: festive-twinkle 1.6s ease-in-out infinite; }
-.festive-red { background: hsl(var(--festive-red)); --glow: var(--festive-red); }
-.festive-gold { background: hsl(var(--festive-gold)); --glow: var(--festive-gold); }
-.festive-green { background: hsl(var(--festive-green)); --glow: var(--festive-green); }
-.festive-blue { background: hsl(var(--festive-blue)); --glow: var(--festive-blue); }
-@keyframes festive-twinkle { 0%,100% { opacity: 1; box-shadow: 0 0 8px 2px hsl(var(--glow) / 0.8); } 50% { opacity: .35; box-shadow: none; } }
-@media (prefers-reduced-motion: reduce) { .festive-bulb { animation: none; } }
+/* Festive season (driven by html.festive-on / festive-season from FestiveLayer) */
+.festive-sway { transform-origin: 0 0; animation: festive-sway ease-in-out infinite alternate; }
+@keyframes festive-sway { from { transform: rotate(-4deg); } to { transform: rotate(4deg); } }
+.festive-glow { animation: festive-glow ease-in-out infinite; }
+.festive-halo { filter: blur(7px); opacity: .55; animation: festive-halo ease-in-out infinite; }
+@keyframes festive-glow { 0%,100% { opacity: 1; } 45% { opacity: .95; } 60% { opacity: .45; } 75% { opacity: .9; } }
+@keyframes festive-halo { 0%,100% { opacity: .6; } 45% { opacity: .5; } 60% { opacity: .05; } 75% { opacity: .45; } }
+
+.festive-burst { position: fixed; z-index: 9999; pointer-events: none; width: 0; height: 0; }
+.festive-burst > span:not(.festive-ring) { position: absolute; left: 0; top: 0; transform: translate(-50%,-50%); line-height: 1; text-shadow: 0 0 6px currentColor; animation: festive-pop .75s cubic-bezier(.2,.7,.3,1) forwards; }
+@keyframes festive-pop { 0% { opacity: 1; transform: translate(-50%,-50%) scale(.4); } 70% { opacity: 1; } 100% { opacity: 0; transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) scale(1) rotate(120deg); } }
+.festive-ring { position: absolute; left: -4px; top: -4px; width: 8px; height: 8px; border-radius: 9999px; border: 2px solid #ffd24d; box-shadow: 0 0 12px #ffd24d; animation: festive-ring .6s ease-out forwards; }
+@keyframes festive-ring { to { transform: scale(7); opacity: 0; } }
+
+/* Gold shimmer + candy cane hover on main buttons */
+html.festive-on .bg-primary:is(button, a) { position: relative; overflow: hidden; isolation: isolate; }
+html.festive-on .bg-primary:is(button, a)::after { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background: linear-gradient(110deg, transparent 30%, hsl(43 100% 75% / .55) 48%, transparent 62%); background-size: 250% 100%; animation: festive-shimmer 4.5s ease-in-out infinite; }
+html.festive-on .bg-primary:is(button, a):hover::before { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; opacity: .18;
+  background: repeating-linear-gradient(135deg, #fff 0 6px, transparent 6px 14px); }
+@keyframes festive-shimmer { 0% { background-position: 150% 0; } 60%,100% { background-position: -100% 0; } }
+
+/* Snow caps on website buttons and cards */
+html.festive-on .public-shell :is(a, button)[class*="rounded-full"][class*="bg-"][class*="py-"] { overflow: visible; }
+html.festive-on .public-shell :is(a, button)[class*="rounded-full"][class*="bg-"][class*="py-"]:not(.festive-toggle)::before { content: ""; position: absolute; left: 10%; right: 10%; top: -6px; height: 9px; pointer-events: none;
+  background: radial-gradient(ellipse 14px 7px at 12% 100%, #fff 96%, transparent), radial-gradient(ellipse 18px 9px at 38% 100%, #fff 96%, transparent), radial-gradient(ellipse 15px 8px at 64% 100%, #fff 96%, transparent), radial-gradient(ellipse 13px 6px at 88% 100%, #fff 96%, transparent), linear-gradient(#fff,#fff) bottom/100% 3px no-repeat;
+  filter: drop-shadow(0 1px 1px rgb(0 0 0 / .15)); border-radius: 9999px; }
+html.festive-on .public-shell :is(a, button)[class*="rounded-full"][class*="bg-"][class*="py-"] { position: relative; }
+
+.festive-hat { width: 34%; max-width: 64px; min-width: 22px; top: -12%; left: -5%; transform: rotate(-20deg); filter: drop-shadow(0 2px 2px rgb(0 0 0 / .25)); }
+
+@media (prefers-reduced-motion: reduce) { .festive-sway, .festive-glow, .festive-halo { animation: none; } }

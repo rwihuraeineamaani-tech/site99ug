@@ -2,6 +2,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { WipeLink } from "./ThemeWipe";
+import { SantaHat } from "./festive/Festive";
 
 const links = [
   { to: "/", label: "Frontier", n: "01" },
@@ -73,8 +74,9 @@ export const Nav = () => {
   return (
     <>
       <header className="fixed left-0 right-0 top-0 z-[100] flex items-center justify-between px-4 py-3 pt-[calc(.75rem+env(safe-area-inset-top))] md:px-16 md:py-5">
-        <Link to="/" className="flex items-center gap-2 isolate" data-hover style={{ mixBlendMode: "normal" }}>
+        <Link to="/" className="relative flex items-center gap-2 isolate" data-hover style={{ mixBlendMode: "normal" }}>
           <img src={new URL('../assets/site99-logo.png', import.meta.url).href} alt="Site 99" className={`w-auto transition-all duration-300 ${scrolled ? "h-12 md:h-20" : "h-16 md:h-36"}`} style={{ mixBlendMode: "normal", opacity: 1 }} />
+          <SantaHat className="!top-[24%] !left-[-3%] !w-[22%]" />
         </Link>
 
 
