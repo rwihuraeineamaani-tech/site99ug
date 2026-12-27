@@ -3,12 +3,13 @@ import { Link, useParams } from "react-router-dom";
 import { toast } from "sonner";
 import { Copy, ExternalLink } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
+import VideoPanel from "@/components/content/VideoPanel";
 import AppShell from "@/components/system/AppShell";
 import Seo from "@/components/Seo";
 import { Button } from "@/components/ui/button";
 import { finalCaption, profileUrl, REVIEW_LABEL, tagsOf, windowLabel, type ReviewFields } from "@/lib/postReview";
 
-type Row = ReviewFields & { id: string; title: string; platforms: string[]; stage: string; resident_id: string | null; residents?: { name: string } | null };
+type Row = ReviewFields & { posted_at: string | null; id: string; title: string; platforms: string[]; stage: string; resident_id: string | null; residents?: { name: string } | null };
 
 const copy = (text: string, what: string) => navigator.clipboard.writeText(text).then(() => toast.success(`${what} copied`));
 
@@ -24,6 +25,7 @@ export default function ReadyToPost() {
     });
   }, [id]);
 
+  const [hasVideo, setHasVideo] = useState(false);
   const at = row?.scheduled_post_at
     ? new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Africa/Kampala" }).format(new Date(row.scheduled_post_at))
     : "Time to confirm";
@@ -45,7 +47,8 @@ export default function ReadyToPost() {
           <div className="rounded-2xl border border-hairline p-4">
             <div className="flex items-center justify-between"><span className="eyebrow text-ink-faint">Final cut</span>
               {row.edit_file_url && <a href={row.edit_file_url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-sm text-signal">Open cut <ExternalLink className="h-3.5 w-3.5" /></a>}</div>
-            {!row.edit_file_url && <p className="mt-1 text-sm text-ink-soft">No cut link yet. Ask the editor.</p>}
+            {!row.edit_file_url && !hasVideo && <p className="mt-1 text-sm text-ink-soft">No cut yet. Ask the editor.</p>}
+            <VideoPanel itemId={row.id} title={row.title} postedAt={row.posted_at} staff onHasVideo={setHasVideo} />
           </div>
           <div className="rounded-2xl border border-hairline p-4">
             <div className="flex items-center justify-between"><span className="eyebrow text-ink-faint">Caption{row.client_caption ? ", edited by the client" : ""}</span>

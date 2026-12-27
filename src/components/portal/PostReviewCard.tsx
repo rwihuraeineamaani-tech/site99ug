@@ -2,6 +2,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { Ban, ExternalLink } from "lucide-react";
 import { cutLabel, parsePostLink, platformList } from "@/lib/postLinks";
+import VideoPanel from "@/components/content/VideoPanel";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { finalCaption, profileUrl, REVIEW_LABEL, tagsOf, windowLabel, type ReviewFields } from "@/lib/postReview";
@@ -15,6 +16,7 @@ export default function PostReviewCard({ item, onDone, readOnly = false, canAppr
   const [rejected, setRejected] = useState<string[]>(tagsOf(item).filter((t) => t.status === "rejected").map((t) => t.handle));
   const [note, setNote] = useState(item.client_review_note ?? "");
   const [busy, setBusy] = useState(false);
+  const [hasVideo, setHasVideo] = useState(false);
   const cancelled = !!item.cancelled_at && !item.posted_at;
   const locked = !!item.posted_at || readOnly || cancelled;
 
@@ -73,8 +75,10 @@ export default function PostReviewCard({ item, onDone, readOnly = false, canAppr
         ); })}
         {!(item.posted_links ?? []).length && (item.edit_file_url
           ? <a href={item.edit_file_url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-signal">{cutLabel(item.platforms)} <ExternalLink className="h-3.5 w-3.5" /></a>
-          : <span className="text-xs text-ink-faint">The final cut is still being edited{platformList(item.platforms) ? ` for ${platformList(item.platforms)}` : ""}.</span>)}
+          : !hasVideo && <span className="text-xs text-ink-faint">The final cut is still being edited{platformList(item.platforms) ? ` for ${platformList(item.platforms)}` : ""}.</span>)}
       </div>
+
+      <VideoPanel itemId={item.id} title={item.title} postedAt={item.posted_at} staff={readOnly} onHasVideo={setHasVideo} />
 
       <label className="mt-3 block">
         <span className="eyebrow text-ink-faint">Caption, you can edit it</span>

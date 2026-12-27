@@ -24,6 +24,7 @@ import { Plus, Trash2, Lock, ExternalLink, Ban } from "lucide-react";
 
 import { useMyAssignments } from "@/hooks/useMyAssignments";
 import AiRecommendations from "@/components/content/AiRecommendations";
+import VideoPanel from "@/components/content/VideoPanel";
 import PostExtrasEditor from "@/components/content/PostExtrasEditor";
 import { useMyRoles } from "@/hooks/useMyRoles";
 import {
@@ -237,6 +238,7 @@ export default function ContentPipeline() {
   const [addingOther, setAddingOther] = useState(false);
   const [shootAt, setShootAt] = useState("");
   const [editUrl, setEditUrl] = useState("");
+  const [hasVideo, setHasVideo] = useState(false);
   const [sentDirect, setSentDirect] = useState(false);
   const [platforms, setPlatforms] = useState<string[]>([]);
   const [captions, setCaptions] = useState("");
@@ -344,6 +346,7 @@ export default function ContentPipeline() {
     });
     setCrewNotes(row.crew_notes ?? "");
     setShootAt(row.shoot_at ?? "");
+    setHasVideo(false);
     setEditUrl(row.edit_file_url ?? "");
     setSentDirect(row.sent_direct ?? false);
     setPlatforms(row.platforms ?? []);
@@ -826,7 +829,8 @@ export default function ContentPipeline() {
               <p className="mt-1 whitespace-pre-wrap text-xs text-ink">{editing.edit_remarks}</p>
             </div>
           )}
-          <label className="mt-2 block text-sm">
+          <VideoPanel itemId={editing.id} title={editing.title} postedAt={editing.posted_at} canUpload staff onHasVideo={setHasVideo} />
+          <label className="mt-3 block text-sm">
             <span className="eyebrow text-ink-faint">Google Drive link to the cut</span>
             <input
               className={field}
@@ -849,7 +853,7 @@ export default function ContentPipeline() {
           </label>
           <Button
             className="mt-3 block"
-            disabled={busy || (!editUrl && !sentDirect)}
+            disabled={busy || (!editUrl && !sentDirect && !hasVideo)}
             onClick={() => advance("Review", { edit_file_url: editUrl || null, sent_direct: sentDirect })}
           >
             Forward for approval
@@ -869,8 +873,9 @@ export default function ContentPipeline() {
               Open the cut →
             </a>
           ) : (
-            <p className="mt-1 text-xs text-ink-soft">The editor sent it directly.</p>
+            !hasVideo && <p className="mt-1 text-xs text-ink-soft">The editor sent it directly.</p>
           )}
+          <VideoPanel itemId={editing.id} title={editing.title} postedAt={editing.posted_at} staff onHasVideo={setHasVideo} />
           <div className="mt-3">
             <span className="eyebrow text-ink-faint">Platforms to post on</span>
             <div className="mt-1.5 flex flex-wrap gap-2">
