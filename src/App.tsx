@@ -4,7 +4,7 @@ import TalentPage from "./pages/app/Talent";
 import SopsPage from "./pages/app/Sops";
 import TalentPortal from "./pages/app/TalentPortal";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Navigate, Route, Routes, useLocation } from "react-router-dom";
+import { BrowserRouter, Navigate, Route, Routes, useLocation, useParams } from "react-router-dom";
 import { AnimatePresence } from "framer-motion";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { Toaster } from "@/components/ui/toaster";
@@ -97,6 +97,7 @@ import StrategyMapBuilder from "./pages/app/strategy/MapBuilder.tsx";
 import StrategyGoals from "./pages/app/strategy/Goals.tsx";
 import StrategyApprovals from "./pages/app/strategy/Approvals.tsx";
 import ApprovalsPage from "./pages/app/Approvals.tsx";
+import { useMyRoles } from "./hooks/useMyRoles";
 import ChatPage from "./pages/app/Chat.tsx";
 import TodoPage from "./pages/app/Todo.tsx";
 import WorkPage from "./pages/app/Work.tsx";
@@ -218,8 +219,8 @@ const AnimatedRoutes = () => {
         <Route path="/app/kpi/desk" element={<RequireRole gate="staff"><KpiDesk /></RequireRole>} />
         <Route path="/app/work" element={<RequireRole gate="staff"><WorkPage /></RequireRole>} />
         <Route path="/app/todo/:id" element={<RequireRole gate="staff"><LeadershipTaskPage /></RequireRole>} />
-        <Route path="/app/chat" element={<RequireRole gate="staff"><ChatPage /></RequireRole>} />
-        <Route path="/app/chat/:threadId" element={<RequireRole gate="staff"><ChatPage /></RequireRole>} />
+        <Route path="/app/chat" element={<ChatDoor />} />
+        <Route path="/app/chat/:threadId" element={<ChatDoor />} />
         <Route path="/app/briefs" element={<RequireRole gate="staff"><BriefsPage /></RequireRole>} />
         <Route path="/app/briefs/:id" element={<RequireRole gate="staff"><BriefDetailPage /></RequireRole>} />
         <Route path="/app/announcements" element={<RequireRole gate="staff"><AnnouncementsPage /></RequireRole>} />
@@ -566,6 +567,14 @@ const AnimatedRoutes = () => {
     </ThemeWipeProvider>
   );
 };
+
+/** Alerts always point at /app/chat. A client who taps one is taken to the same chat in their portal. */
+function ChatDoor() {
+  const { isClient, isStaff, loading } = useMyRoles();
+  const { threadId } = useParams();
+  if (!loading && isClient && !isStaff) return <Navigate to={threadId ? `/portal/chat/${threadId}` : "/portal/chat"} replace />;
+  return <RequireRole gate="staff"><ChatPage /></RequireRole>;
+}
 
 const App = () => (
   <QueryClientProvider client={queryClient}>

@@ -2,6 +2,8 @@ import { useCallback, useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useMyRoles } from "@/hooks/useMyRoles";
 import { loadChatThreads } from "@/lib/chat";
+import { onChatChanged } from "@/lib/chatLive";
+import { plain } from "@/lib/chatText";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const db = supabase as any;
@@ -26,27 +28,20 @@ export function useNotificationFeed() {
   const [approvals, setApprovals] = useState<ApprovalNotice[]>([]);
   const [loaded, setLoaded] = useState(false);
 
+  const loadChats = useCallback(async () => {
+    if (!userId) return;
+    try {
+      const rows = await loadChatThreads(userId);
+      setChats(rows.filter((t) => t.unread > 0).map((t) => ({ id: t.id, name: t.person.display_name, preview: plain(t.lastMessage?.body ?? ""), unread: t.unread, at: t.lastMessage?.created_at ?? t.updated_at })));
+    } catch { /* tried again at the next check */ }
+  }, [userId]);
+  useEffect(() => onChatChanged(() => { void loadChats(); }), [loadChats]);
+
   const load = useCallback(async () => {
     if (!userId) return;
     const jobs: Promise<void>[] = [];
 
-    jobs.push(
-      loadChatThreads(userId)
-        .then((rows) =>
-          setChats(
-            rows
-              .filter((t) => t.unread > 0)
-              .map((t) => ({
-                id: t.id,
-                name: t.person.display_name,
-                preview: t.lastMessage?.body ?? "",
-                unread: t.unread,
-                at: t.lastMessage?.created_at ?? t.updated_at,
-              }))
-          )
-        )
-        .catch(() => undefined)
-    );
+    jobs.push(loadChats());
 
     if (isStaff) {
       jobs.push(
@@ -137,7 +132,7 @@ export function useNotificationFeed() {
 
     await Promise.all(jobs);
     setLoaded(true);
-  }, [userId, isStaff, isFounder, isMd, canApproveStrategy, roleKey]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [userId, isStaff, isFounder, isMd, canApproveStrategy, roleKey, loadChats]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     let live = true;

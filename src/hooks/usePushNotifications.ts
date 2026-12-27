@@ -25,7 +25,7 @@ export function usePushNotifications(userId?: string | null) {
   }, [userId]);
 
   useEffect(() => { reload(); }, [reload]);
-  useEffect(() => { let stop: (() => void) | undefined; listenForForegroundPush((title, body) => toast(title, { description: body })).then((fn) => { stop = fn; }); return () => stop?.(); }, []);
+  useEffect(() => { let stop: (() => void) | undefined; listenForForegroundPush((title, body, key) => (key?.startsWith("chat:") ? window.dispatchEvent(new Event("site99:chat-alert")) : toast(title, { id: key, description: body }))).then((fn) => { stop = fn; }); return () => stop?.(); }, []);
 
   const enable = async () => { if (!userId) return; setBusy(true); try { setStatus(await registerPush(userId)); await reload(); } catch (error) { toast.error(error instanceof Error ? error.message : "Notifications could not be enabled."); } finally { setBusy(false); } };
   const disable = async () => { if (!userId) return; setBusy(true); await disablePushForDevice(userId); await reload(); setStatus("disabled"); setBusy(false); };

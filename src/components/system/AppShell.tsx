@@ -99,6 +99,7 @@ import {
   SidebarTrigger,
   useSidebar,
 } from "@/components/ui/sidebar";
+import ChatBanner from "@/components/chat/ChatBanner";
 import { Avatar, useMyPhoto } from "@/components/system/MyAvatar";
 import { ShellTitle } from "@/components/system/shellTitle";
 import AccessLoading from "@/components/system/AccessLoading";
@@ -658,6 +659,7 @@ function ShellFrame({
     <SidebarProvider>
       <div className={cn("deck isolate relative flex min-h-screen w-full bg-paper text-ink", light && "deck-light")}>
         <div className="deck-tints" aria-hidden />
+        {userId && (isStaff || isClient) && <ChatBanner userId={userId} base={isStaff ? "/app/chat" : "/portal/chat"} />}
         {hasMenu && <ShellSidebar groups={groups} compact={navDensity === "compact"} homeTo={homeTo} />}
 
         <div className="flex-1 flex flex-col min-w-0">

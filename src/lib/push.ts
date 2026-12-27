@@ -100,10 +100,10 @@ export async function disablePushForDevice(userId: string) {
   if (token) await supabase.from("push_devices").update({ active: false }).eq("user_id", userId).eq("token", token);
 }
 
-export async function listenForForegroundPush(onPush: (title: string, body?: string) => void) {
+export async function listenForForegroundPush(onPush: (title: string, body?: string, key?: string) => void) {
   if (await pushEnvironmentStatus()) return () => undefined;
   if (Notification.permission !== "granted" || !(await isSupported())) return () => undefined;
   const config = (await pushConfig())!;
   const messaging = await firebaseMessaging(config);
-  return onMessage(messaging, (payload) => onPush(payload.data?.title ?? payload.notification?.title ?? "Site 99", payload.data?.body ?? payload.notification?.body));
+  return onMessage(messaging, (payload) => onPush(payload.data?.title ?? payload.notification?.title ?? "Site 99", payload.data?.body ?? payload.notification?.body, payload.data?.eventKey));
 }

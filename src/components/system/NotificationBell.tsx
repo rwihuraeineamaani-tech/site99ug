@@ -74,7 +74,7 @@ export default function NotificationBell() {
         <div className="max-h-[26rem] overflow-y-auto">
           <Section title="Messages" count={chats.length}>
             {chats.map((c) => (
-              <Link key={c.id} to={`${appBase}/chat`} className="flex min-h-14 items-center gap-3 px-4 py-3 hover:bg-paper-sunken">
+              <Link key={c.id} to={`${appBase}/chat/${c.id}`} className="flex min-h-14 items-center gap-3 px-4 py-3 hover:bg-paper-sunken">
                 <MessageSquare className="h-4 w-4 shrink-0 text-signal" />
                 <div className="min-w-0 flex-1">
                   <div className="flex items-baseline justify-between gap-2">

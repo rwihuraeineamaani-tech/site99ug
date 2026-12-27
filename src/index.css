@@ -716,6 +716,27 @@ body.deck { background-color: hsl(var(--paper)); color: hsl(var(--ink)); }
   .deck .mobile-page .stat > .display { order: -1; margin: 0 0 0.25rem; font-size: clamp(1.0625rem, 5.4vw, 1.375rem); }
 }
 
+/* --- Chat ---------------------------------------------------------------- */
+.deck .chat-screen { background: hsl(var(--paper)); }
+.deck .chat-bar { background: hsl(var(--paper)); }
+.deck header.chat-bar { box-shadow: 0 1px 0 hsl(var(--rule)); }
+.deck .chat-field { border: 1px solid hsl(var(--rule-strong) / 0.7); border-radius: 14px; background: hsl(var(--paper-raised)); }
+.deck .chat-field:focus-within { border-color: hsl(var(--signal)); }
+.deck .bubble { border-radius: 16px; }
+.deck .bubble-in { background: hsl(240 6% 24%); color: hsl(var(--ink)); }
+.deck.deck-light .bubble-in { background: hsl(240 8% 92.5%); }
+.deck .bubble-in .bg-paper-sunken { background: hsl(var(--paper) / 0.7); }
+.deck .bubble-out { background: #c5281e; color: #fff; }
+.deck .bubble-tail-in { border-bottom-left-radius: 4px; }
+.deck .bubble-tail-out { border-bottom-right-radius: 4px; }
+.deck .chat-day { background: hsl(var(--paper)); box-shadow: 0 0 0 1px hsl(var(--rule)); }
+.deck .chat-react { background: hsl(var(--paper-raised)); box-shadow: 0 0 0 1px hsl(var(--rule)), 0 3px 8px -4px hsl(240 8% 10% / 0.4); }
+.deck .chat-react.ring-1 { box-shadow: 0 0 0 1.5px hsl(var(--signal)); }
+html:has(.chat-screen) :is(.festive-toggle, .festive-gifts) { display: none; }
+@keyframes chat-drop { from { transform: translateY(-120%); opacity: 0; } to { transform: none; opacity: 1; } }
+.chat-drop { animation: chat-drop 0.32s cubic-bezier(0.2, 0.9, 0.3, 1.1); }
+@media (prefers-reduced-motion: reduce) { .chat-drop { animation: none; } }
+
 /* --- Phone shell -------------------------------------------------------- */
 .deck .tabbar { border-radius: 14px; }
 /* The plate that slides under the page you are on, and the red ball in the middle. */

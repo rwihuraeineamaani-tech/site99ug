@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { CalendarPlus, ChevronRight, Plus, SlidersHorizontal } from "lucide-react";
 import Scene from "@/components/phone/Scene";
@@ -7,7 +7,6 @@ import { StatusChip, type StateTone } from "@/components/system/StatusChip";
 import { useShellTitle } from "@/components/system/shellTitle";
 import type { CalendarEntry } from "@/lib/calendarFeed";
 import type { PersonKpi } from "@/lib/kpiPay";
-import type { ChatMessage, ChatThread } from "@/lib/chat";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { cn } from "@/lib/utils";
 
@@ -103,63 +102,6 @@ export function PhoneKpi({ p, month, money, targetName }: { p: PersonKpi; month:
           <li className="flex min-h-14 items-center justify-between gap-3 text-base font-extrabold"><span>Expected</span><span className="num">{money(p.expected)}</span></li>
         </Pane>
       ) : <PhoneEmpty>Your base salary has not been entered yet.</PhoneEmpty>}
-    </div>
-  );
-}
-
-/* ---------- Chat ---------- */
-const letters = (n: string) => n.split(/\s+/).map((w) => w[0]).slice(0, 2).join("").toUpperCase();
-export const Face = ({ name, n = 0 }: { name: string; n?: number }) => <span aria-hidden className={cn("round ball grid h-12 w-12 shrink-0 place-items-center rounded-full text-[15px] font-extrabold text-white", ["", "ball-1", "ball-2", "ball-3"][n % 4])}>{letters(name)}</span>;
-
-export function PhoneChatList({ threads, base, ago, onNew }: { threads: ChatThread[]; base: string; ago: (d: string) => string; onNew: () => void }) {
-  return (
-    <div>
-      <button type="button" onClick={onNew} className="pane focus-ring mb-3 flex min-h-[54px] w-full items-center gap-3 rounded-xl px-4 text-base font-bold text-signal"><Plus className="h-[22px] w-[22px]" strokeWidth={2.4} aria-hidden />New chat</button>
-      {threads.length ? (
-        <Pane>{threads.map((t, i) => (
-          <li key={t.id}>
-            <Link to={`${base}/${t.id}`} className="focus-ring flex min-h-[76px] items-center gap-3 rounded-md py-3">
-              <Face name={t.person.display_name} n={i} />
-              <span className="min-w-0 flex-1">
-                <span className="flex items-baseline gap-2"><span className="min-w-0 flex-1 truncate text-base font-bold text-ink">{t.person.display_name}</span>{t.lastMessage && <span className="shrink-0 text-[13px] text-ink-soft">{ago(t.lastMessage.created_at)}</span>}</span>
-                <span className="mt-0.5 flex items-center gap-2"><span className={cn("min-w-0 flex-1 truncate text-sm", t.unread ? "font-semibold text-ink" : "text-ink-soft")}>{t.lastMessage?.body ?? t.person.subtitle}</span>{t.unread > 0 && <span className="tiny num grid h-[22px] min-w-[22px] shrink-0 place-items-center rounded-full bg-signal px-1.5 text-xs font-bold text-white" aria-label={`${t.unread} unread`}>{t.unread}</span>}</span>
-              </span>
-            </Link>
-          </li>
-        ))}</Pane>
-      ) : <PhoneEmpty>No chats yet. Start one with a colleague or a client.</PhoneEmpty>}
-    </div>
-  );
-}
-
-export function PhoneThread({ thread, messages, userId, sending, onSend }: { thread: ChatThread; messages: ChatMessage[]; userId: string | null; sending: boolean; onSend: (text: string) => Promise<void> }) {
-  const [text, setText] = useState("");
-  const end = useRef<HTMLDivElement>(null);
-  useEffect(() => { end.current?.scrollIntoView({ block: "end" }); }, [messages.length]);
-  const send = async (e: React.FormEvent) => { e.preventDefault(); const t = text.trim(); if (!t || sending) return; await onSend(t); setText(""); };
-  return (
-    <div className="flex min-h-[calc(100dvh-13.5rem)] flex-col">
-      <ShellName name={thread.person.display_name} />
-      <ol className="flex flex-1 flex-col justify-end gap-2 pb-4">
-        {!messages.length && <li className="my-auto text-center text-base text-ink-soft">Say hello to {thread.person.display_name}.</li>}
-        {messages.map((m, i) => {
-          const mine = m.sender_id === userId, d = m.created_at.slice(0, 10), fresh = i === 0 || messages[i - 1].created_at.slice(0, 10) !== d;
-          return (
-            <li key={m.id} className="contents">
-              {fresh && <span className="mb-1 mt-3 self-center text-[13px] font-semibold text-ink-soft">{day(d, { weekday: "long", day: "numeric", month: "long" }).replace(",", "")}</span>}
-              <span className={cn("max-w-[82%] rounded-xl px-3.5 py-2.5", mine ? "self-end bg-signal text-white" : "pane self-start text-ink")}>
-                <span className="block whitespace-pre-wrap break-words text-base leading-snug">{m.body}</span>
-                <span className={cn("num mt-1 block text-right text-[13px] leading-none", mine ? "text-white" : "text-ink-soft")}>{new Date(m.created_at).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "Africa/Kampala" })}</span>
-              </span>
-            </li>
-          );
-        })}
-      </ol>
-      <form onSubmit={send} className="sticky bottom-[calc(6.1rem+env(safe-area-inset-bottom))] z-10 flex items-end gap-2 rounded-xl">
-        <textarea rows={1} value={text} onChange={(e) => setText(e.target.value)} placeholder="Message" aria-label={`Message ${thread.person.display_name}`} className="field max-h-32 min-h-[52px] flex-1 resize-none !bg-paper-raised px-3.5 py-3.5 text-base shadow-sm [field-sizing:content]" />
-        <button type="submit" disabled={sending || !text.trim()} className="btn-red focus-ring min-h-[52px] rounded-lg bg-signal px-5 text-base font-bold !text-white disabled:opacity-60">{sending ? "Sending" : "Send"}</button>
-      </form>
-      <div ref={end} className="scroll-mb-40" />
     </div>
   );
 }

@@ -8,6 +8,8 @@ export type ChatThread = {
   person: ChatPerson;
   lastMessage: ChatMessage | null;
   unread: number;
+  /** The latest messages, newest first, for searching the list. */
+  recent: ChatMessage[];
 };
 
 type ThreadRow = { id: string; updated_at: string };
@@ -46,6 +48,7 @@ export async function loadChatThreads(userId: string): Promise<ChatThread[]> {
       ...thread,
       person: directory.get(otherId) ?? { user_id: otherId, display_name: "Conversation", person_kind: "staff", subtitle: "Site 99" },
       lastMessage: threadMessages[0] ?? null,
+      recent: threadMessages,
       unread: threadMessages.filter((m) => m.sender_id !== userId && m.created_at > ownRead).length,
     };
   });
@@ -58,19 +61,35 @@ export async function openDirectChat(targetUser: string): Promise<string> {
   return String(data);
 }
 
-export async function loadThreadMessages(threadId: string): Promise<ChatMessage[]> {
+export async function loadThreadMessages(threadId: string, max = 200): Promise<ChatMessage[]> {
   const { data, error } = await supabase
     .from("chat_messages")
     .select("id,thread_id,sender_id,body,created_at,edited_at")
     .eq("thread_id", threadId)
-    .order("created_at", { ascending: true });
+    .order("created_at", { ascending: false })
+    .limit(max);
   if (error) throw error;
-  return (data as unknown as ChatMessage[]) ?? [];
+  return ((data as unknown as ChatMessage[]) ?? []).reverse();
 }
 
-export async function sendChatMessage(threadId: string, userId: string, body: string) {
-  const { error } = await supabase.from("chat_messages").insert({ thread_id: threadId, sender_id: userId, body: body.trim() } as never);
+export async function sendChatMessage(threadId: string, userId: string, body: string, id: string = crypto.randomUUID()) {
+  const { error } = await supabase.from("chat_messages").insert({ id, thread_id: threadId, sender_id: userId, body: body.trim() } as never);
   if (error) throw error;
+}
+
+export async function editChatMessage(id: string, body: string) {
+  const { data, error } = await supabase.from("chat_messages").update({ body, edited_at: new Date().toISOString() } as never).eq("id", id).select("id");
+  if (error) throw error;
+  if (!data?.length) throw new Error("That message could not be changed.");
+}
+export async function deleteChatMessage(id: string) {
+  const { error } = await supabase.from("chat_messages").delete().eq("id", id);
+  if (error) throw error;
+}
+/** When the other person last had this chat open. */
+export async function loadSeenAt(threadId: string, me: string): Promise<string | null> {
+  const { data } = await supabase.from("chat_participants").select("user_id,last_read_at").eq("thread_id", threadId);
+  return ((data as unknown as ParticipantRow[]) ?? []).find((p) => p.user_id !== me)?.last_read_at ?? null;
 }
 
 export async function markChatRead(threadId: string, userId: string) {

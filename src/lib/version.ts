@@ -3,6 +3,20 @@ export type Release = { version: string; date: string; title: string; notes: str
 
 export const RELEASES: Release[] = [
   {
+    version: "3.2.0",
+    date: "2026-12-27",
+    title: "A new chat",
+    notes: [
+      "Type @ to point to a client, a post, a shoot, a project or a colleague. Press the name to open it.",
+      "Hold a message to react, answer, copy, change or delete it, or to add it to your to-dos.",
+      "Emojis have their own panel with search. One to three emojis alone show large.",
+      "A chat opens at what is new and stays still while you read older messages.",
+      "See when a message was seen and when someone is typing.",
+      "New messages drop in from the top while you use the app. Press one to open that chat.",
+      "Pin chats, show only unread, team or clients, and search inside messages.",
+    ],
+  },
+  {
     version: "3.1.0",
     date: "2026-12-27",
     title: "Every page tidied up on the phone",

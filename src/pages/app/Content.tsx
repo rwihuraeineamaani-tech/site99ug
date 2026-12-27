@@ -201,7 +201,7 @@ export default function ContentPipeline() {
   const [loading, setLoading] = useState(true);
   const [view, setView] = useState<"board" | "list" | "archive">("board");
   const [q, setQ] = useState("");
-  const [owner, setOwner] = useState("all");
+  const [owner, setOwner] = useState(() => new URLSearchParams(location.search).get("owner") ?? "all");
   const [type, setType] = useState("all");
   const [person, setPerson] = useState("all");
   const [stage, setStage] = useState("all");
