@@ -3,6 +3,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import Seo from "@/components/Seo";
 import AppShell from "@/components/system/AppShell";
+import { DateTile } from "@/components/phone/PhonePages";
 import { PageHeader, SectionHeading, StatusChip } from "@/components/system";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -454,10 +455,9 @@ export default function Shoots() {
       />
 
       {canEditContent && (
-        <div className="mt-6 flex flex-wrap items-center gap-2">
-          <span className="eyebrow text-ink-faint">New shoot day</span>
-          <select className="h-10 w-full max-w-xs rounded-lg border px-3 text-sm focus-ring sm:w-auto" defaultValue="" onChange={(e) => { newDay(e.target.value); e.currentTarget.value = ""; }}>
-            <option value="">Pick a client or project…</option>
+        <div className="flex flex-wrap items-center gap-2 md:mt-6">
+          <select aria-label="New shoot day" className="field min-h-12 w-full text-base sm:w-auto md:max-w-xs" defaultValue="" onChange={(e) => { newDay(e.target.value); e.currentTarget.value = ""; }}>
+            <option value="">New shoot day: pick a client</option>
             <optgroup label="Clients">
               {residents.map((r) => (
                 <option key={r.id} value={`r:${r.id}`}>
@@ -476,7 +476,7 @@ export default function Shoots() {
         </div>
       )}
 
-      <div className="mt-10">
+      <div className="mt-5 md:mt-10">
         <SectionHeading
           index="01"
           title={tab === "wrapped" ? "Wrapped" : tab === "all" ? "Every shoot day" : "Planned"}
@@ -492,7 +492,7 @@ export default function Shoots() {
               {t === "planned" ? "Planned" : t === "wrapped" ? "Wrapped" : "All"}
             </button>
           ))}
-          <div className="ml-auto flex gap-2">
+          <div className="flex gap-2 max-md:hidden md:ml-auto">
             {(["list", "calendar"] as const).map((m) => (
               <button
                 key={m}
@@ -588,49 +588,20 @@ export default function Shoots() {
                     onClick={() => setOpenId(d.id)}
                     className="w-full text-left px-4 py-4 hover:bg-paper-sunken focus-ring"
                   >
-                    <div className="flex flex-wrap items-center gap-3">
-                      <CalendarDays className="h-4 w-4 text-ink-faint shrink-0" />
-                      <span className="font-semibold">{ownerName(d)}</span>
-                      <StatusChip value={STATUS_LABEL[d.status] ?? d.status} tone={d.status === "draft" ? "amber" : wrapped ? "neutral" : "active"} />
-                      <span className="num text-xs text-ink-soft">
-                        {wrapped ? `shot ${d.shoot_date ?? "—"}` : d.shoot_date ?? "no date yet"}
-                      </span>
-                      {amCrewOn(d.id) && (
-                        <span className="rounded-full bg-signal/10 px-2 py-0.5 text-[11px] font-semibold text-signal">You're on this</span>
-                      )}
-                      <span className="ml-auto pr-8 text-xs text-ink-faint">
-                        {list.length} idea{list.length === 1 ? "" : "s"}
-                      </span>
-                    </div>
-                    <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-ink-soft">
-                      <span className="inline-flex items-center gap-1">
-                        <Clock className="h-3.5 w-3.5 text-ink-faint" />
-                        {d.call_time ? <span className="num">{d.call_time}</span> : "call time to be set"}
-                      </span>
-                      <span className="inline-flex items-center gap-1">
-                        <MapPin className="h-3.5 w-3.5 text-ink-faint" />
-                        {d.location || "location to be set"}
-                      </span>
-                      <span className="inline-flex items-center gap-1">
-                        <Users className="h-3.5 w-3.5 text-ink-faint" />
-                        {names.length ? names.slice(0, 3).join(", ") + (names.length > 3 ? ` +${names.length - 3}` : "") : "no crew yet"}
-                      </span>
-                      <span className="inline-flex items-center gap-1">
-                        <Camera className="h-3.5 w-3.5 text-ink-faint" />
-                        {kit.length ? `${kit.length} item${kit.length === 1 ? "" : "s"} of gear` : "no gear booked"}
-                      </span>
-                      {d.brief_sent_at && <span className="text-ink-faint">brief sent</span>}
-                    </div>
-                    {list.length > 0 && (
-                      <div className="mt-2 flex flex-wrap gap-1.5">
-                        {list.slice(0, 4).map((i) => (
-                          <span key={i.id} className="rounded-full bg-paper-sunken px-2 py-0.5 text-[11px] text-ink-soft">
-                            {i.title}
-                          </span>
-                        ))}
-                        {list.length > 4 && <span className="text-[11px] text-ink-faint">+{list.length - 4} more</span>}
+                    <div className="flex items-center gap-3.5">
+                      <DateTile date={d.shoot_date} />
+                      <div className="min-w-0 flex-1 md:pr-8">
+                        <div className="text-base font-bold leading-snug">{ownerName(d)}</div>
+                        <div className="mt-0.5 text-sm leading-snug text-ink-soft">{[d.call_time ? `Call at ${d.call_time.slice(0, 5)}` : "No call time yet", d.location || "no place yet", `${list.length} ${list.length === 1 ? "idea" : "ideas"}`].join(", ")}</div>
+                        <div className="mt-0.5 text-sm leading-snug text-ink-soft">{[names.length ? names.slice(0, 3).join(", ") + (names.length > 3 ? ` and ${names.length - 3} more` : "") : "No crew yet", kit.length ? `${kit.length} ${kit.length === 1 ? "item" : "items"} of gear` : "no gear booked"].join(", ")}</div>
+                        <div className="mt-1.5 flex flex-wrap gap-1.5">
+                          <StatusChip value={STATUS_LABEL[d.status] ?? d.status} tone={d.status === "draft" ? "amber" : wrapped ? "neutral" : "active"} />
+                          {d.brief_sent_at && <StatusChip value="Brief sent" tone="neutral" />}
+                          {amCrewOn(d.id) && <StatusChip value="You are on this" tone="violet" />}
+                        </div>
                       </div>
-                    )}
+                      <ChevronRight className="h-5 w-5 shrink-0 text-ink-faint md:hidden" aria-hidden />
+                    </div>
                   </button>
                   {canEditContent && (
                     <button

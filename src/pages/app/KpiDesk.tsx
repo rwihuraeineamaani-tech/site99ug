@@ -68,9 +68,9 @@ export default function KpiDesk() {
       eyebrow="KPI desk"
       title="Targets, scores and pay."
       lede={`${monthLabel(month)}${closed ? " · closed and locked" : ""}`}
-      actions={<div className="flex flex-wrap gap-2">
-        <input type="month" value={month.slice(0, 7)} onChange={(e) => e.target.value && setMonth(`${e.target.value}-01`)} className="h-9 rounded-md border border-rule bg-paper-raised px-2 text-base md:text-sm" aria-label="Month" />
-        {!closed && <Button size="sm" variant="outline" onClick={closeMonth}>Close month</Button>}
+      actions={<div className="flex w-full items-center gap-2">
+        <input type="month" value={month.slice(0, 7)} onChange={(e) => e.target.value && setMonth(`${e.target.value}-01`)} className="field min-h-11 min-w-0 flex-1 text-base md:text-sm" aria-label="Month" />
+        {!closed && <Button size="sm" variant="outline" className="min-h-11 shrink-0" onClick={closeMonth}>Close month</Button>}
       </div>}
     />
     {closed && <div className="mb-5 rounded-lg border border-rule bg-paper-raised p-3 text-sm text-ink-soft">This month is closed. Figures are locked for payroll.</div>}
@@ -99,14 +99,13 @@ export default function KpiDesk() {
         </div>)}
       </section>
     ) : (
-      <div className="grid gap-2">
-        {people.map((p) => <section key={p.member.user_id} className="rounded-lg border border-rule bg-paper-raised">
-          <button onClick={() => setOpen(open === p.member.user_id ? null : p.member.user_id)} className="flex w-full flex-wrap items-center justify-between gap-3 p-3 text-left focus-ring">
-            <span><span className="font-semibold">{nameOf(p)}</span> <span className="text-xs text-ink-faint">{p.member.title}{p.pay?.is_head ? " · Head" : ""}</span></span>
-            <span className="flex flex-wrap items-center gap-3 text-sm">
-              <span className="num">{p.score}%</span>
+      <div className="surface divide-y divide-rule overflow-hidden !p-0">
+        {people.map((p) => <section key={p.member.user_id} >
+          <button onClick={() => setOpen(open === p.member.user_id ? null : p.member.user_id)} className="flex min-h-[72px] w-full items-center justify-between gap-3 px-4 py-3 text-left hover:bg-paper-sunken focus-ring">
+            <span className="min-w-0 flex-1"><span className="block text-base font-bold leading-snug">{nameOf(p)}</span><span className="block text-sm text-ink-soft">{[p.member.title, p.pay?.is_head ? "Head" : null, p.pay ? ugx(p.expected) : "no salary entered"].filter(Boolean).join(", ")}</span></span>
+            <span className="flex shrink-0 flex-col items-end gap-1.5 md:flex-row md:items-center md:gap-3">
+              <span className="num text-base font-bold">{p.score}%</span>
               <StatusChip value={!p.hasTargets ? "No targets" : p.allTargetsMet ? "All hit" : "Missing"} tone={!p.hasTargets ? "neutral" : p.allTargetsMet ? "done" : "warn"} />
-              <span className="num text-ink-soft">{p.pay ? ugx(p.expected) : "No salary"}</span>
             </span>
           </button>
           {open === p.member.user_id && <PersonEditor p={p} month={month} settings={settings} residents={residents} locked={closed} userId={roles.userId} isAdmin={roles.has("admin")} onSaved={reload} />}

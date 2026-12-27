@@ -72,7 +72,7 @@ export default function PortalMoney() {
 
   return (
     <PortalPage title="Money" lede="What you have been billed, what you have paid, and your shoot fund." client={client} loading={loading}>
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 md:gap-4 lg:grid-cols-4">
         <PortalCard title="Billed so far">
           <div className="num text-xl font-extrabold">
             <Money amount={billed} />

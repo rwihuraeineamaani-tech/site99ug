@@ -7,6 +7,8 @@ import { PageHeader, Segmented, StatusChip } from "@/components/system";
 import StatCard from "@/components/admin/StatCard";
 import AssignWorkDialog from "@/components/todo/AssignWorkDialog";
 import { Button } from "@/components/ui/button";
+import { useIsMobile } from "@/hooks/use-mobile";
+import { PhoneWork } from "@/components/phone/PhonePages";
 import { useMyRoles } from "@/hooks/useMyRoles";
 import { loadLeadershipTasks, personName, type LeadershipTask, type StaffPerson, type TaskAssignee } from "@/lib/leadershipTasks";
 import { cn } from "@/lib/utils";
@@ -17,8 +19,9 @@ const dueLabel = (task: LeadershipTask) => {
   const d = task.due_at.slice(0, 10);
   if (d < today()) return "Overdue";
   if (d === today()) return "Due today";
-  return new Date(task.due_at).toLocaleDateString(undefined, { day: "numeric", month: "short" });
+  return new Date(task.due_at).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
 };
+const dueDay = (task: LeadershipTask) => new Date(task.due_at as string).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
 const isLate = (task: LeadershipTask) =>
   Boolean(task.due_at) && task.due_at!.slice(0, 10) < today() && !["accepted", "cancelled"].includes(task.status);
 
@@ -31,6 +34,7 @@ const COLUMNS: { key: string; label: string; hint: string; match: (t: Leadership
 
 export default function WorkPage() {
   const roles = useMyRoles();
+  const phone = useIsMobile();
   const [tab, setTab] = useState<"board" | "people">("board");
   const [scope, setScope] = useState<"mine" | "all">("mine");
   const [loading, setLoading] = useState(true);
@@ -92,11 +96,11 @@ export default function WorkPage() {
       lede={loading ? "Loading assigned work…" : `${open.length} job${open.length === 1 ? "" : "s"} still running, ${late.length} past the deadline, ${waiting.length} waiting for your sign-off.`}
       actions={<div className="flex flex-wrap gap-2">
         <AssignWorkDialog people={people} residents={residents} onCreated={() => setBeat((v) => v + 1)} />
-        <Button variant="outline" size="sm" onClick={() => setBeat((v) => v + 1)}>Refresh</Button>
+        <Button variant="outline" size="sm" className="max-md:hidden" onClick={() => setBeat((v) => v + 1)}>Refresh</Button>
       </div>}
     />
 
-    <div className="mb-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+    <div className="mb-5 grid gap-3 max-md:hidden sm:grid-cols-2 xl:grid-cols-4">
       <StatCard label="Running" value={String(open.length)} hint="not finished yet" />
       <StatCard label="Past deadline" value={String(late.length)} hint="needs a nudge" />
       <StatCard label="Waiting on you" value={String(waiting.length)} hint="ready for sign-off" />
@@ -108,7 +112,9 @@ export default function WorkPage() {
       <Segmented value={scope} onChange={(v: "mine" | "all") => setScope(v)} options={[{ value: "mine", label: "Given by me" }, { value: "all", label: "Everything I can see" }]} />
     </div>
 
-    {tab === "board" ? (
+    {tab === "board" && phone ? (
+      <PhoneWork groups={[COLUMNS[2], COLUMNS[0], COLUMNS[1], COLUMNS[3]]} rows={visible.flatMap((t) => { const c = COLUMNS.find((x) => x.match(t)); return c ? [{ id: t.id, group: c.key, title: t.title, who: names(t), due: t.status === "accepted" ? "Done" : isLate(t) ? `Late, was due ${dueDay(t)}` : dueLabel(t) === "Due today" ? "Due today" : t.due_at ? `Due ${dueDay(t)}` : "No deadline", late: isLate(t), urgent: t.status !== "accepted" && (t.priority === "urgent" || t.priority === "high") }] : []; })} />
+    ) : tab === "board" ? (
       <div className="grid gap-4 lg:grid-cols-2 xl:grid-cols-4">
         {COLUMNS.map((column) => {
           const rows = visible.filter(column.match);
@@ -149,6 +155,6 @@ export default function WorkPage() {
           </div>
     )}
 
-    {!loading && visible.length === 0 && tab === "board" ? <p className="mt-6 text-center text-sm text-ink-soft">Nothing assigned yet, start with “Assign work” at the top.</p> : null}
+    {!loading && !phone && visible.length === 0 && tab === "board" ? <p className="mt-6 text-center text-sm text-ink-soft">Nothing assigned yet, start with “Assign work” at the top.</p> : null}
   </AppShell>;
 }

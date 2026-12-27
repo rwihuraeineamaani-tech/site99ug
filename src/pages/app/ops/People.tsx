@@ -309,7 +309,7 @@ export default function People() {
                   </div>
                   <ul className="mt-3 space-y-2 text-sm">
                     {notes.filter((n) => n.user_id === sel.user_id).map((n) => (
-                      <li key={n.id} className="rounded-lg border border-rule p-2"><span className="eyebrow text-[10px] text-ink-soft">{n.kind} · {new Date(n.created_at).toLocaleDateString()} · {members.find((m) => m.user_id === n.author_id)?.display_name ?? "HR"}</span><p>{n.body}</p></li>
+                      <li key={n.id} className="rounded-lg border border-rule p-2"><span className="eyebrow text-[10px] text-ink-soft">{n.kind} · {new Date(n.created_at).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })} · {members.find((m) => m.user_id === n.author_id)?.display_name ?? "HR"}</span><p>{n.body}</p></li>
                     ))}
                   </ul>
                 </section>

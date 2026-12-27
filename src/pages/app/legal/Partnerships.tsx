@@ -202,7 +202,7 @@ export default function Partnerships() {
                 <StatusChip value={r.status} />
               </div>
               <div className="mt-3 text-xs text-ink-soft">
-                {niceDate(r.starts_on)} → {niceDate(r.ends_on)} · Owner: {memberName(r.owner_user_id)}
+                {niceDate(r.starts_on)} to {niceDate(r.ends_on)} · Owner: {memberName(r.owner_user_id)}
               </div>
               {canSeeMoney && r.split_value != null && (
                 <div className="mt-2 text-sm num">

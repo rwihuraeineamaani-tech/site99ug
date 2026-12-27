@@ -99,8 +99,8 @@ export default function OpsOverview() {
           { to: "/app/ops/deadlines", label: "Deadlines" },
           { to: "/app/ops/report", label: "Weekly report" },
         ].map((l) => (
-          <Link key={l.to} to={l.to} className="ctl eyebrow px-5 py-2.5 focus-ring">
-            {l.label} →
+          <Link key={l.to} to={l.to} className="tab-btn focus-ring">
+            {l.label}
           </Link>
         ))}
       </div>

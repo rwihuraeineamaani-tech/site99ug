@@ -46,7 +46,7 @@ export default function FinanceProjections({ compact = false }: { compact?: bool
     <div className="space-y-4">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <p className="eyebrow text-[10px] text-signal">Projections</p>
+          <p className="eyebrow text-[10px] text-signal max-md:hidden">Projections</p>
           <p className="text-sm text-ink-soft">Where the money is heading, built from signed contracts, recurring bills, open invoices and the last six months of the cashbook.</p>
         </div>
         {compact ? (
@@ -65,11 +65,11 @@ export default function FinanceProjections({ compact = false }: { compact?: bool
         )}
       </div>
 
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {figures.map((f) => (
-          <div key={f.label} className="tile rounded-2xl p-4">
+          <div key={f.label} className="surface rounded-2xl p-4">
             <p className="eyebrow text-[10px] text-ink-faint">{f.label}</p>
-            <p className="mt-2 font-display text-xl tabular-nums">{f.value}</p>
+            <p className="mt-1.5 text-base font-bold tabular-nums md:text-xl">{f.value}</p>
           </div>
         ))}
       </div>

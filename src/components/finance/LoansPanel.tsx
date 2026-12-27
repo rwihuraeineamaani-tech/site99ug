@@ -1,3 +1,4 @@
+import { AddFold } from "@/components/phone/PhonePages";
 import { useCallback, useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
@@ -144,7 +145,8 @@ export default function LoansPanel({ onChanged }: { onChanged?: () => void }) {
   return (
     <section className="space-y-10">
       <div>
-        <SectionHeading index="01" title="Record a loan" hint="Money lent out, or borrowed" />
+        <SectionHeading index="01" title="Record a loan" hint="Money lent out, or borrowed" className="max-md:hidden" />
+        <AddFold label="Record a loan">
         <div className="surface rounded-2xl p-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <label className="text-sm">
             <span className="eyebrow text-ink-faint">Direction</span>
@@ -191,6 +193,7 @@ export default function LoansPanel({ onChanged }: { onChanged?: () => void }) {
             </button>
           </div>
         </div>
+        </AddFold>
       </div>
 
       <div>
@@ -201,12 +204,12 @@ export default function LoansPanel({ onChanged }: { onChanged?: () => void }) {
             const paid = paidFor(l.id);
             return (
               <li key={l.id} className="px-4 py-3 flex flex-wrap items-center gap-3">
-                <span className="font-medium">{l.counterparty_name}</span>
+                <span className="text-base font-bold max-md:basis-full">{l.counterparty_name}</span>
                 <StatusChip value={l.direction === "out" ? "lent out" : "borrowed"} tone={l.direction === "out" ? "amber" : "blue"} />
                 <Money amount={l.principal_ugx} className="font-semibold" />
                 <span className="text-[11px] text-ink-faint">
-                  repaid <Money amount={paid} /> of <Money amount={target} /> · from {dayLabel(l.start_on)}
-                  {l.schedule_note ? ` · ${l.schedule_note}` : ""}
+                  Repaid <Money amount={paid} /> of <Money amount={target} />, from {dayLabel(l.start_on)}
+                  {l.schedule_note ? `, ${l.schedule_note}` : ""}
                 </span>
                 <StatusChip value={LOAN_STATUS_LABEL[l.status] ?? l.status} tone={TONE[l.status] ?? "neutral"} />
                 <div className="ml-auto flex items-center gap-2">

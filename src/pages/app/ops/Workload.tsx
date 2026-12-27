@@ -67,7 +67,7 @@ export default function Workload() {
               <span className="text-xs text-ink-soft flex-1">{d.location || "No location yet"}</span>
               <StatusChip value={d.status} />
               <Link to="/app/shoots" className="text-xs text-signal font-semibold">
-                Open →
+                Open
               </Link>
             </li>
           ))}

@@ -66,10 +66,10 @@ export default function ProductionFund() {
         {months.map((m) => <button key={m} className={`tab-btn focus-ring ${m === month ? "hero-ink" : ""}`} onClick={() => setMonth(m)}>{label(m)}</button>)}
       </div>
 
-      <div className="grid gap-3 sm:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         {[["Estimate sent", Number(budget?.estimate_ugx ?? 0)], ["Approved limit", lim], ["Moved into the fund", drawn], ["Left to request", Math.max(lim - used, 0)]].map(([t, v]) => (
           <div key={t as string} className="rounded-2xl border border-rule bg-paper-raised p-4 shadow-sm">
-            <div className="eyebrow text-ink-faint">{t}</div><div className="mt-1 text-xl font-semibold"><Money amount={v as number} /></div>
+            <div className="eyebrow text-ink-faint">{t}</div><div className="mt-1 text-base font-bold md:text-xl"><Money amount={v as number} /></div>
           </div>
         ))}
       </div>

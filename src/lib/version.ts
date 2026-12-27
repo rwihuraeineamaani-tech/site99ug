@@ -3,6 +3,19 @@ export type Release = { version: string; date: string; title: string; notes: str
 
 export const RELEASES: Release[] = [
   {
+    version: "3.1.0",
+    date: "2026-12-27",
+    title: "Every page tidied up on the phone",
+    notes: [
+      "KPI, To-Do, Chat, Work, Briefs, the pipeline, Calendar, Clients, SOPs, Shoot days and more have new phone pages.",
+      "Lists come first. Forms that add something open from one button.",
+      "A page inside another page has an arrow back.",
+      "Calendar on a phone has a strip of days at the top. Press a day to see only that day.",
+      "Dates read the same way everywhere, such as 27 Dec 2026.",
+      "Nothing is cut off at the side any more, and small grey text is bigger and darker.",
+    ],
+  },
+  {
     version: "3.0.1",
     date: "2026-12-27",
     title: "A cleaner side menu",

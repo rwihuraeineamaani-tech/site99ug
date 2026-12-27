@@ -69,24 +69,24 @@ export default function SopsPage() {
       ) : (
         <>
           <div className="mb-5 flex flex-wrap gap-2">
-            <input className={`${input} max-w-xs`} placeholder="Search procedures…" value={q} onChange={(e) => setQ(e.target.value)} />
-            <select className={`${input} max-w-[14rem]`} value={dept} onChange={(e) => setDept(e.target.value)}>
+            <input className="field min-h-11 w-full text-base md:max-w-xs" placeholder="Search procedures…" value={q} onChange={(e) => setQ(e.target.value)} />
+            <select className="field min-h-11 w-full text-base md:max-w-[14rem]" value={dept} onChange={(e) => setDept(e.target.value)}>
               <option value="">All departments</option>
               {SOP_DEPARTMENTS.map((d) => <option key={d.key} value={d.key}>{d.label}</option>)}
             </select>
           </div>
           {!shown.length && <p className="rounded-md border border-rule p-5 text-sm text-ink-soft">No procedures here yet{isAdmin ? ", add one with New SOP." : "."}</p>}
-          <div className="grid gap-3 md:grid-cols-2">
+          <div className="grid gap-3 max-md:block max-md:divide-y max-md:divide-rule max-md:overflow-hidden max-md:rounded-xl max-md:bg-paper-raised max-md:shadow-sm md:grid-cols-2">
             {shown.map((s) => (
-              <button key={s.id} onClick={() => setOpen(s.id)} className="rounded-xl border border-rule bg-paper-raised p-5 text-left hover:border-signal/50 focus-ring">
+              <button key={s.id} onClick={() => setOpen(s.id)} className="w-full p-4 text-left md:rounded-xl md:border md:border-rule md:bg-paper-raised md:p-5 hover:border-signal/50 focus-ring">
                 <div className="mb-2 flex flex-wrap items-center gap-2">
-                  <span className="eyebrow text-[10px] text-ink-faint">{deptLabel(s.department)}</span>
+                  <span className="text-sm text-ink-soft">{deptLabel(s.department)}</span>
                   {s.status !== "published" && <StatusChip tone={s.status === "draft" ? "warn" : "neutral"} value={s.status} />}
-                  {s.status === "published" && (iRead(s) ? <span className="text-[11px] text-acc-lime">read v{s.version}</span> : <span className="text-[11px] text-signal">not read yet</span>)}
+                  {s.status === "published" && (iRead(s) ? <StatusChip value="Read" tone="teal" /> : <StatusChip value="Not read yet" tone="amber" />)}
                 </div>
-                <div className="font-semibold">{s.title}</div>
+                <div className="text-base font-bold leading-snug">{s.title}</div>
                 {s.summary && <p className="mt-1 line-clamp-2 text-sm text-ink-soft">{s.summary}</p>}
-                <div className="mt-3 text-[11px] text-ink-faint">{s.sections.steps?.length ?? 0} steps · owner {s.owner_role || "—"}{s.version ? ` · v${s.version}` : ""}</div>
+                <div className="mt-2 text-sm text-ink-soft">{[`${s.sections.steps?.length ?? 0} steps`, s.owner_role ? `owned by ${s.owner_role}` : null, s.version ? `version ${s.version}` : null].filter(Boolean).join(", ")}</div>
               </button>
             ))}
           </div>
@@ -219,7 +219,7 @@ function SopView({ sop, read, canEdit, canSeeReads, reads, onBack, onEdit, onCha
             {versions.map((v) => (
               <li key={v.id} className="flex flex-wrap items-center gap-3">
                 <b>v{v.version}</b>
-                <span className="text-ink-faint">{new Date(v.created_at).toLocaleDateString()}</span>
+                <span className="text-ink-faint">{new Date(v.created_at).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}</span>
                 <span className="text-ink-soft">{v.change_note || "—"}</span>
                 {canEdit && <button className="ml-auto text-xs text-signal" onClick={() => restore(v)}>Restore</button>}
               </li>

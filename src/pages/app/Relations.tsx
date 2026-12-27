@@ -14,7 +14,7 @@ type Contract = { id: string; resident_id: string; title: string; status: string
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const db = supabase as any;
-const day = (d: string) => new Date(d).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
+const day = (d: string) => new Date(d).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
 const daysTo = (d: string) => Math.ceil((new Date(d).getTime() - Date.now()) / 86400000);
 
 const TITLES: Record<string, { title: string; lede: string }> = {

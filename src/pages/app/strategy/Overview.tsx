@@ -1,3 +1,4 @@
+import { ItemRow, Pane } from "@/components/phone/PhonePages";
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
@@ -119,7 +120,14 @@ export default function StrategyOverview() {
             <SearchInput value={q} onChange={setQ} placeholder="Find a client" />
           </FilterBar>
 
-          <ul className="surface rounded-2xl overflow-hidden divide-y divide-rule mt-4">
+          <Pane className="md:hidden">
+            {rows.map((row) => { const state = reviewState(row.plan?.review_state); return (
+              <ItemRow key={row.resident.id} to={`/app/residents/${row.resident.id}/strategy`} title={row.resident.name} sub={`With ${nameOf(row.owner)}, ${row.live} live ${row.live === 1 ? "goal" : "goals"}, ${row.approvedTargets} of ${row.targets} targets approved`}
+                tags={[{ value: REVIEW_LABEL[state], tone: REVIEW_TONE[state] }, ...(row.waiting ? [{ value: `${row.waiting} waiting`, tone: "amber" as const }] : []), ...(row.overdue ? [{ value: `${row.overdue} past date`, tone: "stop" as const }] : []), ...(!row.hasMap ? [{ value: "No map yet" }] : [])]} />
+            ); })}
+            {rows.length === 0 && <li className="py-5 text-center text-base text-ink-soft">No clients match that.</li>}
+          </Pane>
+          <ul className="surface rounded-2xl overflow-hidden divide-y divide-rule mt-4 max-md:hidden">
             {rows.map((row) => {
               const state = reviewState(row.plan?.review_state);
               return (

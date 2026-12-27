@@ -48,8 +48,8 @@ function dueLabel(due: string | null) {
   if (!due) return "No deadline";
   const day = due.slice(0, 10);
   if (day === todayISO()) return "Due today";
-  if (isOverdue(due)) return `Late, was due ${new Date(due).toLocaleDateString()}`;
-  return `Due ${new Date(due).toLocaleDateString()}`;
+  if (isOverdue(due)) return `Late, was due ${new Date(due).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}`;
+  return `Due ${new Date(due).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}`;
 }
 
 function statusTone(status: string): "done" | "warn" | "neutral" {
@@ -142,7 +142,7 @@ export function SignOffPanel({ work, index = "01" }: { work: AssignedWork; index
               </Link>
               <span className="text-xs text-ink-faint">{names(work, task.id)}</span>
               <span className="ml-auto text-xs text-ink-faint">
-                {task.submitted_at ? `Sent ${new Date(task.submitted_at).toLocaleDateString()}` : ""}
+                {task.submitted_at ? `Sent ${new Date(task.submitted_at).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}` : ""}
               </span>
             </div>
             {task.submitted_update && <p className="text-xs text-ink-soft line-clamp-2">{task.submitted_update}</p>}
@@ -164,7 +164,7 @@ export function SignOffPanel({ work, index = "01" }: { work: AssignedWork; index
                 Send back
               </button>
               <Link to={`/app/todo/${task.id}`} className="ml-auto text-[11px] text-signal focus-ring">
-                Open task →
+                Open task
               </Link>
             </div>
           </li>

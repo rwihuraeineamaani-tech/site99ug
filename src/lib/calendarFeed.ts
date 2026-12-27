@@ -117,10 +117,10 @@ export async function loadCalendar(from: string, to: string): Promise<CalendarDa
         date: s.shoot_date?.slice(0, 10) ?? "",
         kind: "shoot",
         title: names.get(s.resident_id ?? "") ?? "Shoot day",
-        note: [s.call_time ?? "", s.location ?? ""].filter(Boolean).join(" · ") || s.status,
-        to: "/app/shoots",
+        note: [s.call_time?.slice(0, 5) ?? "", s.location ?? ""].filter(Boolean).join(" · ") || s.status,
+        to: `/app/shoots/${s.id}`,
         residentId: s.resident_id,
-        time: s.call_time ?? undefined,
+        time: s.call_time?.slice(0, 5) ?? undefined,
       })
     );
 

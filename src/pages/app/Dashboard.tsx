@@ -454,7 +454,7 @@ function DeskDashboard() {
                     </button>
                   </div>
                   <Link to="/app/calendar" className="inline-flex min-h-10 items-center text-xs font-semibold text-signal focus-ring whitespace-nowrap">
-                    Full calendar →
+                    Full calendar
                   </Link>
                 </div>
                 <div className="grid gap-2 md:grid-cols-7">
@@ -514,7 +514,7 @@ function DeskDashboard() {
                       <StatusChip value={p.platform} tone="violet" />
                       <span className="text-xs text-ink-faint truncate">{p.handle}</span>
                       <Link to="/app/residents" className="ml-auto eyebrow text-signal focus-ring whitespace-nowrap">
-                        Add the week →
+                        Add the week
                       </Link>
                     </li>
                   ))}

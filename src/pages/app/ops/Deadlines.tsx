@@ -107,7 +107,7 @@ export default function Deadlines() {
               <StatusChip value={r.kind} tone="violet" />
               {r.to && (
                 <Link to={r.to} className="text-xs text-signal font-semibold">
-                  Open →
+                  Open
                 </Link>
               )}
             </li>

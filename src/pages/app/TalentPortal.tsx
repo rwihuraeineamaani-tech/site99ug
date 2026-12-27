@@ -9,7 +9,7 @@ import { useMyRoles } from "@/hooks/useMyRoles";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const db = supabase as any;
-const day = (d: string | null) => (d ? new Date(d).toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short", year: "numeric" }) : "—");
+const day = (d: string | null) => (d ? new Date(d).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", year: "numeric" }) : "—");
 const daysTo = (d: string) => Math.ceil((new Date(d).getTime() - Date.now()) / 86400000);
 
 type Booking = { id: string; booked_on: string; fee_ugx: number; status: string; brief: string | null; shoot_day_id: string | null; campaign_id: string | null };
@@ -96,7 +96,7 @@ export default function TalentPortal() {
                   <span className="text-ink-soft">{c.usage_terms ?? ""}{c.territory ? ` · ${c.territory}` : ""}</span>
                   <StatusChip value={c.status} />
                   {c.ends_on && c.status === "signed" && daysTo(c.ends_on) <= 45 && <StatusChip value={daysTo(c.ends_on) < 0 ? "usage ended" : `${daysTo(c.ends_on)} days left`} tone="amber" />}
-                  <span className="ml-auto text-[11px] text-ink-faint">{day(c.starts_on)} → {day(c.ends_on)}</span>
+                  <span className="ml-auto text-[11px] text-ink-faint">{day(c.starts_on)} to {day(c.ends_on)}</span>
                 </li>
               ))}
               {!contracts.length && <li className="px-5 py-4 text-sm text-ink-soft">No agreements yet.</li>}
@@ -117,7 +117,7 @@ export default function TalentPortal() {
                 return (
                   <div key={c.id} className="surface rounded-2xl p-4">
                     <div className="flex items-center gap-2"><span className="display text-base flex-1">{c.name}</span><StatusChip value={c.status} /></div>
-                    <div className="mt-2 text-[11px] text-ink-faint">{day(c.starts_on)} → {day(c.ends_on)} · {c.platforms.join(", ")}</div>
+                    <div className="mt-2 text-[11px] text-ink-faint">{day(c.starts_on)} to {day(c.ends_on)} · {c.platforms.join(", ")}</div>
                     <div className="mt-3 text-sm text-ink-soft">Campaign reach {sum(rs, "reach").toLocaleString()} · engagements {sum(rs, "engagements").toLocaleString()}</div>
                     {mine.length > 0 && <div className="text-sm">Your posts: reach {sum(mine, "reach").toLocaleString()} · engagements {sum(mine, "engagements").toLocaleString()}</div>}
                   </div>

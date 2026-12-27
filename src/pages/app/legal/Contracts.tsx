@@ -502,7 +502,7 @@ export default function Contracts() {
                 </div>
               </div>
               <div className="text-xs text-ink-soft w-40">
-                {niceDate(r.starts_on)} → {niceDate(r.ends_on)}
+                {niceDate(r.starts_on)} to {niceDate(r.ends_on)}
               </div>
               <StatusChip value={dueLabel(r.ends_on)} tone={dueTone(r.ends_on)} />
               {canSeeMoney && (

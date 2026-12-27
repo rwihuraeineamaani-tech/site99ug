@@ -696,6 +696,26 @@ body.deck { background-color: hsl(var(--paper)); color: hsl(var(--ink)); }
 
 .deck .todo-late::before { content: ''; position: absolute; left: 0; top: 0.6rem; bottom: 0.6rem; width: 3px; border-radius: 2px; background: hsl(var(--signal)); }
 
+@media (min-width: 768px) { .deck .stat > .display.stat-long { font-size: 1.375rem; white-space: nowrap; } }
+/* --- Phones: every page keeps to the width, reads at arm's length, and says its name once -- */
+@media (max-width: 767.98px) {
+  .deck .mobile-page .grid > * { min-width: 0; }
+  .deck :is([role="dialog"], [role="alertdialog"]):not(.festive-card) { background: hsl(var(--paper) / 0.97); }
+  .deck :is(.mobile-page, [role="dialog"]) :is(.text-xs, .text-\[9px\], .text-\[10px\], .text-\[10\.5px\], .text-\[11px\], .text-\[11\.5px\], .text-\[12px\]):not(.tiny) { font-size: 0.8125rem; line-height: 1.4; }
+  .deck :is(.mobile-page, [role="dialog"]) .text-ink-faint:not(svg) { color: hsl(var(--ink-soft)); }
+  .deck .mobile-page .border-dashed { border-style: solid; border-color: hsl(var(--hair)); }
+  .deck .mobile-page :is(.mt-10, .mt-12, .mt-14, .mt-16) { margin-top: 1.75rem; }
+  .deck [data-top] .page-lede { display: none; }
+  .deck [data-top] .page-head:not(:has(.page-acts)) { display: none; }
+  .deck [data-top] .page-head:has(.page-acts > .max-md\:hidden:only-child) { display: none; }
+  .deck .mobile-page .page-acts > :is(button, a):only-child { flex: 1; min-height: 3rem; font-size: 1rem; }
+  .deck .mobile-page .stat { display: flex; flex-direction: column; padding: 0.875rem 1rem; }
+  .deck .mobile-page .stat > .stat-long { white-space: nowrap; }
+  .deck .mobile-page .stat > .display.stat-long { font-size: clamp(0.9375rem, 4.3vw, 1.125rem); }
+  .deck .mobile-page .page-acts > button:only-child { justify-content: center; }
+  .deck .mobile-page .stat > .display { order: -1; margin: 0 0 0.25rem; font-size: clamp(1.0625rem, 5.4vw, 1.375rem); }
+}
+
 /* --- Phone shell -------------------------------------------------------- */
 .deck .tabbar { border-radius: 14px; }
 /* The plate that slides under the page you are on, and the red ball in the middle. */

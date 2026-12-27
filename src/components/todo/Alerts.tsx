@@ -37,7 +37,7 @@ export function alertWords(status: PushStatus): { text: string; action: "turn-on
 
 function AlertAction({ push }: { push: Push }) {
   const { action } = alertWords(push.status);
-  if (action === "turn-on") return <Button className="min-h-11 shrink-0" disabled={push.busy} onClick={push.enable}>{push.busy ? "Turning on…" : "Turn on"}</Button>;
+  if (action === "turn-on") return <Button className="hero-btn min-h-11 shrink-0 !bg-white !text-[#17171b]" disabled={push.busy} onClick={push.enable}>{push.busy ? "Turning on…" : "Turn on"}</Button>;
   if (action === "open-tab") return <Button asChild variant="outline" className="min-h-11 shrink-0"><a href={window.location.href} target="_blank" rel="noreferrer">Open in a new tab</a></Button>;
   return null;
 }
@@ -47,11 +47,11 @@ export function AlertsOffCard({ push }: { push: Push }) {
   const mobile = useIsMobile();
   if (push.status === "checking" || push.status === "enabled") return null;
   return (
-    <section aria-label="Alerts are off" className="mb-4 flex flex-col gap-3 rounded-xl border border-signal/40 bg-signal/10 p-4 sm:flex-row sm:items-center">
-      <BellOff aria-hidden className="h-5 w-5 shrink-0 text-signal" />
-      <div className="min-w-0 flex-1">
-        <h2 className="text-sm font-semibold text-ink">Alerts are off on this {mobile ? "phone" : "computer"}. Your reminders will not ring.</h2>
-        <p className="mt-1 text-sm text-ink-soft">{alertWords(push.status).text}</p>
+    <section aria-label="Alerts are off" className="hero-ink mb-4 flex flex-wrap items-center gap-3 p-4">
+      <BellOff aria-hidden className="h-6 w-6 shrink-0" />
+      <div className="min-w-0 flex-1 basis-40">
+        <h2 className="text-base font-bold leading-snug">Alerts are off on this {mobile ? "phone" : "computer"}</h2>
+        <p className="mt-0.5 text-sm">{alertWords(push.status).text}</p>
       </div>
       <AlertAction push={push} />
     </section>

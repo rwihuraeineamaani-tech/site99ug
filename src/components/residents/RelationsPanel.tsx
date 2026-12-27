@@ -1,3 +1,4 @@
+import { AddFold } from "@/components/phone/PhonePages";
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
@@ -16,7 +17,7 @@ export type RelationsView = "all" | "log" | "followups" | "feedback";
 
 const KINDS = ["call", "meeting", "message", "visit", "complaint"];
 const today = () => new Date().toISOString().slice(0, 10);
-const day = (d: string) => new Date(d).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
+const day = (d: string) => new Date(d).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
 
 // Client Relations tables aren't in generated types until the next sync.
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -163,6 +164,7 @@ export default function RelationsPanel({
       {(view === "all" || view === "followups") && (
         <section>
           <SectionHeading index="02" title="Follow-ups" hint={`${openFollow.length} open`} />
+          <AddFold label="Add a follow-up">
           <div className="surface rounded-2xl p-4 grid gap-3 md:grid-cols-[auto_1fr_auto_auto_auto] items-center">
             {clientPicker}
             <input className="field text-sm" value={fTitle} onChange={(e) => setFTitle(e.target.value)} placeholder="What needs doing" />
@@ -171,10 +173,11 @@ export default function RelationsPanel({
               <option value="">Me</option>
               {members.map((m) => <option key={m.user_id} value={m.user_id}>{m.display_name || m.email}</option>)}
             </select>
-            <Button size="sm" onClick={addFollow}>add</Button>
+            <Button size="sm" onClick={addFollow}>Add</Button>
           </div>
+          </AddFold>
           <label className="mt-3 inline-flex items-center gap-2 text-xs text-ink-soft">
-            <input type="checkbox" checked={mineOnly} onChange={(e) => setMineOnly(e.target.checked)} /> only mine
+            <input type="checkbox" checked={mineOnly} onChange={(e) => setMineOnly(e.target.checked)} /> Only mine
           </label>
           <ul className="mt-2 surface rounded-2xl overflow-hidden divide-y divide-rule">
             {openFollow.map((f) => {

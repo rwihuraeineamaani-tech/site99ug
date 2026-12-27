@@ -4,6 +4,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import Seo from "@/components/Seo";
 import AppShell from "@/components/system/AppShell";
+import { ShellName } from "@/components/phone/PhonePages";
 import { PageHeader, SectionHeading, StatusChip } from "@/components/system";
 import AccountsPanel from "@/components/system/AccountsPanel";
 import PortalAccessPanel from "@/components/residents/PortalAccessPanel";
@@ -67,7 +68,7 @@ type RecordTab = (typeof RECORD_TABS)[number];
 const LIVE_STAGES = ["Idea", "Approved", "Crewed", "Scheduled", "Shooting", "Editing", "Review", "Handover"];
 const field = "field text-sm";
 const ugx = (n: number | null) => (n === null ? "—" : `UGX ${n.toLocaleString()}`);
-const day = (d: string | null) => (d ? new Date(d).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" }) : "—");
+const day = (d: string | null) => (d ? new Date(d).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : "—");
 
 
 export default function ResidentRecordPage() {
@@ -205,7 +206,7 @@ export default function ResidentRecordPage() {
           <StatusChip value={APPROVAL_LABEL[c.approval_state] ?? c.approval_state} tone={APPROVAL_TONE[c.approval_state] ?? "neutral"} />
         )}
         <span className="text-[11px] text-ink-faint num">
-          {day(c.starts_on)} → {c.ends_on ? day(c.ends_on) : "open"}
+          {day(c.starts_on)} to {c.ends_on ? day(c.ends_on) : "open"}
         </span>
         <span className="num text-sm ml-auto text-right">
           {ugx(c.value_ugx)}
@@ -244,7 +245,7 @@ export default function ResidentRecordPage() {
         path={`/app/residents/${id}`}
         noindex
       />
-      <Link to="/app/residents" className="press inline-flex items-center gap-2 text-xs text-ink-soft focus-ring mb-4">
+      <Link to="/app/residents" className="press inline-flex items-center gap-2 text-sm text-ink-soft focus-ring mb-4 max-md:hidden">
         <ArrowLeft className="h-3.5 w-3.5" /> All residents
       </Link>
 
@@ -257,13 +258,22 @@ export default function ResidentRecordPage() {
           <PageHeader
             eyebrow={resident.territory ?? "Resident"}
             title={`${resident.name}.`}
-            lede={`With us since ${resident.since ?? "—"} · ${items.length} pieces of content · ${
-              active.length ? "contract active" : "no active contract"
-            }`}
+            lede={`With us since ${resident.since ?? "we started"}, ${items.length} pieces of content, ${active.length ? "contract active" : "no active contract"}.`}
+            className="max-md:hidden"
           />
+          <ShellName name={resident.name} />
+          <section aria-label="Client" className="hero-ink mb-3 p-5 md:hidden">
+            <div className="flex items-center gap-3.5">
+              <span className="grid h-14 w-14 shrink-0 place-items-center overflow-hidden rounded-lg bg-white text-lg font-extrabold text-[#17171b]">{logo ? <img src={logo} alt="" className="h-full w-full object-contain" /> : initials(resident.name)}</span>
+              <div className="min-w-0"><h2 className="text-xl font-extrabold leading-tight tracking-tight">{resident.name}</h2><p className="text-sm">{[resident.status, resident.since ? `with us since ${resident.since}` : null].filter(Boolean).join(", ")}</p></div>
+            </div>
+            <dl className="mt-4 grid grid-cols-2 gap-3">
+              {[["Handler", nameOf(resident.handler_user_id)], ["Contact person", nameOf(resident.contact_user_id)], ["Contract", active.length ? "Active" : "None active"], ["Portal", resident.user_id ? "Signed up" : "Not signed up"]].map(([k, v]) => <div key={k} className="min-w-0"><dt className="text-sm opacity-80">{k}</dt><dd className="break-words text-base font-bold leading-snug">{v}</dd></div>)}
+            </dl>
+          </section>
 
-          <div className="flex flex-wrap items-center gap-4 mb-8">
-            <span className="h-16 w-16 rounded-2xl surface-sunken overflow-hidden flex items-center justify-center shrink-0">
+          <div className="record-acts flex flex-wrap items-center gap-2 mb-5 md:mb-8 md:gap-3">
+            <span className="h-16 w-16 rounded-2xl surface-sunken overflow-hidden hidden md:flex items-center justify-center shrink-0">
               {logo ? (
                 <img src={logo} alt={`${resident.name} logo`} className="h-full w-full object-contain" />
               ) : (
@@ -271,16 +281,14 @@ export default function ResidentRecordPage() {
               )}
             </span>
             {isAdmin && (
-              <label className="text-xs text-ink-soft">
-                <span className="eyebrow text-[10px] text-ink-faint block">
-                  {logo ? "Replace the logo" : "Add a logo"}
-                </span>
+              <label className="ctl press inline-flex min-h-11 cursor-pointer items-center rounded-lg px-4 text-sm font-bold focus-within:outline focus-within:outline-2">
+                {logo ? "Change the logo" : "Add a logo"}
                 <input
                   ref={fileRef}
                   type="file"
                   accept="image/*"
                   disabled={busy}
-                  className="text-xs mt-1 block"
+                  className="sr-only"
                   onChange={(e) => {
                     const f = e.target.files?.[0];
                     if (f) uploadLogo(f);
@@ -290,7 +298,7 @@ export default function ResidentRecordPage() {
             )}
             <Link to={`/app/residents/${id}/strategy`} className="focus-ring rounded-full">
               <Button size="sm" className="gap-2">
-                <Target className="h-4 w-4" /> Strategy, goals & targets
+                <Target className="h-4 w-4" /> Strategy and goals
               </Button>
             </Link>
             {resident.user_id && (
@@ -307,7 +315,6 @@ export default function ResidentRecordPage() {
                 <MessageCircle className="h-4 w-4" /> Chat
               </Button>
             )}
-            <span className="text-[11px] text-ink-faint">Set what we're aiming for and map how the work flows.</span>
             <ActivateClientButton residentId={resident.id} status={resident.status} onDone={load} />
             <ResidentActions resident={resident} members={members} canInvoices={invoices.length > 0} hasSigned={contracts.some((c) => c.status === "signed" || c.status === "active")} onChanged={load} />
           </div>
@@ -328,8 +335,8 @@ export default function ResidentRecordPage() {
           </div>
           {tab === "overview" && (
             <>
-          <SectionHeading index="00" title="Overview" />
-          <div className="surface rounded-2xl p-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-4 text-sm">
+          <SectionHeading index="00" title="Overview" className="max-md:hidden" />
+          <div className="surface rounded-2xl p-5 hidden md:grid gap-4 sm:grid-cols-2 lg:grid-cols-4 text-sm">
             <div>
               <div className="eyebrow text-[10px] text-ink-faint">Status</div>
               <div className="mt-1">

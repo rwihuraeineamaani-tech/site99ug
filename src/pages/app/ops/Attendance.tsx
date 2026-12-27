@@ -14,7 +14,7 @@ type Member = { user_id: string; display_name: string | null; email: string | nu
 
 const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const t = (n: string) => supabase.from(n as never);
-const hm = (iso: string | null) => (iso ? new Date(iso).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "—");
+const hm = (iso: string | null) => (iso ? new Date(iso).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }) : "—");
 
 export default function Attendance() {
   const { has } = useMyRoles();

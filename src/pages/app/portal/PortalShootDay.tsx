@@ -27,7 +27,7 @@ export default function PortalShootDay() {
           <PortalCard title="When and where">
             <div className="space-y-2 text-sm">
               <div className="flex items-center gap-2"><StatusChip value={b.status} /></div>
-              <div>Call time: <span className="text-ink">{b.call_time ?? "to confirm"}</span></div>
+              <div>Call time: <span className="text-ink">{b.call_time?.slice(0, 5) ?? "to confirm"}</span></div>
               <div className="flex items-center gap-2"><MapPin className="h-4 w-4 text-ink-faint" />{b.location ?? "Location to confirm"}
                 {b.location && <a className="text-signal text-xs" target="_blank" rel="noreferrer" href={`https://maps.google.com/?q=${encodeURIComponent(b.location)}`}>Open map</a>}</div>
               {b.notes && <p className="whitespace-pre-line text-ink-soft">{b.notes}</p>}

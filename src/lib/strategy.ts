@@ -123,7 +123,7 @@ export const nodeKindLabel = (k: string) => NODE_KINDS.find((n) => n.key === k)?
 export const monthOf = (iso: string) => `${iso.slice(0, 7)}-01`;
 
 export const monthLabel = (iso: string) =>
-  new Date(`${iso.slice(0, 7)}-01T00:00:00Z`).toLocaleDateString(undefined, {
+  new Date(`${iso.slice(0, 7)}-01T00:00:00Z`).toLocaleDateString("en-GB", {
     month: "long",
     year: "numeric",
     timeZone: "UTC",

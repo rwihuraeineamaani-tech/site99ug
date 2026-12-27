@@ -23,6 +23,7 @@ import {
   BookMarked,
   HandCoins,
   Banknote,
+  ChevronLeft,
   Landmark,
   PieChart,
   FileText,
@@ -644,8 +645,12 @@ function ShellFrame({
     addEventListener("popstate", back);
     return () => removeEventListener("popstate", back);
   }, [menuOpen]);
-  const head = menuOpen ? "Menu" : onHome ? `Hello, ${first}` : pathname === "/app/finance" ? "Money" : ownTitle ?? pageTitle;
-  const underHead = menuOpen ? subLine : onHome ? today : pathname === "/app/finance" ? new Date().toLocaleDateString("en-GB", { month: "long", year: "numeric", timeZone: "Africa/Kampala" }) : section && section !== head ? section : subLine;
+  // A page from the menu shows its menu name. A page inside it shows its own name and an arrow back.
+  const top = !!here && here.to.split("?")[0] === pathname;
+  const inner = hasMenu && !menuOpen && !onHome && !!here && !top;
+  const menuName = top ? (pageTitle === "Overview" ? section : pageTitle === "Overview & people" ? "People and access" : pageTitle.replace(/ & /g, " and ")) : null;
+  const head = menuOpen ? "Menu" : onHome ? `Hello, ${first}` : pathname === "/app/finance" ? "Money" : menuName ?? ownTitle ?? pageTitle;
+  const underHead = menuOpen ? subLine : onHome ? today : pathname === "/app/finance" ? new Date().toLocaleDateString("en-GB", { month: "long", year: "numeric", timeZone: "Africa/Kampala" }) : inner ? pageTitle : section && section !== head ? section : top ? "Overview" : subLine;
 
   const iconBtn = "focus-ring relative glass grid h-[46px] w-[46px] shrink-0 place-items-center rounded-full border-0 text-ink max-md:!rounded-full";
 
@@ -660,7 +665,8 @@ function ShellFrame({
             {hasMenu ? (
               <>
                 <SidebarTrigger className="hidden h-11 w-11 rounded-lg text-ink-soft focus-ring md:inline-flex" />
-                <button type="button" onClick={() => setMenuOpen(true)} aria-label="Your menu" className="round focus-ring shrink-0 rounded-full md:hidden">
+                {inner && here && <Link to={here.to} aria-label={`Back to ${pageTitle}`} className={cn(iconBtn, "round md:hidden")}><ChevronLeft className="h-[22px] w-[22px]" aria-hidden /></Link>}
+                <button type="button" onClick={() => setMenuOpen(true)} aria-label="Your menu" className={cn("round focus-ring shrink-0 rounded-full md:hidden", inner && "hidden")}>
                   <Avatar name={name} photo={photo} className="h-[46px] w-[46px]" />
                 </button>
                 <Link to={isStaff ? "/app/settings" : homeTo} aria-label={isStaff ? "My settings" : name} className="round focus-ring hidden shrink-0 rounded-full md:inline-flex">
@@ -673,7 +679,7 @@ function ShellFrame({
               </Link>
             )}
             <div className="min-w-0 flex-1 md:hidden">
-              <h1 className={cn("line-clamp-2 font-extrabold tracking-[-0.02em] text-ink", head.length > 18 ? "text-lg leading-tight" : "text-[22px] leading-[1.15]")}>{head}</h1>
+              <h1 className={cn("line-clamp-2 font-extrabold tracking-[-0.02em] text-ink", head.length > 15 ? "text-[17px] leading-tight" : "text-[22px] leading-[1.15]")}>{head}</h1>
               <p className="truncate text-sm leading-snug text-ink-soft">{underHead}</p>
             </div>
             <div className="hidden min-w-0 flex-1 md:block">
@@ -683,7 +689,7 @@ function ShellFrame({
             <div className="flex shrink-0 items-center gap-2">
               <span className="hidden lg:inline-flex"><HelpButton /></span>
               {chat && (
-                <Link to={chat.to} aria-label={chat.badge ? `Chat, ${chat.badge} unread` : "Chat"} className={cn(iconBtn, "md:hidden")}>
+                <Link to={chat.to} aria-label={chat.badge ? `Chat, ${chat.badge} unread` : "Chat"} className={cn(iconBtn, "md:hidden", inner && "hidden")}>
                   <MessageCircle className="h-[18px] w-[18px]" aria-hidden />
                   {!!chat.badge && <span className="tiny absolute -right-1 -top-1 grid h-[18px] min-w-[18px] place-items-center rounded-full bg-signal px-1 text-[10px] font-bold leading-none text-paper">{countText(chat.badge)}</span>}
                 </Link>
@@ -714,7 +720,7 @@ function ShellFrame({
                 theme={theme} onTheme={chooseTheme} onSignOut={signOut} onClose={() => setMenuOpen(false)}
               />
             )}
-            <div className={menuOpen ? "max-md:hidden" : undefined}><ShellTitle.Provider value={setOwnTitle}>{children}</ShellTitle.Provider></div>
+            <div data-top={top || undefined} className={menuOpen ? "max-md:hidden" : undefined}><ShellTitle.Provider value={setOwnTitle}>{children}</ShellTitle.Provider></div>
           </main>
 
           {hasMenu && (

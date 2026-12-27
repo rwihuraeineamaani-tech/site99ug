@@ -148,7 +148,7 @@ export const monthEnd = (m: string) => {
   return d.toISOString().slice(0, 10);
 };
 export const monthLabel = (m: string) =>
-  new Date(`${m}T00:00:00Z`).toLocaleDateString(undefined, { month: "long", year: "numeric", timeZone: "UTC" });
+  new Date(`${m}T00:00:00Z`).toLocaleDateString("en-GB", { month: "long", year: "numeric", timeZone: "UTC" });
 
 const ratio = (a: number, b: number) => (b > 0 ? Math.min(1, a / b) : null);
 

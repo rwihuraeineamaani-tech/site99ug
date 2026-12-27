@@ -309,7 +309,7 @@ ${rows
         <div className="space-y-10">
           <div>
             <SectionHeading index="01" title="The return" hint={`Due by 15 ${monthLabel(vat.dueOn)}`} />
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
               {[
                 { label: "Output VAT on sales", value: vat.outputVat },
                 { label: "Reverse charge (imports)", value: vat.reverseCharge },
@@ -318,7 +318,7 @@ ${rows
               ].map((f) => (
                 <div key={f.label} className="surface rounded-2xl p-4">
                   <div className="eyebrow text-ink-faint">{f.label}</div>
-                  <Money amount={f.value} className="text-2xl font-semibold" />
+                  <Money amount={f.value} className="text-base font-bold md:text-2xl" />
                 </div>
               ))}
             </div>
@@ -360,7 +360,7 @@ ${rows
         <div className="space-y-10">
           <div>
             <SectionHeading index="01" title={taxYearLabel(year)} hint="Profit and the tax on it" />
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
               {[
                 { label: "Business income", value: pack.incomeTotal },
                 { label: "Deductible costs", value: pack.deductibleTotal },
@@ -369,7 +369,7 @@ ${rows
               ].map((f) => (
                 <div key={f.label} className="surface rounded-2xl p-4">
                   <div className="eyebrow text-ink-faint">{f.label}</div>
-                  <Money amount={f.value} className="text-2xl font-semibold" />
+                  <Money amount={f.value} className="text-base font-bold md:text-2xl" />
                 </div>
               ))}
             </div>

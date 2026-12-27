@@ -81,7 +81,7 @@ export default function PortalAccessPanel({ residentId, index = "01", showOnboar
                 {showOnboarding && <span className="text-[11px] text-ink-faint">{cs.length ? `onboarding ${done} of ${cs.length}` : "no onboarding steps"}</span>}
                 <StatusChip value={mine.length ? "portal ready" : "no portal login"} tone={mine.length ? "teal" : "amber"} />
                 <button className={`${btn} ml-auto`} onClick={() => { setOpen(open === c.id ? null : c.id); setForm({ email: c.primary_email ?? "", display_name: "", password: "" }); }}>
-                  {mine.length ? "add another login" : "give portal access"}
+                  {mine.length ? "add another login" : "Give portal access"}
                 </button>
               </div>
               {mine.length > 0 && (

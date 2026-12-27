@@ -65,7 +65,7 @@ export default function PortalShoots() {
       </div>
       <Link to={`/portal/shoots/${s.id}`} className="mt-1 inline-block text-xs text-signal">Open shoot day, what we need and brief PDF</Link>
       <div className="mt-1 text-xs text-ink-faint">
-        {s.call_time ? `Call ${s.call_time}` : "Call time to confirm"}
+        {s.call_time ? `Call at ${s.call_time.slice(0, 5)}` : "Call time to confirm"}
         {s.location ? ` · ${s.location}` : ""}
       </div>
       {s.notes && <p className="mt-2 whitespace-pre-line text-sm text-ink-soft">{s.notes}</p>}

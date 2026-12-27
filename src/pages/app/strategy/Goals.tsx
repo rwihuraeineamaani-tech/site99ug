@@ -1,3 +1,4 @@
+import { AddFold } from "@/components/phone/PhonePages";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
@@ -199,6 +200,8 @@ export default function StrategyGoals() {
       )}
 
       {isStrategyTeam && (
+        <div className="mt-3">
+        <AddFold label="Add a goal">
         <div className="surface rounded-2xl p-5 mt-4 grid gap-3 sm:grid-cols-6 no-print">
           <input
             className={`${field} ${needsStart(gForm.metric) ? "sm:col-span-2" : "sm:col-span-3"}`}
@@ -234,6 +237,8 @@ export default function StrategyGoals() {
           <Button onClick={addGoal} disabled={busy} className="gap-2 sm:col-span-2">
             <Plus className="h-4 w-4" /> Add goal for {client ? nameOf(client) : "a client"}
           </Button>
+        </div>
+        </AddFold>
         </div>
       )}
 

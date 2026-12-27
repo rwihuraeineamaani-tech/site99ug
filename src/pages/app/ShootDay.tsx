@@ -4,6 +4,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import Seo from "@/components/Seo";
 import AppShell from "@/components/system/AppShell";
+import { FoldOnPhone, ShellName } from "@/components/phone/PhonePages";
 import { PageHeader, SectionHeading, StatusChip } from "@/components/system";
 import ClientNeedsPanel from "@/components/shoots/ClientNeedsPanel";
 import ShootRating from "@/components/clientspace/ShootRating";
@@ -353,9 +354,11 @@ export default function ShootDayRun() {
     <AppShell>
       <Seo title={`Shoot day · ${ownerName} · Site 99`} description="Run the shoot day: what was shot, what was spent, and wrap." path={`/app/shoots/${dayId}`} />
 
+      <ShellName name={ownerName} />
       <PageHeader
         eyebrow="Shoot day"
         title={ownerName}
+        className="max-md:hidden"
         lede={`${dayLabel(day.shoot_date)}${day.call_time ? ` · call ${day.call_time.slice(0, 5)}` : ""}${
           day.location ? ` · ${day.location}` : ""
         }`}
@@ -377,7 +380,18 @@ export default function ShootDayRun() {
 
       />
 
-      <div className="grid gap-3 sm:grid-cols-4">
+      <section aria-label="The day so far" className="hero-ink p-5 md:hidden">
+        <p className="num text-3xl font-extrabold leading-none tracking-tight">{pieces.filter((p) => p.outcome === "shot").length} of {pieces.length}</p>
+        <p className="mt-1.5 text-[15px]">{pieces.length ? "shots done" : "No shots added yet"}</p>
+        <span className="mt-3 block h-2 overflow-hidden rounded-full bg-white/20"><span className="block h-full rounded-full bg-white" style={{ width: `${pieces.length ? (pieces.filter((p) => p.outcome === "shot").length / pieces.length) * 100 : 0}%` }} /></span>
+        <dl className="mt-4 grid grid-cols-2 gap-3">
+          {[["Day", dayLabel(day.shoot_date)], ["Call time", day.call_time ? day.call_time.slice(0, 5) : "Not set"], ["Place", day.location || "Not set"], ["Crew", crewNames.length ? crewNames.join(", ") : "No one yet"]].map(([k, v]) => <div key={k} className="min-w-0"><dt className="text-sm opacity-80">{k}</dt><dd className="break-words text-base font-bold leading-snug">{v}</dd></div>)}
+        </dl>
+      </section>
+      <div className="mt-3 flex gap-2 md:hidden">
+        <Button variant="outline" className="min-h-12 flex-1 text-base" asChild><Link to={`/app/shoots/${dayId}/report`}><FileText className="h-4 w-4" /> Day report</Link></Button>
+      </div>
+      <div className="hidden gap-3 sm:grid-cols-4 md:grid">
         <div className="rounded-xl border border-rule bg-paper-raised p-4 text-sm">
           <div className="eyebrow text-ink-faint">Call time</div>
           <div className="mt-1 inline-flex items-center gap-1.5">
@@ -406,7 +420,7 @@ export default function ShootDayRun() {
 
       {(crewNames.length > 0 || gearNames.length > 0 || day.notes) && (
         <div className="mt-3 grid gap-3 md:grid-cols-3">
-          <div className="rounded-xl border border-rule bg-paper-sunken p-4 text-sm">
+          <div className="rounded-xl border border-rule bg-paper-sunken p-4 text-sm max-md:hidden">
             <div className="eyebrow text-ink-faint">Who is on it</div>
             <ul className="mt-2 space-y-1 text-ink-soft">
               {crewNames.map((c) => (
@@ -415,19 +429,16 @@ export default function ShootDayRun() {
               {crewNames.length === 0 && <li>No crew yet.</li>}
             </ul>
           </div>
-          <div className="rounded-xl border border-rule bg-paper-sunken p-4 text-sm">
+          <div className={`rounded-xl border border-rule bg-paper-sunken p-4 text-sm ${gearNames.length ? "" : "max-md:hidden"}`}>
             <div className="eyebrow text-ink-faint">Gear booked</div>
             <p className="mt-2 text-ink-soft">{gearNames.join(", ") || "Nothing booked."}</p>
           </div>
-          <div className="rounded-xl border border-rule bg-paper-sunken p-4 text-sm">
+          <div className={`rounded-xl border border-rule bg-paper-sunken p-4 text-sm ${day.notes ? "" : "max-md:hidden"}`}>
             <div className="eyebrow text-ink-faint">Notes</div>
             <p className="mt-2 whitespace-pre-wrap text-ink-soft">{day.notes || "No notes."}</p>
           </div>
         </div>
       )}
-
-      <ClientNeedsPanel dayId={dayId} />
-      <section className="surface mt-6 rounded-2xl p-5"><h3 className="mb-3 text-sm font-medium">Client rating</h3><ShootRating dayId={dayId} residentId={null} status="" readOnly /></section>
 
       {/* what was shot */}
       <section className="mt-10">
@@ -439,9 +450,7 @@ export default function ShootDayRun() {
             {pieces.map((p) => (
               <li key={p.rowId} className="rounded-xl border border-rule bg-paper-raised p-4">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="num text-[11px] text-ink-faint w-20 shrink-0">{refCode(p.ref_no)}</span>
-                  <span className="truncate text-sm">{p.title}</span>
-                  <span className="text-xs text-ink-faint">{p.content_type}</span>
+                  <span className="min-w-0 flex-1"><span className="block text-base font-bold leading-snug">{p.title}</span><span className="block text-sm text-ink-soft">{[refCode(p.ref_no), p.content_type].filter(Boolean).join(", ")}</span></span>
                   <StatusChip className="ml-auto" value={OUTCOME_LABEL[p.outcome]} tone={OUTCOME_TONE[p.outcome]} />
                 </div>
                 {canRun && (
@@ -451,19 +460,19 @@ export default function ShootDayRun() {
                         <button
                           key={o}
                           onClick={() => mark(p, o)}
-                          className={`rounded-full border px-3 py-1.5 text-xs press focus-ring ${
-                            p.outcome === o ? "border-signal bg-signal/10 text-signal" : "border-rule bg-paper-sunken"
-                          }`}
+                          aria-pressed={p.outcome === o}
+                          className={`tab-btn focus-ring max-md:flex-1 ${p.outcome === o ? "hero-ink" : ""}`}
                         >
                           {OUTCOME_LABEL[o]}
                         </button>
                       ))}
                     </div>
+                    <FoldOnPhone label="Add a note, the footage or a new day" open={!!(p.outcome_note || p.footage_where)}>
                     {p.outcome !== "shot" && (
                       <label className="mt-3 flex flex-wrap items-center gap-2 text-xs text-ink-soft">
                         <span>Reschedule to</span>
                         <select
-                          className="rounded-lg border border-rule bg-paper-raised px-2 py-1.5 text-sm"
+                          className="field min-h-11 text-base max-md:w-full md:text-sm"
                           value=""
                           onChange={(e) => e.target.value && moveTo(p, e.target.value)}
                         >
@@ -503,6 +512,7 @@ export default function ShootDayRun() {
                         />
                       </label>
                     </div>
+                    </FoldOnPhone>
                   </>
                 )}
                 {!canRun && (p.outcome_note || p.footage_where) && (
@@ -515,6 +525,9 @@ export default function ShootDayRun() {
           </ul>
         )}
       </section>
+
+      <ClientNeedsPanel dayId={dayId} />
+      <section className="surface mt-6 rounded-2xl p-5"><h3 className="mb-3 text-sm font-medium">Client rating</h3><ShootRating dayId={dayId} residentId={null} status="" readOnly /></section>
 
       {/* the budget for the day */}
       <section className="mt-10">

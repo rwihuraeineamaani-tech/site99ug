@@ -34,7 +34,7 @@ const TITLES: Record<string, { title: string; lede: string }> = {
 
 const btn = "ctl ctl-solid eyebrow px-3 py-2 focus-ring";
 const field = "field text-sm mt-1";
-const day = (d: string | null) => (d ? new Date(d).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" }) : "—");
+const day = (d: string | null) => (d ? new Date(d).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : "—");
 const daysTo = (d: string) => Math.ceil((new Date(d).getTime() - Date.now()) / 86400000);
 const num = (v: string) => Math.max(0, Number(v.replace(/[^\d.]/g, "")) || 0);
 
@@ -175,8 +175,8 @@ function Roster({ talent, logins, bookings, canManage, save, load }: { talent: T
   return (
     <>
       <div className="mb-6 flex flex-wrap items-center gap-2">
-        {(["all", "roster", "freelance"] as const).map((k) => <button key={k} onClick={() => setKind(k)} className={`rounded-full px-4 py-1.5 text-xs ${kind === k ? "bg-paper-raised text-ink" : "text-ink-soft"}`}>{k === "roster" ? "signed roster" : k}</button>)}
-        {canManage && <button className={`${btn} ml-auto`} onClick={() => setAdding(!adding)}>add talent</button>}
+        {(["all", "roster", "freelance"] as const).map((k) => <button key={k} onClick={() => setKind(k)} aria-pressed={kind === k} className={`tab-btn focus-ring ${kind === k ? "hero-ink" : ""}`}>{k === "roster" ? "Signed roster" : k === "all" ? "All" : "Freelance"}</button>)}
+        {canManage && <button className={`${btn} min-h-11 md:ml-auto max-md:w-full`} onClick={() => setAdding(!adding)}>Add talent</button>}
       </div>
       {adding && (
         <div className="surface rounded-2xl p-5 mb-8 grid gap-3 md:grid-cols-4">
@@ -310,7 +310,7 @@ function Contracts({ talent, contracts, canManage, save, tName }: { talent: Tale
               <span className="text-[11px] text-ink-faint">{c.usage_terms ?? ""}{c.territory ? ` · ${c.territory}` : ""}</span>
               <StatusChip value={c.status} tone={c.status === "signed" ? "teal" : "pending"} />
               {d !== null && c.status === "signed" && d <= 45 && <StatusChip value={d < 0 ? "usage ended" : `${d} days left`} tone={d <= 14 ? "stop" : "amber"} />}
-              <span className="ml-auto text-[11px] text-ink-faint">{day(c.starts_on)} → {day(c.ends_on)}</span>
+              <span className="ml-auto text-[11px] text-ink-faint">{day(c.starts_on)} to {day(c.ends_on)}</span>
               {canManage && c.status === "draft" && <button className={btn} onClick={() => save(db.from("talent_contracts").update({ status: "signed" }).eq("id", c.id), "Marked signed")}>mark signed</button>}
             </li>
           );
@@ -356,7 +356,7 @@ function Campaigns({ talent, campaigns, ct, results, forecasts, residents, canMa
               <div className="flex flex-wrap items-center gap-3">
                 <button className="display text-lg text-left" onClick={() => setOpen(open === c.id ? null : c.id)}>{c.name}</button>
                 <StatusChip value={c.status} tone={c.status === "live" ? "teal" : c.status === "done" ? "pending" : "amber"} />
-                <span className="text-[11px] text-ink-faint">{rName(c.resident_id)} · {day(c.starts_on)} → {day(c.ends_on)} · {c.platforms.join(", ")}</span>
+                <span className="text-[11px] text-ink-faint">{rName(c.resident_id)} · {day(c.starts_on)} to {day(c.ends_on)} · {c.platforms.join(", ")}</span>
                 <span className="ml-auto num text-sm">{formatUGX(c.budget_ugx)}</span>
                 {canManage && <select className="field text-xs w-auto" value={c.status} onChange={(e) => save(db.from("campaigns").update({ status: e.target.value }).eq("id", c.id), "Updated")}>{["planning", "live", "done", "cancelled"].map((s) => <option key={s}>{s}</option>)}</select>}
               </div>
@@ -430,7 +430,7 @@ function Forecasts({ talent, campaigns, ct, results, forecasts, canManage, save,
 
   const saveForecast = () => save(db.from("campaign_forecasts").insert({
     campaign_id: campaignId || null,
-    name: campaignId ? cName(campaignId) : `Forecast ${new Date().toLocaleDateString()}`,
+    name: campaignId ? cName(campaignId) : `Forecast ${new Date().toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}`,
     inputs: { talent: picked, platforms: plats, posts: num(posts), boost: num(boost), ...ret },
     outputs: { reach: impact.reach, engagements: impact.engagements, cost: impact.cost, cpm: impact.cpm, cpe: impact.cpe },
   }), "Forecast saved");

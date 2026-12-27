@@ -2,7 +2,7 @@ export function StatCard({ label, value, hint }: { label: string; value: string 
   return (
     <div className="surface stat min-w-0 p-4 md:p-5">
       <div className="text-sm font-semibold text-ink-soft">{label}</div>
-      <div className="display num mt-1.5 text-xl md:text-[30px]">{value}</div>
+      <div className={`display num mt-1.5 text-xl md:text-[30px] ${String(value).length > 9 ? "stat-long" : ""}`}>{value}</div>
       {hint && <div className="mt-1 text-[13px] text-ink-soft">{hint}</div>}
     </div>
   );

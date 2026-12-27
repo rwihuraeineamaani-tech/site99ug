@@ -23,7 +23,7 @@ type Item = {
 type Brief = { id: string; title: string; body: string | null; file_url: string | null; created_at: string };
 
 const fmt = (d?: string | null) =>
-  d ? new Date(d).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : "Date to confirm";
+  d ? new Date(d).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : "date to confirm";
 
 export default function PortalWork() {
   const { client, clientId, loading } = usePortalClient();
@@ -80,7 +80,7 @@ export default function PortalWork() {
                     <StatusChip value={i.cancelled_at ? "Cancelled" : i.stage} tone={i.cancelled_at ? "stop" : undefined} />
                   </div>
                   <div className="mt-1 text-xs text-ink-faint">
-                    {i.cancelled_at ? `Cancelled${i.cancelled_reason ? `: ${i.cancelled_reason}` : ""}` : <>{i.content_type} · posting {postLabel(i)}{postCountdown(i) ? ` · ${postCountdown(i)}` : ""}
+                    {i.cancelled_at ? `Cancelled${i.cancelled_reason ? `: ${i.cancelled_reason}` : ""}` : <>{i.content_type ? `${i.content_type}, posting` : "Posting"} {postLabel(i)}{postCountdown(i) ? ` · ${postCountdown(i)}` : ""}
                     {i.platforms?.length ? ` · ${i.platforms.join(", ")}` : ""}</>}
                   </div>
                 </li>

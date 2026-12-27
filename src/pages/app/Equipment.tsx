@@ -1,3 +1,4 @@
+import { AddFold } from "@/components/phone/PhonePages";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
@@ -75,7 +76,8 @@ export default function Equipment() {
       />
 
       {isLeadership && (
-        <div className="mt-8 surface rounded-2xl p-4 grid gap-3 sm:grid-cols-[2fr_1fr_100px_auto] sm:items-end">
+        <AddFold label="Add equipment">
+        <div className="surface rounded-2xl p-4 grid gap-3 md:mt-8 sm:grid-cols-[2fr_1fr_100px_auto] sm:items-end">
           <label className="text-sm">
             <span className="eyebrow text-ink-faint">Name</span>
             <input className={field} value={name} onChange={(e) => setName(e.target.value)} placeholder="Sony FX3" />
@@ -98,6 +100,7 @@ export default function Equipment() {
             Add
           </Button>
         </div>
+        </AddFold>
       )}
 
       <div className="mt-10">

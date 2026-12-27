@@ -1,3 +1,4 @@
+import { AddFold } from "@/components/phone/PhonePages";
 import { useCallback, useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
@@ -58,7 +59,8 @@ export default function Budgets() {
   return (
     <FinancePage title="Budgets." lede="A monthly cap per category, and how close you are to it." path="/app/finance/budgets">
       <section className="mb-8">
-        <SectionHeading index="01" title="Set a cap" hint={monthLabel(`${month}-01`)} />
+        <SectionHeading index="01" title="Set a cap" hint={monthLabel(`${month}-01`)} className="max-md:hidden" />
+        <AddFold label="Set a cap">
         <div className="flex flex-wrap items-end gap-3">
           <label className="text-xs">
             <span className="eyebrow text-ink-faint">Month</span>
@@ -82,6 +84,7 @@ export default function Budgets() {
             {busy ? "Saving…" : "Save cap"}
           </button>
         </div>
+        </AddFold>
       </section>
 
       <section>

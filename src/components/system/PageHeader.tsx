@@ -17,13 +17,13 @@ export function PageHeader({
 }) {
   const named = useShellTitle(title);
   return (
-    <header className={cn("rise mb-4 flex flex-col items-stretch gap-3 sm:mb-7 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between", className)}>
+    <header className={cn("page-head rise mb-4 flex flex-col items-stretch gap-3 sm:mb-7 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between", className)}>
       <div className="min-w-0">
         {eyebrow && <div className={cn("eyebrow eyebrow-dot mb-1.5 text-signal", named && "max-md:hidden")}>{eyebrow}</div>}
         <h1 className={cn("display break-words text-[1.7rem] md:text-[42px] md:leading-[1.05]", named && "max-md:hidden")}>{title}</h1>
-        {lede && <p className="mt-2 max-w-2xl text-sm text-ink-soft md:text-[15px]">{lede}</p>}
+        {lede && <p className="page-lede mt-2 max-w-2xl text-sm text-ink-soft md:text-[15px]">{lede}</p>}
       </div>
-      {actions && <div className="no-scrollbar flex max-w-full items-center gap-2 overflow-x-auto pb-1 sm:shrink-0 sm:pb-0">{actions}</div>}
+      {actions && <div className="page-acts no-scrollbar flex max-w-full items-center gap-2 overflow-x-auto pb-1 sm:shrink-0 sm:pb-0">{actions}</div>}
     </header>
   );
 }
@@ -64,6 +64,7 @@ export function Metric({
       <div
         className={cn(
           "display num mt-1.5 break-words text-xl md:text-[28px]",
+          String(value).length > 9 && "stat-long",
           tone === "signal" && "text-signal"
         )}
       >

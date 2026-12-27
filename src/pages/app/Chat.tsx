@@ -6,10 +6,12 @@ import Seo from "@/components/Seo";
 import AppShell from "@/components/system/AppShell";
 import { PageHeader, StatusChip } from "@/components/system";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Conversation, ConversationContent, ConversationEmptyState, ConversationScrollButton } from "@/components/ai-elements/conversation";
 import { Message, MessageContent } from "@/components/ai-elements/message";
 import { PromptInput, PromptInputFooter, PromptInputSubmit, PromptInputTextarea } from "@/components/ai-elements/prompt-input";
+import { useIsMobile } from "@/hooks/use-mobile";
+import { PhoneChatList, PhoneThread } from "@/components/phone/PhonePages";
 import { useMyRoles } from "@/hooks/useMyRoles";
 import { ago } from "@/lib/inbox";
 import { loadChatPeople, loadChatThreads, loadThreadMessages, markChatRead, openDirectChat, sendChatMessage, type ChatMessage, type ChatPerson, type ChatThread } from "@/lib/chat";
@@ -18,6 +20,7 @@ import { cn } from "@/lib/utils";
 export default function ChatPage() {
   const { threadId } = useParams();
   const navigate = useNavigate();
+  const phone = useIsMobile();
   const { userId, isClient, isStaff, has } = useMyRoles();
   const base = isClient && !isStaff ? "/portal/chat" : has("resident") && !isStaff ? "/residents/chat" : "/app/chat";
   const [threads, setThreads] = useState<ChatThread[]>([]);
@@ -79,9 +82,8 @@ export default function ChatPage() {
   return (
     <AppShell eyebrow="Chat">
       <Seo title="Chat · Site 99" description="Private conversations with the Site 99 team and clients." path="/app/chat" noindex />
-      <PageHeader eyebrow="Chat" title="Conversations." lede="One private thread for every person you work with." actions={
+      {!phone && <PageHeader eyebrow="Chat" title="Conversations." lede="One private thread for every person you work with." actions={<Button size="sm" className="gap-2" onClick={() => setPickerOpen(true)}><Plus className="h-4 w-4" /> New chat</Button>} />}
         <Dialog open={pickerOpen} onOpenChange={setPickerOpen}>
-          <DialogTrigger asChild><Button size="sm" className="gap-2"><Plus className="h-4 w-4" /> New chat</Button></DialogTrigger>
           <DialogContent className="deck max-w-lg border-rule bg-paper text-ink">
             <DialogHeader><DialogTitle>Start a chat</DialogTitle></DialogHeader>
             <label className="relative block"><Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-faint" /><input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search people" className="field w-full pl-10" /></label>
@@ -91,8 +93,8 @@ export default function ChatPage() {
             </div>
           </DialogContent>
         </Dialog>
-      } />
 
+      {phone ? (threadId ? (selected ? <PhoneThread thread={selected} messages={messages} userId={userId} sending={sending} onSend={(text) => send({ text })} /> : <p className="py-10 text-center text-base text-ink-soft">{loading ? "Loading…" : "That chat could not be found."}</p>) : loading ? <p className="py-10 text-center text-base text-ink-soft">Loading…</p> : <PhoneChatList threads={threads} base={base} ago={ago} onNew={() => setPickerOpen(true)} />) : (
       <div className="grid min-h-[calc(100dvh-12rem)] overflow-hidden rounded-lg border border-rule bg-paper-raised lg:min-h-[620px] lg:grid-cols-[320px_1fr]">
         <aside className={cn("border-rule lg:border-r", threadId && "hidden lg:block")}>
           <div className="border-b border-rule px-4 py-3 eyebrow text-ink-faint">People · {threads.length}</div>
@@ -107,11 +109,12 @@ export default function ChatPage() {
         <section className={cn("flex min-h-[calc(100dvh-12rem)] flex-col lg:min-h-[620px]", !threadId && "hidden lg:flex")}>
           {selected && <div className="flex items-center gap-3 border-b border-rule px-4 py-3"><Button variant="ghost" size="sm" className="lg:hidden" onClick={() => navigate(base)}>Back</Button><div><div className="font-semibold">{selected.person.display_name}</div><div className="text-xs text-ink-faint">{selected.person.subtitle} · {selected.person.person_kind}</div></div></div>}
           {!selected ? <ConversationEmptyState icon={<MessageCircle className="h-8 w-8" />} title="Choose a conversation" description="Open a person from the list, or start a new chat." /> : <>
-            <Conversation className="min-h-0 flex-1"><ConversationContent className="gap-4 p-5">{messages.length === 0 && <ConversationEmptyState title="No messages yet" description={`Say hello to ${selected.person.display_name}.`} />}{messages.map((message) => { const mine = message.sender_id === userId; return <Message key={message.id} from={mine ? "user" : "assistant"}><MessageContent className={mine ? "bg-signal text-paper" : ""}><p className="whitespace-pre-wrap">{message.body}</p></MessageContent><span className={cn("text-[10px] text-ink-faint", mine && "ml-auto")}>{new Date(message.created_at).toLocaleString(undefined, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}</span></Message>; })}</ConversationContent><ConversationScrollButton /></Conversation>
+            <Conversation className="min-h-0 flex-1"><ConversationContent className="gap-4 p-5">{messages.length === 0 && <ConversationEmptyState title="No messages yet" description={`Say hello to ${selected.person.display_name}.`} />}{messages.map((message) => { const mine = message.sender_id === userId; return <Message key={message.id} from={mine ? "user" : "assistant"}><MessageContent className={mine ? "bg-signal text-paper" : ""}><p className="whitespace-pre-wrap">{message.body}</p></MessageContent><span className={cn("text-[10px] text-ink-faint", mine && "ml-auto")}>{new Date(message.created_at).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}</span></Message>; })}</ConversationContent><ConversationScrollButton /></Conversation>
             <div className="sticky bottom-0 border-t border-rule bg-paper-raised p-3 pb-[calc(.75rem+env(safe-area-inset-bottom))] sm:p-4"><PromptInput onSubmit={send} className="border-rule bg-paper"><PromptInputTextarea placeholder={`Message ${selected.person.display_name}…`} /><PromptInputFooter className="justify-end"><PromptInputSubmit status={sending ? "submitted" : undefined} disabled={sending} /></PromptInputFooter></PromptInput></div>
           </>}
         </section>
       </div>
+      )}
     </AppShell>
   );
 }

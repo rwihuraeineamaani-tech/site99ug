@@ -51,7 +51,7 @@ export default function CopyTicketDialog({ orderId, onClose }: Props) {
     if (!data) return { subject: "", body: "", to: "" };
     const { order, event, tickets } = data;
     const whenText = event?.starts_at
-      ? new Date(event.starts_at).toLocaleString(undefined, { dateStyle: "full", timeStyle: "short" })
+      ? new Date(event.starts_at).toLocaleString("en-GB", { dateStyle: "full", timeStyle: "short" })
       : "";
     const links = tickets.map((t: any) => ({
       name: t.ticket_tiers?.name || "Ticket",

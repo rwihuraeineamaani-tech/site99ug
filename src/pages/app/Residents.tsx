@@ -7,6 +7,8 @@ import { PageHeader, SectionHeading, StatusChip, SearchInput, SelectFilter, Filt
 import AccountsPanel from "@/components/system/AccountsPanel";
 import ClientPayPanel from "@/components/system/ClientPayPanel";
 import PortalAccessPanel from "@/components/residents/PortalAccessPanel";
+import { useIsMobile } from "@/hooks/use-mobile";
+import { ItemRow, Pane } from "@/components/phone/PhonePages";
 import { useMyRoles } from "@/hooks/useMyRoles";
 import { logoUrls, initials } from "@/lib/logo";
 import { ChevronRight, LayoutGrid, Rows3, CalendarClock, Camera, Clapperboard, UserRound, Wallet } from "lucide-react";
@@ -48,6 +50,7 @@ const daysLeft = (d: string) => Math.ceil((new Date(d).getTime() - Date.now()) /
 
 export default function ResidentsHub() {
   const { userId, canSeeFinance, has } = useMyRoles();
+  const phone = useIsMobile();
   const [loading, setLoading] = useState(true);
   const [rows, setRows] = useState<ResidentRecord[]>([]);
   const [logos, setLogos] = useState<Record<string, string>>({});
@@ -184,11 +187,32 @@ export default function ResidentsHub() {
             )}
             <button type="button" onClick={() => { setShowArchived(false); setStatus(status === "__onboarding" ? "all" : "__onboarding"); }} aria-pressed={status === "__onboarding" && !showArchived} className={`tab-btn focus-ring ${status === "__onboarding" && !showArchived ? "!border-signal bg-signal/5" : ""}`}>Being onboarded</button>
             <button type="button" onClick={() => setShowArchived((v) => !v)} aria-pressed={showArchived} className={`tab-btn focus-ring ${showArchived ? "!border-signal bg-signal/5" : ""}`}>Archived</button>
-            <button type="button" onClick={() => setView(view === "cards" ? "list" : "cards")} className="tab-btn focus-ring ml-auto">{view === "cards" ? <Rows3 className="h-4 w-4" aria-hidden /> : <LayoutGrid className="h-4 w-4" aria-hidden />}{view === "cards" ? "See a list" : "See cards"}</button>
+            <button type="button" onClick={() => setView(view === "cards" ? "list" : "cards")} className="tab-btn focus-ring ml-auto max-md:!hidden">{view === "cards" ? <Rows3 className="h-4 w-4" aria-hidden /> : <LayoutGrid className="h-4 w-4" aria-hidden />}{view === "cards" ? "See a list" : "See cards"}</button>
           </FilterBar>
 
           {list.length === 0 ? (
             <p className="mt-4 text-sm text-ink-soft">Nothing matches that.</p>
+          ) : phone ? (
+            <Pane>
+              {list.map((r, n) => {
+                const x = sum[r.id];
+                const left = x?.endsOn ? daysLeft(x.endsOn) : null;
+                return (
+                  <ItemRow
+                    key={r.id}
+                    to={`/app/residents/${r.id}`}
+                    lead={logos[r.id] ? <span className="grid h-12 w-12 shrink-0 place-items-center overflow-hidden rounded-lg bg-paper-sunken"><img src={logos[r.id]} alt="" className="h-full w-full object-contain" /></span> : <span aria-hidden className={`round ball ${["ball-3", "ball-1", "ball-2", ""][n % 4]} grid h-12 w-12 shrink-0 place-items-center rounded-full text-[15px] font-extrabold text-white`}>{initials(r.name)}</span>}
+                    title={r.name}
+                    sub={[x?.handler ? `With ${x.handler}` : "No handler", x?.moving ? `${x.moving} ${x.moving === 1 ? "video" : "videos"} being made` : null].filter(Boolean).join(", ")}
+                    tags={[
+                      ...(r.status ? [{ value: r.status, tone: clientTone(r.status) }] : []),
+                      ...(!x?.contract ? [{ value: "No contract", tone: "amber" as const }] : left !== null && left <= 30 ? [{ value: left < 0 ? "Contract ended" : `Ends in ${left} ${left === 1 ? "day" : "days"}`, tone: "amber" as const }] : []),
+                      ...(canSeeFinance && x?.owed ? [{ value: `Owes ${x.owed.toLocaleString("en-UG")}`, tone: "stop" as const }] : []),
+                    ]}
+                  />
+                );
+              })}
+            </Pane>
           ) : view === "cards" ? (
             <div className="mt-4 grid gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-3">
               {list.map((r) => {

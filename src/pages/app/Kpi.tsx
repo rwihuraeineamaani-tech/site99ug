@@ -5,6 +5,8 @@ import AppShell from "@/components/system/AppShell";
 import { PageHeader, Segmented, StatusChip } from "@/components/system";
 import StatCard from "@/components/admin/StatCard";
 import { Button } from "@/components/ui/button";
+import { useIsMobile } from "@/hooks/use-mobile";
+import { PhoneKpi } from "@/components/phone/PhonePages";
 import { useMyRoles } from "@/hooks/useMyRoles";
 import { COMPONENTS, DEFAULT_SETTINGS, TARGET_METRICS, loadKpiMonth, weightsFor, monthLabel, monthStart, ugx, type KpiSettings, type PersonKpi } from "@/lib/kpiPay";
 
@@ -12,6 +14,7 @@ export const KPI_MANAGER_ROLES = ["admin", "founder", "managing_director", "oper
 
 export default function KpiPage() {
   const roles = useMyRoles();
+  const phone = useIsMobile();
   const [tab, setTab] = useState<"mine" | "how">("mine");
   const [month, setMonth] = useState(monthStart());
   const [me, setMe] = useState<PersonKpi | null>(null);
@@ -36,16 +39,16 @@ export default function KpiPage() {
       eyebrow="KPI"
       title={tab === "mine" ? "How your month is going." : "How KPIs work."}
       lede={tab === "mine" ? `${monthLabel(month)} · your targets, score and what you are on track to earn.` : "What each part means, how much it counts, and how to raise it."}
-      actions={<div className="flex flex-wrap gap-2">
-        <input type="month" value={month.slice(0, 7)} onChange={(e) => e.target.value && setMonth(`${e.target.value}-01`)} className="h-9 rounded-md border border-rule bg-paper-raised px-2 text-base md:text-sm" aria-label="Month" />
-        {manager && <Button asChild size="sm"><Link to="/app/kpi/desk">KPI desk</Link></Button>}
+      actions={<div className="flex w-full items-center gap-2">
+        <input type="month" value={month.slice(0, 7)} onChange={(e) => e.target.value && setMonth(`${e.target.value}-01`)} className="field min-h-11 min-w-0 flex-1 text-base md:text-sm" aria-label="Month" />
+        {manager && <Button asChild size="sm" className="min-h-11 shrink-0"><Link to="/app/kpi/desk">KPI desk</Link></Button>}
       </div>}
     />
     <div className="mb-5"><Segmented value={tab} onChange={(v: "mine" | "how") => setTab(v)} options={[{ value: "mine", label: "My KPI" }, { value: "how", label: "How KPIs work" }]} /></div>
 
     {tab === "how" ? <HowItWorks settings={{ ...settings, weights: weightsFor(settings, me?.pay ?? null) }} personal={!!me?.pay?.kpi_weights} /> : loading ? <p className="text-sm text-ink-faint">Loading your month…</p> : !me ? (
       <p className="rounded-lg border border-dashed border-rule p-6 text-sm text-ink-soft">You are not on the team list yet, so there is nothing to score. Ask HR to add you.</p>
-    ) : <MyKpi p={me} />}
+    ) : phone ? <PhoneKpi p={me} month={monthLabel(month)} money={ugx} targetName={(k) => TARGET_METRICS.find((m) => m.key === k)?.label ?? k} /> : <MyKpi p={me} />}
   </AppShell>;
 }
 

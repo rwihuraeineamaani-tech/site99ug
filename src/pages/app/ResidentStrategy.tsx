@@ -337,7 +337,7 @@ export default function ResidentStrategyPage() {
             eyebrow="Strategy"
             actions={
               <Link to="/app/strategy" className="press focus-ring text-xs text-ink-soft no-print">
-                Strategy section →
+                Strategy section
               </Link>
             }
             title={`${residentName}.`}

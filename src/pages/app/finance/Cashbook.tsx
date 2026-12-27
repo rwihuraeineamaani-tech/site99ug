@@ -734,7 +734,7 @@ export default function Cashbook() {
               <strong className="num text-ink">{unlinkedTxns.length}</strong> not yet showing in the cashbook
             </span>
             <Link to="/app/finance/payments" className="eyebrow text-signal focus-ring">
-              Open the payment board →
+              Open the payment board
             </Link>
           </div>
         </div>

@@ -7,6 +7,9 @@ import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import Seo from "@/components/Seo";
 import AppShell from "@/components/system/AppShell";
+import { useIsMobile } from "@/hooks/use-mobile";
+import { MoreFilters } from "@/components/system/FilterBar";
+import { PhonePipeline } from "@/components/phone/PhonePages";
 import {
   PageHeader,
   SectionHeading,
@@ -183,6 +186,7 @@ const FOUNDER_ROLES = ["admin", "founder", "managing_director", "creative_direct
 const params0 = () => new URLSearchParams(location.search).get("new") === "1";
 
 export default function ContentPipeline() {
+  const phone = useIsMobile();
   const { canEditContent, isStaff, userId, has } = useMyRoles();
   const { isContact: amContact, isHandler: amHandler } = useMyAssignments();
   const navigate = useNavigate();
@@ -804,7 +808,7 @@ export default function ContentPipeline() {
             day schedules it.
           </p>
           <Link to="/app/shoots" className="mt-3 inline-block text-xs font-semibold text-signal focus-ring">
-            Open shoot days →
+            Open shoot days
           </Link>
         </div>
       );
@@ -815,7 +819,7 @@ export default function ContentPipeline() {
           <div className="eyebrow text-ink-faint">Shoot day</div>
           <p className="mt-1 text-xs text-ink-soft">Shoot set for {editing.shoot_at ?? "—"}.</p>
           <Link to="/app/shoots" className="mt-3 inline-block text-xs font-semibold text-signal focus-ring">
-            Open shoot days →
+            Open shoot days
           </Link>
         </div>
       );
@@ -886,7 +890,7 @@ export default function ContentPipeline() {
           <div className="eyebrow text-ink-faint">Founder sign-off</div>
           {editing.edit_file_url ? (
             <a href={editing.edit_file_url} target="_blank" rel="noreferrer" className="mt-1 block text-sm text-signal">
-              Open the cut →
+              Open the cut
             </a>
           ) : (
             !hasVideo && <p className="mt-1 text-xs text-ink-soft">The editor sent it directly.</p>
@@ -1316,12 +1320,13 @@ export default function ContentPipeline() {
           value={view}
           onChange={(v) => setView(v)}
           options={[
-            { value: "board", label: "Board" },
-            { value: "list", label: "List" },
+            { value: "board", label: phone ? "By stage" : "Board" },
+            ...(phone ? [] : [{ value: "list" as const, label: "List" }]),
             { value: "archive", label: "Idea archive" },
           ]}
         />
         <SearchInput value={q} onChange={setQ} placeholder="Search items…" />
+        <MoreFilters inUse={[owner, type, person].filter((v) => v !== "all").length}>
         {view !== "archive" && (
           <SelectFilter
             label="Belongs to"
@@ -1350,7 +1355,8 @@ export default function ContentPipeline() {
             options={[{ value: "all", label: "All stages" }, ...STAGES.map((s) => ({ value: s, label: s }))]}
           />
         )}
-        <span className="eyebrow text-ink-faint ml-auto">
+        </MoreFilters>
+        <span className="ml-auto text-sm text-ink-soft max-md:hidden">
           {view === "archive" ? `${unclaimed.length} unclaimed` : `${filtered.length} items`}
         </span>
       </FilterBar>
@@ -1378,6 +1384,8 @@ export default function ContentPipeline() {
           onRowClick={openEdit}
           empty="No content items yet."
         />
+      ) : phone ? (
+        <PhonePipeline loading={loading} stages={STAGES} note={STAGE_NOTE} onOpen={(id) => { const i = items.find((x) => x.id === id); if (i) openEdit(i); }} rows={filtered.map((i) => ({ id: i.id, title: i.title, stage: i.stage, cancelled: !!i.cancelled_at && !i.posted_at, sub: [ownerLabel(i), i.planned_at && !i.posted_at ? `planned ${new Date(i.planned_at).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "Africa/Kampala" })}` : null, refCode(i.ref_no)].filter(Boolean).join(", ") }))} />
       ) : (
         <div className="surface p-3 md:p-4">
         <div className="flex snap-x snap-mandatory gap-3 overflow-x-auto pb-2 md:snap-none" tabIndex={0} role="region" aria-label="Pipeline board, scroll sideways for more stages">

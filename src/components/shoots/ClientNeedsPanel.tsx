@@ -1,3 +1,4 @@
+import { AddFold } from "@/components/phone/PhonePages";
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Download, Plus, Trash2 } from "lucide-react";
@@ -67,7 +68,9 @@ export default function ClientNeedsPanel({ dayId }: { dayId: string }) {
         ))}
         {rows.length === 0 && <li className="text-sm text-ink-soft">Nothing listed yet. Add products, outfits, access or people the client must bring.</li>}
       </ul>
-      <div className="mt-3 grid gap-2 rounded-xl border border-rule bg-paper-sunken p-3 sm:grid-cols-6">
+      <div className="mt-3">
+      <AddFold label="Add something the client brings">
+      <div className="grid gap-2 rounded-xl border border-rule bg-paper-sunken p-3 sm:grid-cols-6">
         <input className={`${field} sm:col-span-2`} placeholder="Item, e.g. 3 product samples" value={f.item} onChange={(e) => setF({ ...f, item: e.target.value })} />
         <input className={field} type="number" min={1} placeholder="Qty" value={f.qty} onChange={(e) => setF({ ...f, qty: e.target.value })} />
         <input className={field} type="number" min={0} placeholder="Price each (UGX)" value={f.price} onChange={(e) => setF({ ...f, price: e.target.value })} />
@@ -75,6 +78,8 @@ export default function ClientNeedsPanel({ dayId }: { dayId: string }) {
         <label className="flex items-center gap-1 text-xs"><input type="checkbox" checked={f.visible} onChange={(e) => setF({ ...f, visible: e.target.checked })} /> Client sees</label>
         <input className={`${field} sm:col-span-5`} placeholder="Note (optional)" value={f.note} onChange={(e) => setF({ ...f, note: e.target.value })} />
         <Button size="sm" disabled={busy} onClick={add}><Plus className="h-4 w-4" /> Add</Button>
+      </div>
+      </AddFold>
       </div>
     </section>
   );

@@ -1,10 +1,10 @@
-import { ReactNode } from "react";
+import { ReactNode, useState } from "react";
 import { cn } from "@/lib/utils";
-import { ChevronDown, Search } from "lucide-react";
+import { ChevronDown, Search, SlidersHorizontal } from "lucide-react";
 
 export function FilterBar({ children, className }: { children: ReactNode; className?: string }) {
   return (
-    <div className={cn("no-scrollbar -mx-3 mb-6 flex max-w-[calc(100%+1.5rem)] items-center gap-2 overflow-x-auto px-3 pb-1 sm:mx-0 sm:max-w-full sm:flex-wrap sm:px-0", className)}>{children}</div>
+    <div className={cn("filter-bar mb-5 flex flex-wrap items-center gap-2 sm:mb-6", className)}>{children}</div>
   );
 }
 
@@ -25,7 +25,7 @@ export function SearchInput({
   className?: string;
 }) {
   return (
-    <div className={cn("relative w-[min(82vw,20rem)] shrink-0 sm:w-auto sm:min-w-[13rem] sm:flex-1", className)}>
+    <div className={cn("relative w-full max-sm:!max-w-none sm:w-auto sm:min-w-[13rem] sm:flex-1", className)}>
       <Search className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-ink-faint" />
       <input
         type="search"
@@ -54,7 +54,7 @@ export function SelectFilter({
 }) {
   const isAll = value === "all" || value === "";
   return (
-    <div className={cn("relative shrink-0", className)}>
+    <div className={cn("relative shrink-0 max-sm:min-w-[45%] max-sm:flex-1", className)}>
       <select
         aria-label={label}
         title={label}
@@ -114,6 +114,19 @@ export function Segmented<T extends string>({
         </button>
       ))}
     </div>
+  );
+}
+
+/** Computers show the filters. Phones keep them behind one button, with a count of those in use. */
+export function MoreFilters({ children, inUse }: { children: ReactNode; inUse: number }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <button type="button" aria-expanded={open} onClick={() => setOpen((v) => !v)} className={cn("tab-btn focus-ring w-full md:hidden", inUse && "!border-signal text-signal")}>
+        <SlidersHorizontal className="h-4 w-4" aria-hidden />{open ? "Hide filters" : inUse ? `Filters, ${inUse} in use` : "Filters"}
+      </button>
+      <div className={cn("w-full flex-wrap items-center gap-2 md:contents", open ? "flex" : "hidden md:contents")}>{children}</div>
+    </>
   );
 }
 

@@ -225,17 +225,18 @@ export default function TodoPage() {
     if (row.source === "site" && row.item) {
       return (
         <li key={row.key} className={cn("relative flex items-center gap-1 pr-1", row.bucket === "late" && "todo-late")} data-source="site">
-          <Link to={row.item.to} className="focus-ring flex min-h-14 min-w-0 flex-1 items-center gap-1 rounded-lg py-2 pr-2 hover:bg-paper-sunken">
+          <Link to={row.item.to} className="focus-ring flex min-h-[64px] min-w-0 flex-1 items-center gap-1 rounded-lg py-2.5 pr-2 hover:bg-paper-sunken">
             <span className="grid h-11 w-11 shrink-0 place-items-center">
               <span title="Site 99 work" className="grid h-6 min-w-6 place-items-center rounded-md bg-signal px-1 text-[11px] font-bold leading-none text-[hsl(var(--signal-foreground))]">
                 <span aria-hidden>99</span><span className="sr-only">Site 99 work.</span>
               </span>
             </span>
             <span className="min-w-0 flex-1">
-              <span className="block truncate text-sm font-semibold text-ink">{row.title}</span>
-              <span className="block truncate text-xs text-ink-soft">{[row.sub, row.client, KIND_LABEL[row.kind]].filter(Boolean).join(" · ")}</span>
+              <span className="block text-sm font-semibold text-ink max-md:text-base max-md:font-bold max-md:leading-snug md:truncate">{isMobile && row.sub ? row.sub : row.title}</span>
+              <span className="mt-0.5 block text-xs text-ink-soft max-md:text-sm max-md:leading-snug md:truncate">{[isMobile ? row.title : row.sub, row.client, isMobile ? null : KIND_LABEL[row.kind]].filter(Boolean).join(", ")}</span>
+              {due && <span className={cn("block text-sm md:hidden", dueTone)}>{due}</span>}
             </span>
-            {due && <span className={cn("shrink-0 text-xs", dueTone)}>{due}</span>}
+            {due && <span className={cn("shrink-0 text-xs max-md:hidden", dueTone)}>{due}</span>}
           </Link>
           <button type="button" onClick={() => remindMe(row)} aria-label={`Remind me: ${row.title}, ${row.sub ?? ""}`} title="Remind me" className="focus-ring grid h-11 w-11 shrink-0 place-items-center rounded-full text-ink-soft hover:bg-paper-sunken hover:text-signal">
             <Bell className="h-4 w-4" />
@@ -259,20 +260,21 @@ export default function TodoPage() {
             <Check className="h-3.5 w-3.5" />
           </span>
         </button>
-        <button type="button" onClick={() => openEdit(t)} aria-label={`Change: ${t.title}`} className="focus-ring flex min-h-14 min-w-0 flex-1 items-center gap-2 rounded-lg py-2 pr-2 text-left hover:bg-paper-sunken">
+        <button type="button" onClick={() => openEdit(t)} aria-label={`Change: ${t.title}`} className="focus-ring flex min-h-[64px] min-w-0 flex-1 items-center gap-2 rounded-lg py-2.5 pr-2 text-left hover:bg-paper-sunken">
           <span className="min-w-0 flex-1">
-            <span className={cn("block truncate text-sm font-semibold", done ? "text-ink-soft line-through" : "text-ink")}>{t.title}</span>
+            <span className={cn("block text-sm font-semibold max-md:text-base max-md:font-bold max-md:leading-snug md:truncate", done ? "text-ink-soft line-through" : "text-ink")}>{t.title}</span>
             {meta && (
-              <span className="flex items-center gap-1 text-xs text-ink-soft">
+              <span className="mt-0.5 flex items-center gap-1 text-xs text-ink-soft max-md:text-sm">
                 {ring && <BellRing aria-hidden className="h-3 w-3 shrink-0" />}
                 {!ring && t.repeat !== "none" && <RepeatIcon aria-hidden className="h-3 w-3 shrink-0" />}
-                <span className="truncate">{meta}</span>
+                <span className="md:truncate">{meta}</span>
               </span>
             )}
+            {due && <span className={cn("block text-sm md:hidden", dueTone)}>{due}</span>}
           </span>
-          {due && <span className={cn("shrink-0 text-xs", dueTone)}>{due}</span>}
+          {due && <span className={cn("shrink-0 text-xs max-md:hidden", dueTone)}>{due}</span>}
         </button>
-        <button type="button" onClick={() => remove(t)} aria-label={`Delete: ${t.title}`} title="Delete" className="focus-ring grid h-11 w-11 shrink-0 place-items-center rounded-full text-ink-soft hover:bg-paper-sunken hover:text-signal">
+        <button type="button" onClick={() => remove(t)} aria-label={`Delete: ${t.title}`} title="Delete" className="focus-ring hidden md:grid h-11 w-11 shrink-0 place-items-center rounded-full text-ink-soft hover:bg-paper-sunken hover:text-signal">
           <Trash2 className="h-4 w-4" />
         </button>
       </li>
@@ -281,7 +283,7 @@ export default function TodoPage() {
 
   return <AppShell eyebrow="To-Do">
     <Seo title="To-Do · Site 99" description="Your Site 99 work and your own to-dos in one list." path="/app/todo" noindex />
-    <header className="hero-ink rise mb-5 p-5 md:p-7">
+    <header className="hero-ink rise mb-5 p-5 max-md:hidden md:p-7">
       <img src={mark} alt="" aria-hidden className="hero-mark" />
       <div className="relative flex flex-wrap items-end justify-between gap-4">
         <div className="min-w-0">
@@ -305,16 +307,17 @@ export default function TodoPage() {
       </div>
     </header>
 
-    {roles.canAssignWork ? <div className="mb-5"><Segmented value={tab} onChange={(v: "mine" | "assigned") => setTab(v)} options={[{ value: "mine", label: `My work (${openCount})` }, { value: "assigned", label: `Assigned by me (${openAssigned.length})` }]} /></div> : null}
+    {roles.canAssignWork ? <div className="mb-4"><Segmented value={tab} onChange={(v: "mine" | "assigned") => setTab(v)} options={[{ value: "mine", label: `My work (${openCount})` }, { value: "assigned", label: `Given to others (${openAssigned.length})` }]} /></div> : null}
+    {tab === "assigned" && roles.canAssignWork ? <div className="mb-4 md:hidden"><AssignWorkDialog people={people} residents={residents} onCreated={refreshAll} /></div> : null}
 
     {tab === "assigned" && roles.canAssignWork ? (
       assigned.length === 0
         ? <div className="surface rounded-xl py-16 text-center"><CheckCircle2 className="mx-auto h-8 w-8 text-acc-lime" /><h2 className="mt-3 font-semibold">Nothing assigned yet.</h2><p className="mt-1 text-sm text-ink-soft">Use “Assign work” to give someone a clear job.</p></div>
         : <div className="surface overflow-hidden rounded-xl">{assigned.map((task) => <Link key={task.id} to={`/app/todo/${task.id}`} className="grid gap-2 border-b border-rule px-4 py-4 last:border-0 hover:bg-paper-sunken focus-ring md:grid-cols-[1fr_200px_130px_110px] md:items-center">
-            <div><div className="text-sm font-semibold">{task.title}</div><div className="text-xs text-ink-soft">{task.task_type.split("_").join(" ")} · {task.priority} priority</div></div>
+            <div><div className="text-sm font-semibold">{task.title}</div><div className="text-xs text-ink-soft">{links.filter((l) => l.task_id === task.id).length ? `${task.priority} priority` : "No one yet"}</div></div>
             <span className="truncate text-xs text-ink-soft">{links.filter((l) => l.task_id === task.id).map((l) => personName(people, l.user_id)).join(", ") || "No assignee"}</span>
             <StatusChip value={taskStatusLabel(task.status)} tone={task.status === "submitted" ? "warn" : task.status === "accepted" ? "done" : "neutral"} />
-            <span className="text-xs text-ink-soft">{task.due_at ? new Date(task.due_at).toLocaleDateString(undefined, { day: "numeric", month: "short" }) : "No deadline"}</span>
+            <span className="text-xs text-ink-soft">{task.due_at ? new Date(task.due_at).toLocaleDateString("en-GB", { day: "numeric", month: "short" }) : "No deadline"}</span>
           </Link>)}</div>
     ) : <>
       <DueNowCard todos={mine.todos} onDone={finish} onSnooze={snooze} />
@@ -332,8 +335,8 @@ export default function TodoPage() {
         </button>
       </section>
 
-      <div className="mb-3 flex flex-wrap items-end gap-3">
-        <div role="group" aria-label="Show Site 99 work, your own, or both" className="inline-flex max-w-full gap-2">
+      <div className="mb-3 flex items-center gap-2 md:flex-wrap md:items-end md:gap-3">
+        <div role="group" aria-label="Show Site 99 work, your own, or both" className="no-scrollbar inline-flex min-w-0 gap-1.5 overflow-x-auto p-0.5 max-md:[&_.tab-btn]:px-3">
           {([["all", "All"], ["site", "Site 99"], ["mine", "Mine"]] as const).map(([value, text]) => (
             <button key={value} type="button" aria-pressed={filters.source === value} onClick={() => setFilter("source", value)} className={cn("tab-btn focus-ring", filters.source === value && "hero-ink")}>
               {text} <span className="num text-xs">{countWith(rows, filters, "source", value)}</span>
@@ -341,18 +344,18 @@ export default function TodoPage() {
           ))}
         </div>
         {isMobile ? (
-          <Button variant="outline" className="min-h-11" onClick={() => setSheetOpen(true)}>
-            <SlidersHorizontal className="h-4 w-4" />Filter{moreFilters ? ` (${moreFilters})` : ""}
+          <Button variant="outline" className="ml-auto min-h-11 shrink-0 px-3" onClick={() => setSheetOpen(true)}>
+            <SlidersHorizontal className="h-4 w-4" />Filter{moreFilters ? ` ${moreFilters}` : ""}
           </Button>
         ) : (
           <div className="grid flex-1 grid-cols-3 gap-3">{filterFields("todo-filter")}</div>
         )}
       </div>
 
-      <div className="mb-4 flex min-h-11 flex-wrap items-center gap-x-3 gap-y-1 text-sm text-ink-soft" aria-live="polite">
-        <span data-testid="showing">Showing {shown.length} of {outOf}</span>
+      <div className="mb-4 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-ink-soft md:min-h-11" aria-live="polite">
+        <span data-testid="showing" className={anyFilter ? undefined : "max-md:hidden"}>Showing {shown.length} of {outOf}</span>
         {anyFilter && <>
-          <span className="text-ink">{activeWords.join(" · ")}</span>
+          <span className="text-ink">{activeWords.join(", ")}</span>
           <button type="button" onClick={clearFilters} className="focus-ring min-h-11 rounded-md px-2 font-medium text-signal">Clear filters</button>
         </>}
       </div>
@@ -382,7 +385,7 @@ export default function TodoPage() {
             const hidden = group.rows.length - limit;
             return (
               <section key={group.bucket} className="rise" aria-labelledby={`todo-group-${group.bucket}`}>
-                <h2 id={`todo-group-${group.bucket}`} className={cn("mb-2 flex items-center gap-2 text-sm font-bold", group.bucket === "late" ? "text-signal" : "text-ink")}>
+                <h2 id={`todo-group-${group.bucket}`} className={cn("mb-2 flex items-center gap-2 text-sm font-bold max-md:text-lg max-md:font-extrabold", group.bucket === "late" ? "text-signal" : "text-ink")}>
                   {group.bucket === "late" && <span aria-hidden className="h-2 w-2 rounded-full bg-signal" />}
                   {BUCKET_LABEL[group.bucket]} <span className={cn("num rounded-md px-1.5 py-0.5 text-xs font-bold", group.bucket === "late" ? "bg-signal/10 text-signal" : "bg-paper-sunken text-ink-soft")}>{group.rows.length}</span>
                 </h2>
@@ -399,6 +402,7 @@ export default function TodoPage() {
           })}
         </div>
       )}
+      <Button variant="outline" className="mt-5 min-h-12 w-full text-base md:hidden" onClick={() => setSettingsOpen(true)}><Settings2 className="h-4 w-4" />Reminder settings</Button>
     </>}
 
     <Dialog open={sheetOpen} onOpenChange={setSheetOpen}>

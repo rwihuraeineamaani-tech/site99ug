@@ -115,8 +115,8 @@ export default function LegalOverview() {
           { to: "/app/legal/documents", label: "Documents" },
           { to: "/app/legal/compliance", label: "Compliance" },
         ].map((l) => (
-          <Link key={l.to} to={l.to} className="ctl eyebrow px-5 py-2.5 focus-ring">
-            {l.label} →
+          <Link key={l.to} to={l.to} className="tab-btn focus-ring">
+            {l.label}
           </Link>
         ))}
       </div>

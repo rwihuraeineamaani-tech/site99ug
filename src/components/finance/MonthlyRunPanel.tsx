@@ -1,3 +1,4 @@
+import { AddFold } from "@/components/phone/PhonePages";
 import { useCallback, useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
@@ -233,6 +234,7 @@ export default function MonthlyRunPanel({ onChanged }: { onChanged?: () => void 
       {canManage && (
         <div>
           <SectionHeading index="02" title="Recurring payees" hint="Set once, repeats every month" />
+          <AddFold label="Add someone we pay every month">
           <div className="surface rounded-2xl p-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-5 lg:items-end mb-4">
             <label className="text-sm">
               <span className="eyebrow text-ink-faint">Payee</span>
@@ -269,6 +271,7 @@ export default function MonthlyRunPanel({ onChanged }: { onChanged?: () => void 
               </button>
             </div>
           </div>
+          </AddFold>
           <ul className="surface rounded-2xl overflow-hidden divide-y divide-rule">
             {recurring.map((r) => (
               <li key={r.id} className="px-4 py-3 flex flex-wrap items-center gap-3">

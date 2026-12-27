@@ -46,8 +46,8 @@ export default function PortalPage({
         lede={lede}
         actions={
           client ? (
-            <div className="flex items-center gap-2">
-              <Link to="/portal/chat">
+            <div className="flex items-center max-md:hidden gap-2">
+              <Link to="/portal/chat" className="max-md:hidden">
                 <Button size="sm" className="gap-2">
                   <MessageCircle className="h-4 w-4" /> Chat
                 </Button>

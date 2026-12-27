@@ -130,7 +130,7 @@ export default function Approvals() {
             : "Where every sign-off in the studio currently sits, so you know who is holding a thing up."
         }
         actions={
-          <Button variant="outline" size="sm" onClick={load}>
+          <Button variant="outline" size="sm" className="max-md:hidden" onClick={load}>
             Refresh
           </Button>
         }
@@ -147,7 +147,7 @@ export default function Approvals() {
           </div>
           {tab === "mine" && (
             <>
-              <div className="mb-3.5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              <div className={`mb-3.5 grid grid-cols-2 gap-3 lg:grid-cols-4 ${mine.length ? "" : "max-md:hidden"}`}>
                 <Metric label="Waiting for you" value={mine.length} tone={mine.length ? "signal" : "default"} />
                 <Metric label="Money" value={count(mine, ["cash_request", "payment_line", "loan"])} hint={mineMoney ? formatUGX(mineMoney) : undefined} />
                 <Metric label="Contracts" value={count(mine, ["contract"])} />

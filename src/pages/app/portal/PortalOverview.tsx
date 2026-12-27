@@ -87,7 +87,7 @@ export default function PortalOverview() {
             <Link to="/portal/shoots" className="block">
               <div className="num text-xl font-extrabold">{fmtDate(nextShoot.shoot_date)}</div>
               <div className="text-sm text-ink-soft">
-                {nextShoot.call_time ? `Call ${nextShoot.call_time}` : "Call time to confirm"}
+                {nextShoot.call_time ? `Call at ${nextShoot.call_time.slice(0, 5)}` : "Call time to confirm"}
                 {nextShoot.location ? ` · ${nextShoot.location}` : ""}
               </div>
             </Link>

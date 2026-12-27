@@ -1,3 +1,4 @@
+import { FoldOnPhone } from "@/components/phone/PhonePages";
 import { useEffect, useMemo, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
@@ -351,7 +352,8 @@ export function TargetSteps() {
     ["Client sees it", "Approved targets show on the client's dashboard, Reports and monthly PDF with live progress."],
   ];
   return (
-    <ol className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 mb-8">
+    <FoldOnPhone label="How targets work">
+    <ol className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 mb-5 md:mb-8">
       {steps.map(([t, d], i) => (
         <li key={t} className="surface rounded-2xl p-4">
           <div className="num text-[11px] text-ink-faint">Step {i + 1}</div>
@@ -360,5 +362,6 @@ export function TargetSteps() {
         </li>
       ))}
     </ol>
+    </FoldOnPhone>
   );
 }

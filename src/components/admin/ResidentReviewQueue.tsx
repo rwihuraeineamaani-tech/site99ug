@@ -134,7 +134,7 @@ export default function ResidentReviewQueue() {
           <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
             <div className="min-w-0">
               <h4 className="font-semibold">{group.client}</h4>
-              <p className="mt-1 text-xs text-ink-faint">Last changed {new Date(group.latestUpdate).toLocaleDateString()}</p>
+              <p className="mt-1 text-xs text-ink-faint">Last changed {new Date(group.latestUpdate).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}</p>
               <div className="mt-3 flex flex-wrap gap-2">
                 {group.projects.map((project) => <span key={project.id} className="rounded-sm border border-rule bg-paper-sunken px-2 py-1 text-xs text-ink-soft">{project.title}</span>)}
               </div>

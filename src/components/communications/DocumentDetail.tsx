@@ -26,7 +26,7 @@ export default function DocumentDetail({ backTo, backLabel, kind, title, body, d
         <div className="eyebrow text-signal">{kind}</div>
         <h1 className="display mt-3 max-w-3xl text-4xl leading-tight md:text-6xl">{title}</h1>
         <div className="mt-6 flex flex-wrap items-center gap-4 text-sm text-ink-faint">
-          <span className="inline-flex items-center gap-2"><CalendarDays className="h-4 w-4" />{new Date(date).toLocaleDateString(undefined, { day: "numeric", month: "long", year: "numeric" })}</span>
+          <span className="inline-flex items-center gap-2"><CalendarDays className="h-4 w-4" />{new Date(date).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })}</span>
           {metadata}
         </div>
       </header>

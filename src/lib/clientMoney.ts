@@ -50,7 +50,7 @@ export const PAY_METHODS = ["cash", "mobile money", "bank transfer", "card", "ot
 export const ugx = (n: number) => `UGX ${Math.round(n).toLocaleString()}`;
 
 export const dayLabel = (d: string | null) =>
-  d ? new Date(d).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" }) : "—";
+  d ? new Date(d).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : "—";
 
 export const todayKampala = () =>
   new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Kampala" }).format(new Date());

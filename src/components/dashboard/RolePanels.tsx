@@ -32,7 +32,7 @@ async function financeRows(): Promise<Row[]> {
     rows.push({
       id: `cash-${r.id}`,
       title: r.purpose ?? "Cash request",
-      note: `Cash request${r.needed_on ? ` · needed ${new Date(r.needed_on).toLocaleDateString()}` : ""}`,
+      note: `Cash request${r.needed_on ? ` · needed ${new Date(r.needed_on).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}` : ""}`,
       state: "Waiting",
       right: money(r.amount_ugx as number),
       to: "/app/approvals",
@@ -53,7 +53,7 @@ async function financeRows(): Promise<Row[]> {
       id: `inv-${r.id}`,
       title: `${r.number ?? "Invoice"} · ${r.party_name ?? ""}`,
       note: `${r.direction === "in" ? "Bill to pay" : "Invoice to collect"}${
-        r.due_date ? ` · due ${new Date(r.due_date).toLocaleDateString()}${r.due_date < today ? " (late)" : ""}` : ""
+        r.due_date ? ` · due ${new Date(r.due_date).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}${r.due_date < today ? " (late)" : ""}` : ""
       }`,
       state: r.status as string,
       right: money(r.total_ugx as number),
@@ -94,7 +94,7 @@ async function salesRows(): Promise<Row[]> {
     rows.push({
       id: `fu-${r.id}`,
       title: r.title,
-      note: r.due_at ? `Follow up by ${new Date(r.due_at).toLocaleDateString()}` : "Follow up",
+      note: r.due_at ? `Follow up by ${new Date(r.due_at).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}` : "Follow up",
       state: "Follow-up",
       to: "/app/sales",
     })
@@ -116,7 +116,7 @@ async function strategyRows(): Promise<Row[]> {
     rows.push({
       id: `g-${r.id}`,
       title: r.title,
-      note: r.due_on ? `Goal · due ${new Date(r.due_on).toLocaleDateString()}` : "Goal",
+      note: r.due_on ? `Goal · due ${new Date(r.due_on).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}` : "Goal",
       state: (r.review_state as string) === "submitted" ? "Waiting approval" : (r.status as string),
       to: "/app/strategy/goals",
     })
@@ -160,7 +160,7 @@ async function legalRows(): Promise<Row[]> {
     rows.push({
       id: `rc-${r.id}`,
       title: r.title,
-      note: `${r.residents?.name ?? "Client"} · ends ${new Date(r.ends_on).toLocaleDateString()}`,
+      note: `${r.residents?.name ?? "Client"} · ends ${new Date(r.ends_on).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}`,
       state: r.status.replace(/_/g, " "),
       to: "/app/legal/contracts",
     })
@@ -169,7 +169,7 @@ async function legalRows(): Promise<Row[]> {
     rows.push({
       id: `c-${r.id}`,
       title: r.title,
-      note: `${r.party_name ?? ""} · ends ${new Date(r.ends_on as string).toLocaleDateString()}`,
+      note: `${r.party_name ?? ""} · ends ${new Date(r.ends_on as string).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}`,
       state: r.status as string,
       to: "/app/legal/contracts",
     })
@@ -178,7 +178,7 @@ async function legalRows(): Promise<Row[]> {
     rows.push({
       id: `cm-${r.id}`,
       title: r.name,
-      note: `${r.authority ?? ""} · renews ${new Date(r.renews_on as string).toLocaleDateString()}`,
+      note: `${r.authority ?? ""} · renews ${new Date(r.renews_on as string).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}`,
       state: r.status as string,
       to: "/app/legal/compliance",
     })
@@ -196,7 +196,7 @@ async function shootRows(): Promise<Row[]> {
     .limit(8);
   return (data ?? []).map((r) => ({
     id: r.id,
-    title: `${new Date(r.shoot_date as string).toLocaleDateString()}${r.call_time ? ` · call ${String(r.call_time).slice(0, 5)}` : ""}`,
+    title: `${new Date(r.shoot_date as string).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}${r.call_time ? ` · call ${String(r.call_time).slice(0, 5)}` : ""}`,
     note: r.location ?? "Location not set",
     state: r.status as string,
     to: `/app/shoots/${r.id}`,
@@ -212,7 +212,7 @@ async function myContentRows(userId: string | null): Promise<Row[]> {
   return (data ?? []).map((r) => ({
     id: r.id,
     title: r.title as string,
-    note: r.planned_at ? `Planned ${new Date(r.planned_at as string).toLocaleDateString()}` : "No date set",
+    note: r.planned_at ? `Planned ${new Date(r.planned_at as string).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}` : "No date set",
     state: String(r.stage).split("_").join(" "),
     to: "/app/content",
   }));
@@ -220,7 +220,7 @@ async function myContentRows(userId: string | null): Promise<Row[]> {
 
 async function contentPipelineRows(): Promise<Row[]> {
   const { data } = await supabase.from("content_items").select("id, title, stage, planned_at, updated_at").not("stage", "in", '("Archived","Rejected")').order("updated_at", { ascending: true }).limit(10);
-  return (data ?? []).map((row) => ({ id: row.id, title: row.title, note: row.planned_at ? `Due ${new Date(row.planned_at).toLocaleDateString()}` : "No delivery date", state: row.stage, to: "/app/content" }));
+  return (data ?? []).map((row) => ({ id: row.id, title: row.title, note: row.planned_at ? `Due ${new Date(row.planned_at).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}` : "No delivery date", state: row.stage, to: "/app/content" }));
 }
 
 async function turnaroundRows(): Promise<Row[]> {
@@ -240,7 +240,7 @@ async function communicationsRows(): Promise<Row[]> {
   return [
     ...(briefs.data ?? []).map((row) => ({ id: `brief-${row.id}`, title: row.title, note: "Brief", state: "Ready", to: `/app/briefs/${row.id}` })),
     ...(announcements.data ?? []).map((row) => ({ id: `announcement-${row.id}`, title: row.title, note: "Announcement", state: row.published ? "Published" : "Draft", to: `/app/announcements/${row.id}` })),
-    ...(posts.data ?? []).map((row) => ({ id: `post-${row.id}`, title: row.title, note: row.planned_at ? `Posts ${new Date(row.planned_at).toLocaleDateString()}` : "Post", state: row.stage, to: "/app/content" })),
+    ...(posts.data ?? []).map((row) => ({ id: `post-${row.id}`, title: row.title, note: row.planned_at ? `Posts ${new Date(row.planned_at).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}` : "Post", state: row.stage, to: "/app/content" })),
   ].slice(0, 10);
 }
 
@@ -249,17 +249,17 @@ async function talentRows(): Promise<Row[]> {
     shootRows(),
     supabase.from("contracts").select("id, title, party_name, ends_on, status").not("ends_on", "is", null).lte("ends_on", plusDays(60)).order("ends_on").limit(5),
   ]);
-  return [...shoots, ...(contracts.data ?? []).map((row) => ({ id: `talent-${row.id}`, title: row.title, note: `${row.party_name ?? "Agreement"} · ends ${new Date(row.ends_on as string).toLocaleDateString()}`, state: row.status, to: "/app/legal/contracts" }))].slice(0, 10);
+  return [...shoots, ...(contracts.data ?? []).map((row) => ({ id: `talent-${row.id}`, title: row.title, note: `${row.party_name ?? "Agreement"} · ends ${new Date(row.ends_on as string).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}`, state: row.status, to: "/app/legal/contracts" }))].slice(0, 10);
 }
 
 async function eventsRows(): Promise<Row[]> {
   const { data } = await supabase.from("events").select("id, title, starts_at, published").gte("starts_at", new Date().toISOString()).order("starts_at").limit(8);
-  return (data ?? []).map((row) => ({ id: row.id, title: row.title, note: new Date(row.starts_at).toLocaleDateString(), state: row.published ? "Published" : "Draft", to: "/app/events" }));
+  return (data ?? []).map((row) => ({ id: row.id, title: row.title, note: new Date(row.starts_at).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }), state: row.published ? "Published" : "Draft", to: "/app/events" }));
 }
 
 async function peopleRows(): Promise<Row[]> {
   const { data } = await supabase.from("leadership_tasks").select("id, title, status, due_at").not("status", "in", '("accepted","cancelled")').order("due_at", { ascending: true, nullsFirst: false }).limit(10);
-  return (data ?? []).map((row) => ({ id: row.id, title: row.title, note: row.due_at ? `Due ${new Date(row.due_at).toLocaleDateString()}` : "No deadline", state: row.status.replace(/_/g, " "), to: `/app/work/${row.id}` }));
+  return (data ?? []).map((row) => ({ id: row.id, title: row.title, note: row.due_at ? `Due ${new Date(row.due_at).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}` : "No deadline", state: row.status.replace(/_/g, " "), to: `/app/work/${row.id}` }));
 }
 
 async function siteRows(): Promise<Row[]> {

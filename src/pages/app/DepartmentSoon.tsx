@@ -32,9 +32,9 @@ export function DepartmentSoon({ eyebrow, title, lede, path, coming, link }: Soo
         <div className="mt-8">
           <Link
             to={link.to}
-            className="ctl eyebrow px-5 py-2.5 focus-ring"
+            className="tab-btn focus-ring"
           >
-            {link.label} →
+            {link.label}
           </Link>
         </div>
       )}
