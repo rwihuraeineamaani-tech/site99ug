@@ -15,6 +15,8 @@ export const RELEASES: Release[] = [
       "Finished videos is a new page under Content: what waits for sign-off, what is with the client, what is ready, and what is about to be deleted.",
       "The cashbook on a computer works like Excel: a menu bar, a formula bar, month tabs at the bottom and details at the side. Arrow keys move around it.",
       "Finance opens on where the money stands, and Approvals has tabs for yours, other people's and decided.",
+      "Sales today lists what to do now, dearest late step first. Deals and the pipeline board are one page: drag a deal, or press its button, to move it.",
+      "Invoices, Payments and Requests have the same clear list: search, filter, and one button to act.",
       "Links from to-dos and the calendar now open the right post.",
       "The content board, client list, to-do list and client record are easier to read on a phone.",
     ],

@@ -5,7 +5,6 @@ export const SALES_PAGES = [
   { key: "overview", label: "Sales today" },
   { key: "leads", label: "Leads" },
   { key: "opportunities", label: "Deals" },
-  { key: "pipeline", label: "Pipeline board" },
   { key: "followups", label: "Follow-ups" },
   { key: "offers", label: "Offers" },
   { key: "renewals", label: "Renewals" },

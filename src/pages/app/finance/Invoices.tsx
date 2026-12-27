@@ -10,7 +10,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useFinanceLock } from "@/components/finance/FinanceLock";
 import { toast } from "sonner";
 import FinancePage from "@/components/finance/FinancePage";
-import { SectionHeading, Money, StatusChip } from "@/components/system";
+import { SectionHeading, Money, StatusChip, ListCard, Metric } from "@/components/system";
 import { useMyRoles } from "@/hooks/useMyRoles";
 import { EXPENSE_CATEGORIES, INCOME_CATEGORIES, catLabel, dayLabel, todayISO } from "@/lib/finance";
 import {
@@ -95,6 +95,8 @@ export default function Invoices() {
   const [busy, setBusy] = useState(false);
   const [file, setFile] = useState<File | null>(null);
   const [settle, setSettle] = useState<{ inv: Invoice; wallet: string; amount: string; reference: string; note: string } | null>(null);
+  const settling = settle?.inv.id;
+  useEffect(() => { if (settling) document.getElementById("settle-form")?.scrollIntoView({ block: "center" }); }, [settling]);
 
   const load = useCallback(async () => {
     const [inv, ln, rs, wl, rc] = await Promise.all([
@@ -154,6 +156,8 @@ export default function Invoices() {
     [rows, tab, residentFilter, contractFilter]
   );
   const owed = list.filter((r) => r.status !== "paid" && r.status !== "void").reduce((t, r) => t + outstanding(r), 0);
+  const late = list.filter((x) => isOverdue(x));
+  const cash = (v: number) => Math.round(v).toLocaleString("en-GB");
 
   /* ---------------- create ---------------- */
 
@@ -377,8 +381,8 @@ export default function Invoices() {
 
   return (
     <FinancePage
-      title="Invoices"
-      lede="What clients owe us, what suppliers have billed us, and the bills that repeat every month."
+      title="Invoices."
+      lede="What clients owe us, what suppliers billed us, and the bills that repeat."
       path="/app/finance/invoices"
       actions={
         <div className="flex flex-wrap gap-2">
@@ -440,9 +444,13 @@ export default function Invoices() {
               </option>
             ))}
         </select>
-        <span className="ml-auto text-sm text-ink-soft">
-          Outstanding <Money amount={owed} className="font-semibold" />
-        </span>
+      </div>
+
+      <div className="mb-3.5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <Metric label={tab === "out" ? "Clients owe" : "We owe"} value={cash(owed)} />
+        <Metric label="Late" value={cash(late.reduce((a, x) => a + outstanding(x), 0))} hint={late.length ? `${late.length} past the due date` : "Nothing is late"} tone={late.length ? "signal" : "default"} />
+        <Metric label="Drafts to finish" value={list.filter((x) => x.status === "draft").length} />
+        <Metric label="On file" value={list.length} />
       </div>
 
       {draft && (
@@ -614,23 +622,71 @@ export default function Invoices() {
         </div>
       )}
 
-      <SectionHeading index="01" title={tab === "out" ? "Invoices we issued" : "Bills we received"} hint={`${list.length} on file`} />
-      <ul className="surface rounded-2xl overflow-hidden divide-y divide-rule">
-        {list.map((inv) => (
-          <li key={inv.id}>
-            <button className="w-full px-4 py-3 text-left flex flex-wrap items-center gap-3 focus-ring" onClick={() => setOpenId(openId === inv.id ? null : inv.id)}>
-              <span className="num text-xs text-ink-faint">{inv.number ?? "—"}</span>
-              <span className="font-medium">{inv.party_name}</span>
-              {residentName(inv.resident_id) && <StatusChip tone="blue" value={residentName(inv.resident_id) ?? "Client"} />}
-              {contractTitle(inv) && <StatusChip tone="violet" value={`Contract · ${contractTitle(inv)}`} />}
-              <span className="text-sm text-ink-soft">{inv.period_label ?? catLabel(inv.category)}</span>
-              <StatusChip tone={INVOICE_TONE[inv.status]} value={INVOICE_STATUS_LABEL[inv.status]} />
-              {inv.recurring && <StatusChip tone="violet" value="Monthly" />}
-              {isOverdue(inv) && <StatusChip tone="stop" value="Overdue" />}
-              <Money amount={inv.total_ugx} className="ml-auto font-semibold" />
+      {settle && (
+        <div id="settle-form" className="surface scroll-mt-24 rounded-2xl p-5 mb-3.5">
+          <SectionHeading index="—" title={`Money in from ${settle.inv.party_name}`} />
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <label className="text-sm">
+              <span className="eyebrow text-ink-faint">Account it landed in</span>
+              <select className={field} value={settle.wallet} onChange={(e) => setSettle({ ...settle, wallet: e.target.value })}>
+                <option value="">Choose</option>
+                {wallets.map((w) => (
+                  <option key={w.id} value={w.id}>
+                    {w.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="text-sm">
+              <span className="eyebrow text-ink-faint">Amount</span>
+              <input className={field} type="number" value={settle.amount} onChange={(e) => setSettle({ ...settle, amount: e.target.value })} />
+            </label>
+            <label className="text-sm">
+              <span className="eyebrow text-ink-faint">Transaction ID</span>
+              <input className={field} value={settle.reference} onChange={(e) => setSettle({ ...settle, reference: e.target.value })} />
+            </label>
+            <label className="text-sm">
+              <span className="eyebrow text-ink-faint">Comment</span>
+              <input className={field} value={settle.note} onChange={(e) => setSettle({ ...settle, note: e.target.value })} />
+            </label>
+          </div>
+          <div className="mt-4 flex gap-2">
+            <button className="ctl ctl-solid eyebrow px-4 py-2.5 focus-ring" disabled={busy} onClick={doSettle}>
+              Record it
             </button>
-            {openId === inv.id && (
-              <div className="px-4 pb-4 space-y-3">
+            <button className={pill} onClick={() => setSettle(null)}>
+              Cancel
+            </button>
+          </div>
+        </div>
+      )}
+      <ListCard
+        title={tab === "out" ? "Client invoices" : "Supplier bills"}
+        hint={`${list.length} on file`}
+        empty="Nothing here yet."
+        group={(r) => (r.tag2?.value === "Late" ? "Late" : r.tag)}
+        rows={list.map((inv) => {
+          const open = inv.status !== "paid" && inv.status !== "void", overdue = isOverdue(inv);
+          const about = [inv.number ?? "No number yet", contractTitle(inv) || inv.period_label || catLabel(inv.category), inv.due_date ? `due ${dayLabel(inv.due_date)}` : "", inv.recurring ? "every month" : ""].filter(Boolean).join(", ");
+          return {
+            key: inv.id,
+            title: inv.party_name,
+            sub: about,
+            find: `${residentName(inv.resident_id) ?? ""} ${inv.note ?? ""}`,
+            tag: INVOICE_STATUS_LABEL[inv.status],
+            tone: INVOICE_TONE[inv.status],
+            tag2: overdue ? { value: "Late", tone: "stop" as const } : null,
+            amount: open && inv.amount_paid_ugx ? `${cash(outstanding(inv))} left` : cash(inv.total_ugx),
+            action: (
+              <>
+                {inv.direction === "out" && open && inv.status !== "draft" && (
+                  <button type="button" className="tab-btn focus-ring" onClick={() => setSettle({ inv, wallet: wallets[0]?.id ?? "", amount: String(outstanding(inv)), reference: "", note: "" })}>Record money in</button>
+                )}
+                <button type="button" className="tab-btn focus-ring" aria-expanded={openId === inv.id} onClick={() => setOpenId(openId === inv.id ? null : inv.id)}>{openId === inv.id ? "Close" : "Open"}</button>
+              </>
+            ),
+            below: openId === inv.id ? (
+              <div className="mt-3 space-y-3 rounded-xl bg-paper-sunken/60 p-4">
                 <ul className="text-sm text-ink-soft space-y-1">
                   {(lines[inv.id] ?? []).map((l) => (
                     <li key={l.id} className="flex gap-3">
@@ -707,50 +763,10 @@ export default function Invoices() {
                   )}
                 </div>
               </div>
-            )}
-          </li>
-        ))}
-        {!list.length && <li className="px-4 py-3 text-sm text-ink-soft">Nothing here yet.</li>}
-      </ul>
-
-      {settle && (
-        <div className="surface rounded-2xl p-5 mt-8">
-          <SectionHeading index="—" title={`Money in from ${settle.inv.party_name}`} />
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            <label className="text-sm">
-              <span className="eyebrow text-ink-faint">Account it landed in</span>
-              <select className={field} value={settle.wallet} onChange={(e) => setSettle({ ...settle, wallet: e.target.value })}>
-                <option value="">Choose</option>
-                {wallets.map((w) => (
-                  <option key={w.id} value={w.id}>
-                    {w.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="text-sm">
-              <span className="eyebrow text-ink-faint">Amount</span>
-              <input className={field} type="number" value={settle.amount} onChange={(e) => setSettle({ ...settle, amount: e.target.value })} />
-            </label>
-            <label className="text-sm">
-              <span className="eyebrow text-ink-faint">Transaction ID</span>
-              <input className={field} value={settle.reference} onChange={(e) => setSettle({ ...settle, reference: e.target.value })} />
-            </label>
-            <label className="text-sm">
-              <span className="eyebrow text-ink-faint">Comment</span>
-              <input className={field} value={settle.note} onChange={(e) => setSettle({ ...settle, note: e.target.value })} />
-            </label>
-          </div>
-          <div className="mt-4 flex gap-2">
-            <button className="ctl ctl-solid eyebrow px-4 py-2.5 focus-ring" disabled={busy} onClick={doSettle}>
-              Record it
-            </button>
-            <button className={pill} onClick={() => setSettle(null)}>
-              Cancel
-            </button>
-          </div>
-        </div>
-      )}
+            ) : null,
+          };
+        })}
+      />
     </FinancePage>
   );
 }

@@ -296,7 +296,7 @@ function useNavGroups(nav?: ShellNavItem[]): ShellNavGroup[] {
 
 
 const SALES_ICONS: Record<SalesPageKey, LucideIcon> = {
-  overview: TrendingUp, leads: UserPlus, opportunities: Target, pipeline: Network, followups: PhoneCall, offers: FileText, renewals: RefreshCw, partnerships: Handshake, reports: BarChart3,
+  overview: TrendingUp, leads: UserPlus, opportunities: Target, followups: PhoneCall, offers: FileText, renewals: RefreshCw, partnerships: Handshake, reports: BarChart3,
 };
 
 const GROUP_ICONS: Record<string, LucideIcon> = {

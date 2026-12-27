@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
-import { SectionHeading, StatusChip, Money } from "@/components/system";
+import { ListCard, Metric, SectionHeading } from "@/components/system";
 import { useMyRoles } from "@/hooks/useMyRoles";
 import { PAY_METHODS, SOURCE_LABEL, dayLabel } from "@/lib/finance";
 
@@ -202,7 +202,7 @@ export default function PaymentBoardPanel({ onChanged }: { onChanged?: () => voi
   const total = due.reduce((s, d) => s + d.amount, 0);
 
   return (
-    <section className="space-y-10">
+    <section className="space-y-3.5">
       <div className="md:hidden">
         <PhoneHero label="To pay out" value={`UGX ${ugx(total)}`} facts={[{ label: "Payments waiting", value: String(due.length) }, { label: "Two PINs from", value: ugx(threshold) }]} />
         <PhoneHeading>To pay</PhoneHeading>
@@ -224,17 +224,15 @@ export default function PaymentBoardPanel({ onChanged }: { onChanged?: () => voi
         )}
       </div>
       <div className="max-md:hidden">
-        <SectionHeading index="01" title="Cleared for payment" hint={`${due.length} waiting`} />
-        <p className="text-sm text-ink-soft mb-4 flex flex-wrap items-center gap-3">
-          <span>
-            Total to pay out <Money amount={total} className="font-semibold" />
-          </span>
-          <span className="text-xs text-ink-faint">
-            Two PINs from <Money amount={threshold} /> upwards
-          </span>
+        <div className="mb-3.5 grid gap-3 lg:grid-cols-3">
+          <Metric label="Waiting to be paid" value={due.length} />
+          <Metric label="Total" value={ugx(total)} tone={total ? "signal" : "default"} />
+          <Metric label="Two PINs from" value={ugx(threshold)} hint="UGX and above" />
+        </div>
+        <ListCard title="To pay" empty="Nothing is waiting to be paid." rows={due.map((d) => ({ key: d.key, title: d.payee, sub: d.what, tag: SOURCE_LABEL[d.source_kind], tone: "violet" as const, amount: ugx(d.amount), action: <button type="button" className="ctl ctl-solid focus-ring min-h-11 px-5 text-sm font-bold" aria-label={`Pay ${d.payee}`} onClick={() => setOpen(d)}>Pay</button> }))} />
           {isFounder && (
             <button
-              className={`${pill} ml-auto`}
+              className={"tab-btn focus-ring"}
               onClick={async () => {
                 const v = window.prompt("Payments at or above this amount need a second PIN (UGX):", String(threshold));
                 if (!v) return;
@@ -249,22 +247,6 @@ export default function PaymentBoardPanel({ onChanged }: { onChanged?: () => voi
               Change the two-PIN limit
             </button>
           )}
-        </p>
-
-        <ul className="surface rounded-2xl overflow-hidden divide-y divide-rule">
-          {due.map((d) => (
-            <li key={d.key} className="px-4 py-3 flex flex-wrap items-center gap-3">
-              <span className="font-medium">{d.payee}</span>
-              <span className="text-sm text-ink-soft min-w-0 truncate">{d.what}</span>
-              <StatusChip value={SOURCE_LABEL[d.source_kind]} tone="violet" />
-              <Money amount={d.amount} className="font-semibold" />
-              <button className="ctl ctl-solid eyebrow px-3 py-1.5 focus-ring ml-auto" onClick={() => setOpen(d)}>
-                Mark paid
-              </button>
-            </li>
-          ))}
-          {due.length === 0 && <li className="px-4 py-3 text-sm text-ink-soft">Nothing waiting to be paid.</li>}
-        </ul>
       </div>
 
       {open && (
@@ -368,31 +350,16 @@ export default function PaymentBoardPanel({ onChanged }: { onChanged?: () => voi
         </div>
       )}
 
-      <div>
-        <SectionHeading index="02" title="Money that has moved" hint="Newest first" />
-        <ul className="surface rounded-2xl overflow-hidden divide-y divide-rule">
-          {txns.map((t) => (
-            <li key={t.id} className="px-4 py-3 flex flex-wrap items-center gap-3">
-              <Link to={`/app/finance/t/${t.id}`} className="num text-xs text-signal focus-ring">
-                {t.txn_ref}
-              </Link>
-              <span className="font-medium">{t.payee_name}</span>
-              <Money amount={t.direction === "in" ? t.amount_ugx : -t.amount_ugx} signed className="font-semibold" />
-              <StatusChip value={SOURCE_LABEL[t.source_kind] ?? t.source_kind} tone="neutral" />
-              <span className="text-[11px] text-ink-faint">
-                {t.method ?? "—"}
-                {t.method_reference ? ` · ${t.method_reference}` : ""} · {dayLabel(t.paid_at)}
-              </span>
-              {isFounder && !t.reverses_txn_id && (
-                <button className={`${pill} ml-auto`} onClick={() => reverse(t.id)}>
-                  Reverse
-                </button>
-              )}
-            </li>
-          ))}
-          {txns.length === 0 && <li className="px-4 py-3 text-sm text-ink-soft">No payments recorded yet.</li>}
-        </ul>
-      </div>
+      <ListCard
+        title="Already paid"
+        hint="Newest first"
+        empty="No payments recorded yet."
+        rows={txns.map((t) => ({
+          key: t.id, title: t.payee_name, sub: [t.txn_ref, t.method, t.method_reference, dayLabel(t.paid_at)].filter(Boolean).join(", "),
+          tag: SOURCE_LABEL[t.source_kind] ?? t.source_kind, tone: "neutral" as const, amount: `${t.direction === "in" ? "+" : "-"}${ugx(t.amount_ugx)}`,
+          action: <><Link to={`/app/finance/t/${t.id}`} className="tab-btn focus-ring">See the payment</Link>{isFounder && !t.reverses_txn_id && <button type="button" className="tab-btn focus-ring" onClick={() => reverse(t.id)}>Reverse</button>}</>,
+        }))}
+      />
     </section>
   );
 }
