@@ -4,7 +4,8 @@ import { Bell, BellRing, Check, CheckCircle2, Plus, Repeat as RepeatIcon, Settin
 import { toast } from "sonner";
 import Seo from "@/components/Seo";
 import AppShell from "@/components/system/AppShell";
-import { PageHeader, Segmented, StatusChip } from "@/components/system";
+import { Segmented, StatusChip } from "@/components/system";
+import mark from "@/assets/site99-mark.png";
 import AssignWorkDialog from "@/components/todo/AssignWorkDialog";
 import { AlertsOffCard, ReminderSettingsDialog } from "@/components/todo/Alerts";
 import DueNowCard from "@/components/todo/DueNowCard";
@@ -223,7 +224,7 @@ export default function TodoPage() {
     const dueTone = row.bucket === "late" ? "font-semibold text-signal" : row.bucket === "today" ? "font-medium text-ink" : "text-ink-soft";
     if (row.source === "site" && row.item) {
       return (
-        <li key={row.key} className="flex items-center gap-1 pr-1" data-source="site">
+        <li key={row.key} className={cn("relative flex items-center gap-1 pr-1", row.bucket === "late" && "todo-late")} data-source="site">
           <Link to={row.item.to} className="focus-ring flex min-h-14 min-w-0 flex-1 items-center gap-1 rounded-lg py-2 pr-2 hover:bg-paper-sunken">
             <span className="grid h-11 w-11 shrink-0 place-items-center">
               <span title="Site 99 work" className="grid h-6 min-w-6 place-items-center rounded-md bg-signal px-1 text-[11px] font-bold leading-none text-[hsl(var(--signal-foreground))]">
@@ -247,7 +248,7 @@ export default function TodoPage() {
     const ring = done ? null : ringAt(t);
     const meta = [t.note, t.repeat !== "none" ? REPEAT_LABEL[t.repeat] : null, ring ? ringWords(ring) : null].filter(Boolean).join(" · ");
     return (
-      <li key={row.key} className="flex items-center gap-1 pr-1" data-source="mine">
+      <li key={row.key} className={cn("relative flex items-center gap-1 pr-1", row.bucket === "late" && "todo-late")} data-source="mine">
         <button
           type="button"
           onClick={() => (done ? reopen(t) : finish(t))}
@@ -271,7 +272,7 @@ export default function TodoPage() {
           </span>
           {due && <span className={cn("shrink-0 text-xs", dueTone)}>{due}</span>}
         </button>
-        <button type="button" onClick={() => remove(t)} aria-label={`Delete: ${t.title}`} title="Delete" className="focus-ring grid h-11 w-11 shrink-0 place-items-center rounded-full text-ink-faint hover:bg-paper-sunken hover:text-signal">
+        <button type="button" onClick={() => remove(t)} aria-label={`Delete: ${t.title}`} title="Delete" className="focus-ring grid h-11 w-11 shrink-0 place-items-center rounded-full text-ink-soft hover:bg-paper-sunken hover:text-signal">
           <Trash2 className="h-4 w-4" />
         </button>
       </li>
@@ -280,33 +281,46 @@ export default function TodoPage() {
 
   return <AppShell eyebrow="To-Do">
     <Seo title="To-Do · Site 99" description="Your Site 99 work and your own to-dos in one list." path="/app/todo" noindex />
-    <PageHeader
-      eyebrow="To-Do"
-      title="Your move."
-      lede={loading ? "Loading your list…" : `${openCount} open. ${rows.filter((r) => r.source === "site").length} from Site 99, ${rows.filter((r) => r.source === "mine" && r.bucket !== "done").length} of your own.`}
-      actions={<div className="flex flex-wrap gap-2">
-        {roles.canAssignWork ? <AssignWorkDialog people={people} residents={residents} onCreated={refreshAll} /> : null}
-        <Button variant="outline" size="sm" className="min-h-11" onClick={() => setSettingsOpen(true)}><Settings2 className="h-4 w-4" />Reminder settings</Button>
-        <Button variant="outline" size="sm" className="min-h-11" onClick={refreshAll}>Refresh</Button>
-      </div>}
-    />
+    <header className="hero-ink rise mb-5 p-5 md:p-7">
+      <img src={mark} alt="" aria-hidden className="hero-mark" />
+      <div className="relative flex flex-wrap items-end justify-between gap-4">
+        <div className="min-w-0">
+          <div className="mb-1.5 text-xs font-semibold">To-Do</div>
+          <h1 className="display text-[1.7rem] md:text-4xl">Your move.</h1>
+          <p className="mt-2 max-w-2xl text-sm md:text-[15px]">{loading ? "Loading your list…" : `${openCount} open. ${rows.filter((r) => r.source === "site").length} from Site 99, ${rows.filter((r) => r.source === "mine" && r.bucket !== "done").length} of your own.`}</p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          {roles.canAssignWork ? <AssignWorkDialog people={people} residents={residents} onCreated={refreshAll} /> : null}
+          <Button variant="outline" size="sm" className="hero-btn min-h-11" onClick={() => setSettingsOpen(true)}><Settings2 className="h-4 w-4" />Reminder settings</Button>
+          <Button variant="outline" size="sm" className="hero-btn min-h-11" onClick={refreshAll}>Refresh</Button>
+        </div>
+      </div>
+      <div className="relative mt-5 grid grid-cols-3 gap-2 md:max-w-xl" role="group" aria-label="Jump to late, today or coming up">
+        {(["late", "today", "soon"] as const).map((b) => (
+          <button key={b} type="button" aria-pressed={filters.when === b} onClick={() => { setTab("mine"); setFilter("when", filters.when === b ? "open" : b); }} className={cn("hero-chip focus-ring min-h-[4.25rem] px-3 py-2.5 text-left", filters.when === b && "ring-2 ring-white")}>
+            <span className="num block text-2xl font-extrabold leading-none md:text-3xl">{rows.filter((r) => r.bucket === b).length}</span>
+            <span className="mt-1 block text-xs font-semibold leading-tight">{BUCKET_LABEL[b]}</span>
+          </button>
+        ))}
+      </div>
+    </header>
 
     {roles.canAssignWork ? <div className="mb-5"><Segmented value={tab} onChange={(v: "mine" | "assigned") => setTab(v)} options={[{ value: "mine", label: `My work (${openCount})` }, { value: "assigned", label: `Assigned by me (${openAssigned.length})` }]} /></div> : null}
 
     {tab === "assigned" && roles.canAssignWork ? (
       assigned.length === 0
-        ? <div className="rounded-lg border border-rule py-16 text-center"><CheckCircle2 className="mx-auto h-8 w-8 text-acc-lime" /><h2 className="mt-3 font-semibold">Nothing assigned yet.</h2><p className="mt-1 text-sm text-ink-soft">Use “Assign work” to give someone a clear job.</p></div>
-        : <div className="overflow-hidden rounded-lg border border-rule bg-paper-raised">{assigned.map((task) => <Link key={task.id} to={`/app/todo/${task.id}`} className="grid gap-2 border-b border-rule px-4 py-4 last:border-0 hover:bg-paper-sunken focus-ring md:grid-cols-[1fr_200px_130px_110px] md:items-center">
+        ? <div className="surface rounded-xl py-16 text-center"><CheckCircle2 className="mx-auto h-8 w-8 text-acc-lime" /><h2 className="mt-3 font-semibold">Nothing assigned yet.</h2><p className="mt-1 text-sm text-ink-soft">Use “Assign work” to give someone a clear job.</p></div>
+        : <div className="surface overflow-hidden rounded-xl">{assigned.map((task) => <Link key={task.id} to={`/app/todo/${task.id}`} className="grid gap-2 border-b border-rule px-4 py-4 last:border-0 hover:bg-paper-sunken focus-ring md:grid-cols-[1fr_200px_130px_110px] md:items-center">
             <div><div className="text-sm font-semibold">{task.title}</div><div className="text-xs text-ink-soft">{task.task_type.split("_").join(" ")} · {task.priority} priority</div></div>
             <span className="truncate text-xs text-ink-soft">{links.filter((l) => l.task_id === task.id).map((l) => personName(people, l.user_id)).join(", ") || "No assignee"}</span>
             <StatusChip value={taskStatusLabel(task.status)} tone={task.status === "submitted" ? "warn" : task.status === "accepted" ? "done" : "neutral"} />
-            <span className="text-xs text-ink-faint">{task.due_at ? new Date(task.due_at).toLocaleDateString(undefined, { day: "numeric", month: "short" }) : "No deadline"}</span>
+            <span className="text-xs text-ink-soft">{task.due_at ? new Date(task.due_at).toLocaleDateString(undefined, { day: "numeric", month: "short" }) : "No deadline"}</span>
           </Link>)}</div>
     ) : <>
       <DueNowCard todos={mine.todos} onDone={finish} onSnooze={snooze} />
       <AlertsOffCard push={push} />
 
-      <section aria-label="Add a to-do" className="mb-5 rounded-xl border border-rule bg-paper-raised p-3 sm:p-4">
+      <section aria-label="Add a to-do" className="surface rise mb-5 rounded-xl p-3 sm:p-4">
         <form onSubmit={quickAdd} className="flex gap-2" noValidate>
           <label className="sr-only" htmlFor="todo-quick">Add a to-do of your own</label>
           <input id="todo-quick" className="field min-h-11 flex-1 text-sm text-ink" value={quick} maxLength={140} onChange={(e) => { setQuick(e.target.value); setQuickError(null); }} placeholder="Add a to-do of your own" aria-describedby={quickError ? "todo-quick-error" : undefined} aria-invalid={!!quickError} />
@@ -319,10 +333,10 @@ export default function TodoPage() {
       </section>
 
       <div className="mb-3 flex flex-wrap items-end gap-3">
-        <div role="group" aria-label="Show Site 99 work, your own, or both" className="inline-flex max-w-full rounded-xl border border-rule bg-paper-sunken p-1">
+        <div role="group" aria-label="Show Site 99 work, your own, or both" className="inline-flex max-w-full rounded-lg border border-rule bg-paper-sunken p-1">
           {([["all", "All"], ["site", "Site 99"], ["mine", "Mine"]] as const).map(([value, text]) => (
-            <button key={value} type="button" aria-pressed={filters.source === value} onClick={() => setFilter("source", value)} className={cn("focus-ring min-h-11 rounded-lg px-3 text-sm font-medium sm:px-4", filters.source === value ? "bg-paper-overlay text-ink shadow-sm" : "text-ink-soft hover:text-ink")}>
-              {text} <span className="num text-xs text-ink-faint">{countWith(rows, filters, "source", value)}</span>
+            <button key={value} type="button" aria-pressed={filters.source === value} onClick={() => setFilter("source", value)} className={cn("focus-ring min-h-9 rounded-md px-3 text-sm font-semibold sm:px-4", filters.source === value ? "seg-thumb border text-ink" : "border border-transparent text-ink-soft hover:text-ink")}>
+              {text} <span className="num text-xs text-ink-soft">{countWith(rows, filters, "source", value)}</span>
             </button>
           ))}
         </div>
@@ -351,11 +365,11 @@ export default function TodoPage() {
       )}
 
       {loading && rows.length === 0 ? (
-        <div className="grid gap-2 rounded-xl border border-rule bg-paper-raised p-4" aria-busy="true" aria-label="Loading your list">
+        <div className="surface grid gap-2 rounded-xl p-4" aria-busy="true" aria-label="Loading your list">
           {[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-12 w-full" />)}
         </div>
       ) : shown.length === 0 ? (
-        <div className="rounded-xl border border-rule py-14 text-center">
+        <div className="surface rounded-xl py-14 text-center">
           <CheckCircle2 className="mx-auto h-8 w-8 text-acc-lime" />
           <h2 className="mt-3 font-semibold">{anyFilter ? "Nothing matches these filters." : "All clear."}</h2>
           <p className="mx-auto mt-1 max-w-sm px-4 text-sm text-ink-soft">{anyFilter ? "Try a different filter, or clear them to see everything." : "Nothing is waiting on you. Add a to-do of your own above."}</p>
@@ -367,11 +381,12 @@ export default function TodoPage() {
             const limit = isMobile && !expanded.has(group.bucket) ? PHONE_ROWS : group.rows.length;
             const hidden = group.rows.length - limit;
             return (
-              <section key={group.bucket} aria-labelledby={`todo-group-${group.bucket}`}>
-                <h2 id={`todo-group-${group.bucket}`} className={cn("mb-2 flex items-baseline gap-2 text-sm font-semibold", group.bucket === "late" ? "text-signal" : "text-ink")}>
-                  {BUCKET_LABEL[group.bucket]} <span className="num text-xs font-medium text-ink-faint">{group.rows.length}</span>
+              <section key={group.bucket} className="rise" aria-labelledby={`todo-group-${group.bucket}`}>
+                <h2 id={`todo-group-${group.bucket}`} className={cn("mb-2 flex items-center gap-2 text-sm font-bold", group.bucket === "late" ? "text-signal" : "text-ink")}>
+                  {group.bucket === "late" && <span aria-hidden className="h-2 w-2 rounded-full bg-signal" />}
+                  {BUCKET_LABEL[group.bucket]} <span className={cn("num rounded-md px-1.5 py-0.5 text-xs font-bold", group.bucket === "late" ? "bg-signal/10 text-signal" : "bg-paper-sunken text-ink-soft")}>{group.rows.length}</span>
                 </h2>
-                <ul className="divide-y divide-rule overflow-hidden rounded-xl border border-rule bg-paper-raised">
+                <ul className="surface divide-y divide-rule overflow-hidden rounded-xl">
                   {group.rows.slice(0, limit).map(renderRow)}
                 </ul>
                 {hidden > 0 && (

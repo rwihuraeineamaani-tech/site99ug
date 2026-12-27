@@ -8,7 +8,7 @@ import { actionErrorWords, type PersonalTodo } from "@/lib/personalTodos";
 import { dayWords, kampalaToday } from "@/lib/todoDates";
 
 /** Up to three of the person's own to-dos that are due today or late. */
-export default function MyTodosCard({ userId }: { userId: string | null }) {
+export default function MyTodosCard({ userId, className }: { userId: string | null; className?: string }) {
   const mine = usePersonalTodos(userId);
   const [busy, setBusy] = useState<string | null>(null);
   if (!userId) return null;
@@ -31,9 +31,9 @@ export default function MyTodosCard({ userId }: { userId: string | null }) {
   };
 
   return (
-    <section aria-labelledby="my-todos-title" className="mb-4 rounded-xl border border-rule bg-paper-raised p-4">
+    <section aria-labelledby="my-todos-title" className={`surface rise rounded-xl p-4 ${className ?? "mb-4"}`}>
       <div className="flex items-center justify-between gap-3">
-        <h2 id="my-todos-title" className="text-sm font-semibold text-ink">My to-dos</h2>
+        <h2 id="my-todos-title" className="flex items-center gap-2 text-sm font-bold text-ink">My to-dos{due.length > 0 && <span className="num rounded-md bg-signal/10 px-1.5 py-0.5 text-xs font-bold text-signal">{due.length}</span>}</h2>
         <Link to="/app/todo?src=mine" className="focus-ring inline-flex min-h-11 items-center rounded-md px-2 text-xs font-medium text-ink-soft hover:text-signal">
           See all{due.length > 3 ? ` (${due.length})` : ""}
         </Link>
@@ -70,7 +70,7 @@ export default function MyTodosCard({ userId }: { userId: string | null }) {
         </ul>
       )}
 
-      <Link to="/app/todo?new=1" className="focus-ring mt-2 inline-flex min-h-11 items-center gap-2 rounded-full border border-rule px-4 text-sm font-medium text-ink hover:border-signal hover:text-signal">
+      <Link to="/app/todo?new=1" className="ctl focus-ring mt-2 inline-flex min-h-11 items-center gap-2 px-4 text-sm font-semibold text-ink">
         <Plus className="h-4 w-4" />Add a to-do
       </Link>
     </section>

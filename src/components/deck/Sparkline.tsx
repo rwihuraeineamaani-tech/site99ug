@@ -25,7 +25,7 @@ export default function Sparkline({
     <svg
       viewBox={`0 0 ${w} ${h}`}
       preserveAspectRatio="none"
-      className="mt-2 h-6 w-full"
+      className="chart-grow mt-2 h-6 w-full"
       role="img"
       aria-label={title ?? "Last eight weeks"}
     >

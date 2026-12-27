@@ -284,30 +284,44 @@ export default function Dashboard() {
         titles={titles}
         tagline={tagline}
         headline={headline}
+        figures={[
+          { label: "Waiting on you", value: todoItems.length, to: "/app/todo" },
+          { label: "Today and late", value: today.length, to: "/app/todo?when=today" },
+          { label: "This week", value: thisWeek.length, to: "/app/calendar" },
+        ]}
         actions={
           <div className="flex flex-wrap items-center gap-2">
             {positions.length > 1 && <label className="sr-only" htmlFor="dashboard-position">Dashboard view</label>}
-            {positions.length > 1 && <select id="dashboard-position" className="field min-h-9 py-1.5 text-xs" value={viewRole ?? "all"} onChange={(event) => setViewRole(event.target.value === "all" ? null : event.target.value as StaffRole)}><option value="all">Main position</option>{positions.map((position) => <option key={position} value={position}>{ROLE_LABELS[position]}</option>)}</select>}
-            <Link to="/app/calendar" className="press rounded-full border border-rule px-3.5 py-2 eyebrow text-[10px] text-ink-soft hover:text-signal hover:border-signal/50 focus-ring">Open calendar →</Link>
+            {positions.length > 1 && <select id="dashboard-position" className="field min-h-11 w-auto py-1.5 text-sm" value={viewRole ?? "all"} onChange={(event) => setViewRole(event.target.value === "all" ? null : event.target.value as StaffRole)}><option value="all">Main position</option>{positions.map((position) => <option key={position} value={position}>{ROLE_LABELS[position]}</option>)}</select>}
+            <Link to="/app/todo" className="hero-btn press focus-ring inline-flex min-h-11 items-center px-4 text-sm font-bold">Open my To-Do</Link>
           </div>
         }
       />
 
       <PushPromptBanner userId={userId} />
-      <ClockInCard userId={userId} />
-      <MyTodosCard userId={userId} />
+
+      <section aria-labelledby="dash-first" className="rise">
+        <h2 id="dash-first" className="display mb-3 text-lg md:text-xl">Needs you first</h2>
+        <ClockInCard userId={userId} />
+        <div className={`grid items-start gap-3 ${layout.some((i) => i.key === "today") ? "lg:grid-cols-2" : ""}`}>
+          <MyTodosCard userId={userId} className="mb-0" />
+          {layout.some((i) => i.key === "today") && (
+            <DeckColumn title="Today and late" count={today.length} to="/app/shoots" empty="Nothing due today.">
+              {today.map((r) => (
+                <DeckCard key={r.id} to={r.to} eyebrow={r.when} title={r.title} note={r.note} tone={r.late ? "late" : "default"} />
+              ))}
+            </DeckColumn>
+          )}
+        </div>
+      </section>
+
       <DeptDashboard dept={deptFor(viewRole, positions)} userId={userId} canSeeFinance={canSeeFinance} />
+
+      <h2 className="display mb-1 mt-8 text-lg md:text-xl">Your week</h2>
 
       {(() => {
         const columnPanel = (key: PanelKey) => {
-          if (key === "today")
-            return (
-              <DeckColumn key="today" title="Today and late" count={today.length} to="/app/shoots" empty="Nothing due today." delay={0}>
-                {today.map((r) => (
-                  <DeckCard key={r.id} to={r.to} eyebrow={r.when} title={r.title} note={r.note} tone={r.late ? "late" : "default"} />
-                ))}
-              </DeckColumn>
-            );
+          if (key === "today") return null; // shown at the top, under "Needs you first"
           if (key === "week")
             return (
               <DeckColumn key="week" title="This week" count={thisWeek.length} to="/app/calendar" toLabel="Calendar" empty="Nothing else this week." delay={60}>
@@ -331,14 +345,15 @@ export default function Dashboard() {
                 empty="No figures yet."
               >
                 {isLeadership && (
-                  <div className="flex items-center rounded-full border border-rule overflow-hidden text-[10px] mb-1">
+                  <div className="mb-1 flex items-center overflow-hidden rounded-lg border border-rule bg-paper-sunken p-0.5 text-xs">
                     {(["mine", "studio"] as KpiScope[]).map((s) => (
                       <button
                         key={s}
                         type="button"
                         onClick={() => setScope(s)}
-                        className={`flex-1 px-3 py-1.5 eyebrow focus-ring ${
-                          scope === s ? "bg-signal text-paper" : "text-ink-soft hover:text-ink"
+                        aria-pressed={scope === s}
+                        className={`min-h-9 flex-1 rounded-md px-3 py-1.5 text-xs font-semibold focus-ring ${
+                          scope === s ? "seg-thumb border text-ink" : "text-ink-soft hover:text-ink"
                         }`}
                       >
                         {s === "mine" ? "Mine" : "Studio"}
@@ -348,9 +363,9 @@ export default function Dashboard() {
                 )}
 
                 {!kpi ? (
-                  <p className="px-2 py-6 text-center text-xs text-ink-faint">Adding up your numbers…</p>
+                  <p className="px-2 py-6 text-center text-sm text-ink-soft" aria-busy="true">Adding up your numbers…</p>
                 ) : kpi.empty && scope === "mine" ? (
-                  <p className="px-2 py-6 text-center text-xs text-ink-faint">
+                  <p className="px-2 py-6 text-center text-sm text-ink-soft">
                     Nothing posted or recorded in the last 30 days, your figures appear here as soon as work is done.
                   </p>
                 ) : (
@@ -414,22 +429,22 @@ export default function Dashboard() {
         const fullPanel = (key: PanelKey, index: string) => {
           if (key === "weekgrid")
             return (
-              <section key="weekgrid" className="rise mt-8">
-                <div className="rule-b pb-3 mb-3 flex items-center gap-3">
-                  <h2 className="display text-lg">Your week</h2>
-                  <span className="eyebrow text-[10px] text-ink-faint">{weekFrom} →</span>
-                  <div className="ml-auto flex items-center rounded-full border border-rule overflow-hidden">
-                    <button onClick={() => setWeekOffset((n) => n - 1)} className="px-2 py-1.5 hover:text-signal focus-ring" aria-label="Previous week">
+              <section key="weekgrid" className="rise mt-6">
+                <div className="mb-3 flex flex-wrap items-center gap-3">
+                  <h2 className="text-base font-bold tracking-tight">Day by day</h2>
+                  <span className="text-xs text-ink-soft">from {weekFrom}</span>
+                  <div className="ml-auto flex items-center overflow-hidden rounded-lg border border-rule bg-paper-raised">
+                    <button onClick={() => setWeekOffset((n) => n - 1)} className="grid min-h-10 min-w-10 place-items-center hover:text-signal focus-ring" aria-label="Previous week">
                       <ChevronLeft className="h-4 w-4" />
                     </button>
-                    <button onClick={() => setWeekOffset(0)} className="px-3 py-1.5 eyebrow text-[10px] focus-ring">
+                    <button onClick={() => setWeekOffset(0)} className="min-h-10 px-3 text-xs font-semibold focus-ring">
                       This week
                     </button>
-                    <button onClick={() => setWeekOffset((n) => n + 1)} className="px-2 py-1.5 hover:text-signal focus-ring" aria-label="Next week">
+                    <button onClick={() => setWeekOffset((n) => n + 1)} className="grid min-h-10 min-w-10 place-items-center hover:text-signal focus-ring" aria-label="Next week">
                       <ChevronRight className="h-4 w-4" />
                     </button>
                   </div>
-                  <Link to="/app/calendar" className="eyebrow text-[10px] text-signal focus-ring whitespace-nowrap">
+                  <Link to="/app/calendar" className="inline-flex min-h-10 items-center text-xs font-semibold text-signal focus-ring whitespace-nowrap">
                     Full calendar →
                   </Link>
                 </div>
@@ -440,13 +455,13 @@ export default function Dashboard() {
                     return (
                       <div key={d} className={`surface rounded-xl p-2 ${isToday ? "border-signal/50" : ""}`}>
                         <div className="flex items-baseline justify-between px-1 pb-2">
-                          <span className="eyebrow text-[9px] text-ink-faint">{DAY_LABELS[new Date(`${d}T00:00:00Z`).getUTCDay()]}</span>
+                          <span className="text-xs font-semibold text-ink-soft">{DAY_LABELS[new Date(`${d}T00:00:00Z`).getUTCDay()]}</span>
                           <span className={`num text-sm tabular-nums ${isToday ? "text-signal font-semibold" : ""}`}>
                             {Number(d.slice(8, 10))}
                           </span>
                         </div>
                         <div className="space-y-1.5">
-                          {list.length === 0 && <p className="px-1 py-3 text-[11px] text-ink-faint">Clear</p>}
+                          {list.length === 0 && <p className="px-1 py-3 text-xs text-ink-faint">Clear</p>}
                           {list.slice(0, 4).map((e) =>
                             e.to ? (
                               <Link
@@ -526,7 +541,7 @@ export default function Dashboard() {
           const filled = columns.filter(Boolean);
           if (filled.length) {
             blocks.push(
-              <div key={`cols-${blocks.length}`} className="mt-4 grid gap-3 lg:grid-cols-4 md:grid-cols-2">
+              <div key={`cols-${blocks.length}`} className="mt-3 grid gap-3 lg:grid-cols-3 md:grid-cols-2">
                 {filled}
               </div>
             );

@@ -6,11 +6,24 @@ export type ThemeMode = "dark" | "light" | "system";
 
 export const THEME_KEY = "site99:theme";
 const EVENT = "site99:theme-change";
+/** What people see until they choose for themselves. */
+export const DEFAULT_THEME: ThemeMode = "light";
+
+/**
+ * The appearance saved on an account. "dark" was the old starting value for everyone,
+ * so it only counts as a choice when the person picked it (theme_set_at is filled in).
+ */
+export function savedTheme(row: { theme?: string | null; theme_set_at?: string | null } | null | undefined): ThemeMode {
+  const v = row?.theme;
+  if (v === "light" || v === "system") return v;
+  if (v === "dark" && row?.theme_set_at) return "dark";
+  return DEFAULT_THEME;
+}
 
 export function readTheme(): ThemeMode {
-  if (typeof window === "undefined") return "dark";
+  if (typeof window === "undefined") return DEFAULT_THEME;
   const v = window.localStorage.getItem(THEME_KEY);
-  return v === "light" || v === "system" || v === "dark" ? v : "dark";
+  return v === "light" || v === "system" || v === "dark" ? v : DEFAULT_THEME;
 }
 
 export function resolveTheme(mode: ThemeMode): "dark" | "light" {

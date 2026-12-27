@@ -10,7 +10,7 @@ export function FilterBar({ children, className }: { children: ReactNode; classN
 
 /** One field language for every filter: a sunken well with a clear edge. */
 const controlBase =
-  "h-10 rounded-lg border border-input bg-paper-sunken text-ink text-sm px-3.5 outline-none transition-colors " +
+  "h-11 rounded-lg border border-input bg-paper-sunken text-ink text-sm px-3.5 outline-none transition-colors " +
   "hover:border-rule-strong focus:border-signal focus:ring-4 focus:ring-signal/15";
 
 export function SearchInput({
@@ -95,7 +95,7 @@ export function Segmented<T extends string>({
   return (
     <div
       className={cn(
-        "no-scrollbar relative inline-flex h-10 max-w-full shrink-0 items-center overflow-x-auto rounded-lg border border-input bg-paper-sunken p-1",
+        "no-scrollbar relative inline-flex h-11 max-w-full shrink-0 items-center overflow-x-auto rounded-lg border border-input bg-paper-sunken p-1",
         className
       )}
     >
@@ -111,10 +111,11 @@ export function Segmented<T extends string>({
         <button
           key={o.value}
           type="button"
+          aria-pressed={value === o.value}
           onClick={() => onChange(o.value)}
           className={cn(
-            "relative z-10 h-8 flex-1 whitespace-nowrap rounded-md px-3.5 text-[13px] font-semibold transition-colors focus-ring",
-            value === o.value ? "text-ink" : "text-ink-faint hover:text-ink"
+            "relative z-10 h-9 flex-1 whitespace-nowrap rounded-md px-3.5 text-[13px] font-semibold transition-colors focus-ring",
+            value === o.value ? "text-ink" : "text-ink-soft hover:text-ink"
           )}
         >
           {o.label}

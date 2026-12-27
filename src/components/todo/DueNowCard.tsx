@@ -2,16 +2,14 @@ import { useEffect, useState } from "react";
 import { BellRing } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { PersonalTodo } from "@/lib/personalTodos";
-import { ringAt, ringWords, type SnoozeChoice } from "@/lib/todoDates";
-
-const WINDOW_MS = 12 * 3_600_000;
+import { RING_WINDOW_MS, ringAt, ringWords, type SnoozeChoice } from "@/lib/todoDates";
 
 /** To-dos whose reminder has rung in the last 12 hours and that are still open. */
 export function dueNow(todos: PersonalTodo[], now: Date): PersonalTodo[] {
   return todos.filter((t) => {
     if (t.done_at) return false;
-    const ring = ringAt(t);
-    return !!ring && ring.getTime() <= now.getTime() && ring.getTime() > now.getTime() - WINDOW_MS;
+    const ring = ringAt(t, now);
+    return !!ring && ring.getTime() <= now.getTime() && ring.getTime() > now.getTime() - RING_WINDOW_MS;
   });
 }
 
@@ -46,7 +44,7 @@ export default function DueNowCard({
             <div className="min-w-0 flex-1">
               <div className="text-xs font-semibold text-signal">Reminder</div>
               <h2 className="break-words text-base font-semibold text-ink">{t.title}</h2>
-              <p className="text-xs text-ink-soft">{ringWords(ringAt(t), now)}</p>
+              <p className="text-xs text-ink-soft">{ringWords(ringAt(t, now), now)}</p>
             </div>
           </div>
           <div className="mt-3 flex flex-wrap gap-2">

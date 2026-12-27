@@ -51,7 +51,7 @@ import {
   Sparkles,
   Calculator,
   ChevronDown,
-  Home,
+  Plus,
 } from "lucide-react";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { supabase } from "@/integrations/supabase/client";
@@ -67,7 +67,11 @@ import {
   onThemeChange,
   applyThemeClasses,
   resolveTheme,
+  savedTheme,
 } from "@/lib/theme";
+import { createChoices, currentItem, itemIsActive, menuAllows, pickPhoneTabs, type PhoneTab, type ShellNavGroup, type ShellNavItem } from "@/lib/shellNav";
+import { CreateSheet, HomeIcon, PhoneMenuSheet, PhoneTabBar, type PhoneTabItem } from "@/components/system/PhoneShell";
+import mark from "@/assets/site99-mark.png";
 
 import { useMyRoles } from "@/hooks/useMyRoles";
 import { useStrategyWaiting } from "@/hooks/useStrategyWaiting";
@@ -80,7 +84,7 @@ import logo from "@/assets/site99-logo.png";
 import {
   Sidebar,
   SidebarContent,
-  SidebarFooter,
+  SidebarHeader,
   SidebarGroup,
   SidebarGroupContent,
   SidebarGroupLabel,
@@ -91,11 +95,9 @@ import {
   SidebarTrigger,
   useSidebar,
 } from "@/components/ui/sidebar";
-import { Button } from "@/components/ui/button";
 import AccessLoading from "@/components/system/AccessLoading";
 
-export type ShellNavItem = { to: string; label: string; end?: boolean; icon?: typeof LayoutDashboard; badge?: number };
-type ShellNavGroup = { label: string; items: ShellNavItem[] };
+export type { ShellNavItem } from "@/lib/shellNav";
 
 function useNavGroups(nav?: ShellNavItem[]): ShellNavGroup[] {
   const { isStaff, isClient, talentId, departments, canScan, isLeadership, canSeeFinance, canAssignWork, has, userId: peopleUid } = useMyRoles();
@@ -291,15 +293,6 @@ function useNavGroups(nav?: ShellNavItem[]): ShellNavGroup[] {
 const SIDEBAR_SCROLL_KEY = "site99:sidebar-scroll";
 const SIDEBAR_GROUPS_KEY = "site99:sidebar-groups";
 
-function itemIsActive(item: ShellNavItem, pathname: string, search: string) {
-  const [itemPath, itemQuery] = item.to.split("?");
-  return itemQuery
-    ? pathname === itemPath && search.includes(itemQuery)
-    : item.end
-    ? pathname === item.to && (!item.to.startsWith("/app/system-admin") || !search)
-    : pathname.startsWith(item.to);
-}
-
 function readOpenGroups(): Record<string, boolean> {
   try {
     return JSON.parse(sessionStorage.getItem(SIDEBAR_GROUPS_KEY) || "{}") as Record<string, boolean>;
@@ -308,15 +301,13 @@ function readOpenGroups(): Record<string, boolean> {
   }
 }
 
-function ShellSidebar({ groups, compact = false, profileTo, onSignOut }: { groups: ShellNavGroup[]; compact?: boolean; profileTo: string; onSignOut: () => void }) {
-  const { state, isMobile, setOpenMobile } = useSidebar();
+const countText = (n: number) => (n > 99 ? "99+" : String(n));
+
+function ShellSidebar({ groups, compact = false, homeTo }: { groups: ShellNavGroup[]; compact?: boolean; homeTo: string }) {
+  const { state, isMobile } = useSidebar();
   const collapsed = state === "collapsed" && !isMobile;
   const { pathname, search } = useLocation();
   const scrollRef = useRef<HTMLDivElement | null>(null);
-
-  useEffect(() => {
-    if (isMobile) setOpenMobile(false);
-  }, [pathname, search, isMobile, setOpenMobile]);
 
   // The shell remounts on every route change, so keep the menu where it was.
   useEffect(() => {
@@ -352,7 +343,18 @@ function ShellSidebar({ groups, compact = false, profileTo, onSignOut }: { group
 
   return (
     <Sidebar collapsible="icon" className="border-r border-rule">
-      <SidebarContent ref={scrollRef} className="bg-paper-nav pt-[env(safe-area-inset-top)]">
+      <SidebarHeader className={cn("h-16 justify-center px-3 py-0", collapsed && "items-center px-0")}>
+        <Link to={homeTo} aria-label="Site 99, home" className="focus-ring inline-flex items-center rounded-lg">
+          {collapsed ? (
+            <img src={mark} alt="" className="h-8 w-8 rounded-md" />
+          ) : (
+            <span className="relative block h-[42px] w-[104px] overflow-hidden">
+              <img src={logo} alt="Site 99" className="absolute max-w-none" style={{ width: 130, left: -9, top: -43 }} />
+            </span>
+          )}
+        </Link>
+      </SidebarHeader>
+      <SidebarContent ref={scrollRef} className="bg-transparent">
         {groups.map((group) => {
           const isOpen = collapsed || open[group.label] || group.label === activeLabel;
           return (
@@ -364,7 +366,7 @@ function ShellSidebar({ groups, compact = false, profileTo, onSignOut }: { group
           >
           <SidebarGroup className={compact ? "py-1" : undefined}>
             {!collapsed && (
-              <SidebarGroupLabel asChild className="text-[10.5px] font-semibold uppercase tracking-[0.14em] text-ink-faint">
+              <SidebarGroupLabel asChild className="text-xs font-semibold text-ink-faint">
                 <CollapsibleTrigger className="flex w-full items-center justify-between gap-2 rounded-md px-2 py-1.5 text-left hover:text-ink focus-ring">
                   <span className="truncate">{group.label}</span>
                   <ChevronDown className={cn("h-3.5 w-3.5 shrink-0 transition-transform", !isOpen && "-rotate-90")} />
@@ -373,7 +375,7 @@ function ShellSidebar({ groups, compact = false, profileTo, onSignOut }: { group
             )}
             <CollapsibleContent forceMount={collapsed ? true : undefined}>
             <SidebarGroupContent>
-              <SidebarMenu className={compact ? "gap-0" : undefined}>
+              <SidebarMenu className={compact ? "gap-0" : "gap-0.5"}>
                 {group.items.map((item) => {
                   const active = itemIsActive(item, pathname, search);
                   const Icon = item.icon ?? LayoutDashboard;
@@ -383,37 +385,30 @@ function ShellSidebar({ groups, compact = false, profileTo, onSignOut }: { group
                         <NavLink
                           to={item.to}
                           end={item.end}
-                                                    className={cn(
-                            "group relative flex min-h-11 items-center gap-2.5 rounded-full px-3 py-2 text-sm font-medium transition-all focus-ring md:min-h-0",
-                            compact && "md:py-1.5 md:text-[13px]",
-                            "rounded-lg",
+                          className={cn(
+                            "group relative flex h-auto min-h-9 items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium transition-colors focus-ring",
+                            compact && "min-h-8 py-1.5 text-[13px]",
                             active
-                              ? "nav-active bg-paper-overlay text-ink"
+                              ? "nav-active font-semibold text-ink"
                               : "text-ink-soft hover:text-ink hover:bg-paper-sunken"
                           )}
                         >
                           {active && (
-                            <span className="absolute left-0 top-1/2 -translate-y-1/2 h-4 w-1 rounded-full bg-signal" />
+                            <span className="absolute left-0 top-1/2 -translate-y-1/2 h-5 w-1 rounded-full bg-signal" />
                           )}
-                          <Icon
-                            className={cn(
-                              "h-4 w-4 shrink-0 transition-transform",
-                              active ? "text-signal" : "group-hover:scale-110"
-                            )}
-                          />
+                          <Icon className={cn("!h-[18px] !w-[18px] shrink-0", active ? "text-signal" : "text-ink-faint group-hover:text-ink")} />
                           {!collapsed && <span className="truncate">{item.label}</span>}
                           {!!item.badge && (
                             <span
                               className={cn(
-                                "ml-auto grid h-5 min-w-5 place-items-center rounded-full bg-signal px-1.5 text-[10px] font-bold text-paper",
-                                collapsed && "absolute right-1 top-1 ml-0 h-4 min-w-4 px-1 text-[9px]"
+                                "tiny ml-auto grid h-5 min-w-5 place-items-center rounded-full bg-signal px-1.5 text-[11px] font-bold text-paper",
+                                collapsed && "absolute right-0.5 top-0.5 ml-0 h-4 min-w-4 px-1 text-[9px]"
                               )}
                             >
-                              {item.badge > 99 ? "99+" : item.badge}
+                              {countText(item.badge)}
                             </span>
                           )}
                         </NavLink>
-
                       </SidebarMenuButton>
                     </SidebarMenuItem>
                   );
@@ -426,16 +421,6 @@ function ShellSidebar({ groups, compact = false, profileTo, onSignOut }: { group
           );
         })}
       </SidebarContent>
-      {isMobile && (
-        <SidebarFooter className="border-t border-rule bg-paper-nav p-3 pb-[calc(.75rem+env(safe-area-inset-bottom))]">
-          <Link to={profileTo} className="flex min-h-11 items-center gap-3 rounded-md px-3 text-sm font-medium text-ink-soft hover:bg-paper-sunken hover:text-ink focus-ring">
-            <UserCog className="h-4 w-4" /> Profile & settings
-          </Link>
-          <Button variant="ghost" className="min-h-11 justify-start gap-3 px-3 text-ink-soft" onClick={onSignOut}>
-            <LogOut className="h-4 w-4" /> Sign out
-          </Button>
-        </SidebarFooter>
-      )}
     </Sidebar>
   );
 }
@@ -473,6 +458,23 @@ export function AppShell({
   return <ShellFrame eyebrow={eyebrow} nav={nav}>{children}</ShellFrame>;
 }
 
+/** Initials on a round chip, with a tiny Site 99 mark in the corner. */
+function Avatar({ name, className }: { name: string; className?: string }) {
+  const initials =
+    name
+      .split(/\s+/)
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((p) => p[0]?.toUpperCase() ?? "")
+      .join("") || "S9";
+  return (
+    <span className={cn("round relative grid h-10 w-10 shrink-0 place-items-center rounded-full border border-rule bg-paper-raised text-xs font-bold text-ink", className)}>
+      {initials}
+      <img src={mark} alt="" aria-hidden className="absolute -bottom-0.5 -right-0.5 h-3.5 w-3.5 rounded-[3px] ring-1 ring-paper" />
+    </span>
+  );
+}
+
 function ShellFrame({
   children,
   eyebrow,
@@ -483,7 +485,8 @@ function ShellFrame({
   nav?: ShellNavItem[];
 }) {
   const navigate = useNavigate();
-  const { displayName, email, title, userId, isStaff, isClient, talentId } = useMyRoles();
+  const { pathname, search } = useLocation();
+  const { displayName, email, title, userId, isStaff, isClient, talentId, roles, positions, viewRole } = useMyRoles();
   const groups = useNavGroups(nav);
   useActivityTracker(isStaff ? "staff" : "client");
 
@@ -494,11 +497,9 @@ function ShellFrame({
 
   const name = displayName || email || "Site 99";
   const homeTo = isStaff ? "/app" : isClient ? "/portal" : talentId ? "/talent-portal" : "/";
-  const workTo = isStaff ? "/app/todo" : isClient ? "/portal/work" : talentId ? "/talent-portal/bookings" : homeTo;
-  const chatTo = isStaff ? "/app/chat" : isClient ? "/portal/chat" : talentId ? "/talent-portal/contracts" : homeTo;
-  const profileTo = isStaff ? "/app/settings" : homeTo;
+  const hasMenu = groups.length > 0;
 
-  // Appearance: dark by default, per-person preference remembered on the account.
+  // Appearance: light unless this person chose otherwise; the choice is remembered on the account.
   const [theme, setThemeState] = useState<ThemeMode>(readTheme());
 
   useEffect(() => onThemeChange(setThemeState), []);
@@ -517,16 +518,23 @@ function ShellFrame({
     if (!userId) return;
     let cancel = false;
     (async () => {
-      const { data } = await supabase.from("team_members").select("theme, nav_density").eq("user_id", userId).maybeSingle();
-      const row = data as { theme?: string; nav_density?: string } | null;
+      const { data } = await supabase.from("team_members").select("theme, theme_set_at, nav_density").eq("user_id", userId).maybeSingle();
+      const row = data as { theme?: string | null; theme_set_at?: string | null; nav_density?: string } | null;
       if (cancel) return;
-      if (row?.theme === "dark" || row?.theme === "light" || row?.theme === "system") setTheme(row.theme);
+      if (row) setTheme(savedTheme(row));
       if (row?.nav_density === "compact" || row?.nav_density === "comfortable") setNavDensity(row.nav_density);
     })();
     return () => {
       cancel = true;
     };
   }, [userId]);
+
+  const chooseTheme = (mode: ThemeMode) => {
+    setTheme(mode);
+    if (userId && isStaff) {
+      supabase.from("team_members").update({ theme: mode, theme_set_at: new Date().toISOString() }).eq("user_id", userId).then(() => undefined);
+    }
+  };
 
   // Drawers, dialogs and menus render into <body>, outside the shell,
   // so the deck tokens have to live on <body> while the app is open.
@@ -535,97 +543,128 @@ function ShellFrame({
     return () => document.body.classList.remove("deck", "deck-light");
   }, [theme]);
 
-  // The fixed bottom bar only shows on phone screens; tell the festive snow
-  // toggle and gift boxes to float above it instead of covering the tabs.
+  // Tells the festive layer it is inside the signed-in system, and whether the phone bar is showing.
   useEffect(() => {
-    document.documentElement.classList.toggle("mobile-nav", groups.length > 0);
-    return () => document.documentElement.classList.remove("mobile-nav");
-  }, [groups.length]);
+    const root = document.documentElement;
+    root.classList.add("in-system");
+    root.classList.toggle("mobile-nav", hasMenu);
+    return () => root.classList.remove("in-system", "mobile-nav");
+  }, [hasMenu]);
 
   const light = resolveTheme(theme) === "light";
 
+  /* ---- what the header and phone bar show, all read from the same menu groups ---- */
+  const items = groups.flatMap((g) => g.items);
+  const byPath = (to: string) => items.find((i) => i.to.split("?")[0] === to.split("?")[0]);
+  const here = currentItem(groups, pathname, search);
+  const pageTitle = (here?.label ?? eyebrow).split(" · ")[0];
+  const subLine = title || (isClient && !isStaff ? "Client portal" : talentId && !isStaff ? "Talent portal" : eyebrow);
+  const chat = items.find((i) => i.label === "Chat");
+
+  const tabChoices: PhoneTab[] = nav
+    ? []
+    : isStaff
+    ? pickPhoneTabs(viewRole ? [viewRole] : positions.length ? positions : roles, groups)
+    : isClient
+    ? [{ to: "/portal/work", label: "Work" }, { to: "/portal/chat", label: "Chat" }]
+    : talentId
+    ? [{ to: "/talent-portal/bookings", label: "Bookings" }, { to: "/talent-portal/contracts", label: "Contracts" }]
+    : [];
+  const tabs: PhoneTabItem[] = tabChoices
+    .filter((t) => menuAllows(groups, t.to))
+    .map((t) => ({ ...t, icon: byPath(t.to)?.icon ?? ListChecks, badge: byPath(t.to)?.badge }));
+  const creates = (nav ? [] : createChoices(groups, isStaff ? "staff" : isClient ? "client" : "other")).map((c, i) => ({
+    ...c,
+    icon: i === 0 && isStaff ? ListChecks : byPath(c.to)?.icon ?? Plus,
+  }));
+
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [createOpen, setCreateOpen] = useState(false);
+  useEffect(() => {
+    setMenuOpen(false);
+    setCreateOpen(false);
+  }, [pathname, search]);
+
+  const iconBtn = "focus-ring relative grid h-10 w-10 shrink-0 place-items-center rounded-full border border-rule bg-paper-raised text-ink-soft hover:border-rule-strong hover:text-ink max-md:!rounded-full";
+
   return (
     <SidebarProvider>
-      <div
-        className={cn(
-          "deck deck-grid min-h-screen flex w-full bg-paper text-ink",
-          light && "deck-light"
-        )}
-      >
-        {groups.length > 0 && <ShellSidebar groups={groups} compact={navDensity === "compact"} profileTo={profileTo} onSignOut={signOut} />}
+      <div className={cn("deck isolate relative flex min-h-screen w-full bg-paper text-ink", light && "deck-light")}>
+        <div className="deck-tints" aria-hidden />
+        {hasMenu && <ShellSidebar groups={groups} compact={navDensity === "compact"} homeTo={homeTo} />}
 
         <div className="flex-1 flex flex-col min-w-0">
-          <header className="sticky top-0 z-40 h-[calc(3.5rem+env(safe-area-inset-top))] rule-b bg-paper-nav/95 px-2.5 pt-[env(safe-area-inset-top)] backdrop-blur flex items-center gap-2 md:h-16 md:gap-3 md:px-6 md:pt-0">
-            {groups.length > 0 && <SidebarTrigger className="focus-ring" />}
-            <Link to="/" className="relative shrink-0 focus-ring rounded-md">
-              <img src={logo} alt="Site 99" className="h-8 w-auto md:h-12" />
-            </Link>
-            <span className="hidden sm:block h-8 w-px bg-rule" aria-hidden />
-            <div className="hidden min-w-0 flex-col justify-center sm:flex">
-              <span className="text-sm md:text-base font-semibold leading-tight truncate max-w-[180px] md:max-w-[280px]">
-                {name}
-              </span>
-              <span className="text-[11px] leading-tight text-ink-faint truncate max-w-[180px] md:max-w-[280px]">
-                {title || eyebrow}
-              </span>
-            </div>
-            <div className="ml-auto flex min-w-0 items-center gap-1.5 sm:gap-2 xl:gap-5">
-              <span className="hidden lg:inline-flex"><HelpButton /></span>
-              {userId && <span className="hidden lg:inline-flex"><NotificationBell /></span>}
-              <span className="hidden xl:inline-flex">
-                <Link to="/app/calendar" className="ctl h-9 px-3 text-[13px] font-semibold text-ink-soft focus-ring">
-                  <CalendarDays className="h-3.5 w-3.5" />
-                  Calendar
-                </Link>
-              </span>
-              <span className="hidden xl:inline-flex"><HeaderClock /></span>
-              <span className="hidden lg:block h-8 w-px bg-rule" aria-hidden />
-              <Link
-                to="/app/settings"
-                title="My settings"
-                aria-label="My settings"
-                className="h-9 w-9 shrink-0 rounded-full border border-rule-strong/50 bg-paper-overlay text-ink grid place-items-center text-xs font-bold focus-ring hover:border-signal hover:text-signal"
-              >
-                {name
-                  .split(/\s+/)
-                  .filter(Boolean)
-                  .slice(0, 2)
-                  .map((p) => p[0]?.toUpperCase() ?? "")
-                  .join("") || "S9"}
-              </Link>
-              <span className="hidden xl:inline-flex">
-                <button onClick={signOut} className="ctl h-9 px-3 text-[13px] font-semibold text-ink-soft focus-ring">
-                  <LogOut className="h-4 w-4" />
-                  Sign out
+          <header className="glass sticky top-0 z-40 flex h-[calc(3.75rem+env(safe-area-inset-top))] items-center gap-2.5 px-3 pt-[env(safe-area-inset-top)] md:h-16 md:gap-3 md:px-6 md:pt-0">
+            {hasMenu ? (
+              <>
+                <SidebarTrigger className="hidden h-10 w-10 border border-rule bg-paper-raised text-ink-soft focus-ring md:inline-flex" />
+                <button type="button" onClick={() => setMenuOpen(true)} aria-label="Open the menu" aria-haspopup="dialog" className="round focus-ring shrink-0 rounded-full md:hidden">
+                  <Avatar name={name} className="h-11 w-11" />
                 </button>
-              </span>
+              </>
+            ) : (
+              <Link to="/" className="focus-ring shrink-0 rounded-md" aria-label="Site 99">
+                <img src={mark} alt="" className="h-9 w-9 rounded-md" />
+              </Link>
+            )}
+            <div className="min-w-0 flex-1">
+              <div className="truncate text-base font-extrabold leading-tight tracking-tight text-ink md:text-[17px]">{pageTitle}</div>
+              <div className="truncate text-xs leading-tight text-ink-soft"><span className="hidden md:inline">{name} · </span>{subLine}</div>
+            </div>
+            <div className="flex shrink-0 items-center gap-2">
+              <span className="hidden lg:inline-flex"><HelpButton /></span>
+              {chat && (
+                <Link to={chat.to} aria-label={chat.badge ? `Chat, ${chat.badge} unread` : "Chat"} className={cn(iconBtn, "md:hidden")}>
+                  <MessageCircle className="h-[18px] w-[18px]" aria-hidden />
+                  {!!chat.badge && <span className="tiny absolute -right-1 -top-1 grid h-[18px] min-w-[18px] place-items-center rounded-full bg-signal px-1 text-[10px] font-bold leading-none text-paper">{countText(chat.badge)}</span>}
+                </Link>
+              )}
+              {userId && <NotificationBell />}
+              <Link to="/app/calendar" className="ctl hidden h-10 px-3 text-[13px] font-semibold text-ink-soft focus-ring xl:inline-flex">
+                <CalendarDays className="h-4 w-4" />
+                Calendar
+              </Link>
+              <span className="hidden h-10 items-center xl:inline-flex"><HeaderClock /></span>
+              <Link to={isStaff ? "/app/settings" : homeTo} title={isStaff ? "My settings" : name} aria-label={isStaff ? "My settings" : name} className="round focus-ring hidden rounded-full md:inline-flex">
+                <Avatar name={name} />
+              </Link>
+              <button onClick={signOut} className="ctl hidden h-10 px-3 text-[13px] font-semibold text-ink-soft focus-ring md:inline-flex" aria-label="Sign out" title="Sign out">
+                <LogOut className="h-4 w-4" />
+                <span className="hidden xl:inline">Sign out</span>
+              </button>
             </div>
           </header>
 
+          <main className="mobile-page flex-1 min-w-0 overflow-x-clip px-3 pb-[calc(6.5rem+env(safe-area-inset-bottom))] pt-4 sm:px-4 md:px-8 md:py-8">{children}</main>
 
-          <main className="mobile-page flex-1 min-w-0 overflow-x-clip px-3 pb-[calc(5.75rem+env(safe-area-inset-bottom))] pt-4 sm:px-4 md:px-8 md:py-8">{children}</main>
-
-          {groups.length > 0 && (
-            <nav className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t border-rule bg-paper-nav/95 px-1 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden" aria-label="Quick navigation">
-              <MobileNavItem to={homeTo} label="Home" icon={Home} />
-              <MobileNavItem to={workTo} label={isStaff ? "To-Do" : talentId ? "Bookings" : "Work"} icon={ListChecks} />
-              <MobileNavItem to={chatTo} label={talentId && !isStaff ? "Contracts" : "Chat"} icon={talentId && !isStaff ? FileText : MessageCircle} />
-              <div className="grid min-h-14 place-items-center"><NotificationBell /></div>
-              <MobileNavItem to={profileTo} label="Profile" icon={UserCog} />
-            </nav>
+          {hasMenu && (
+            <>
+              <PhoneTabBar
+                home={{ to: homeTo, label: "Home", icon: HomeIcon, end: true }}
+                tabs={tabs}
+                showCreate={creates.length > 0}
+                onCreate={() => setCreateOpen(true)}
+                onMenu={() => setMenuOpen(true)}
+                menuOpen={menuOpen}
+              />
+              <CreateSheet open={createOpen} onOpenChange={setCreateOpen} choices={creates} />
+              <PhoneMenuSheet
+                open={menuOpen}
+                onOpenChange={setMenuOpen}
+                groups={groups}
+                name={name}
+                sub={subLine}
+                avatar={<Avatar name={name} className="h-11 w-11" />}
+                settingsTo={isStaff ? "/app/settings" : null}
+                theme={theme}
+                onTheme={chooseTheme}
+                onSignOut={signOut}
+              />
+            </>
           )}
         </div>
       </div>
     </SidebarProvider>
-  );
-}
-
-function MobileNavItem({ to, label, icon: Icon }: { to: string; label: string; icon: typeof Home }) {
-  return (
-    <NavLink to={to} end={to === "/app" || to === "/portal" || to === "/talent-portal"} className={({ isActive }) => cn("flex min-h-14 flex-col items-center justify-center gap-1 px-1 text-[10px] font-medium text-ink-faint focus-ring", isActive && "text-signal")}>
-      <Icon className="h-4 w-4" />
-      <span className="max-w-full truncate">{label}</span>
-    </NavLink>
   );
 }
 

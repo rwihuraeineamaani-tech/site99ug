@@ -31,9 +31,9 @@ export default function HeaderClock() {
       <div className="flex items-baseline gap-1">
         <span className="pulse-dot mr-1 inline-block h-1.5 w-1.5 rounded-full bg-signal" />
         <span className="num text-lg font-semibold tracking-tight tabular-nums">{hms}</span>
-        <span className="num text-[11px] text-signal tabular-nums">:{sec}</span>
+        <span className="num text-xs text-signal tabular-nums">:{sec}</span>
       </div>
-      <div className="mt-1 eyebrow text-[9px] text-ink-faint">{date} · Kampala</div>
+      <div className="mt-0.5 text-xs text-ink-soft">{date} · Kampala</div>
     </div>
   );
 }

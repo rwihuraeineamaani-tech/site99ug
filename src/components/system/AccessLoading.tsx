@@ -1,9 +1,10 @@
 import logoAsset from "@/assets/site99-logo-red.png.asset.json";
+import { readTheme, resolveTheme } from "@/lib/theme";
 
 export default function AccessLoading() {
   return (
     <div
-      className="deck fixed inset-0 z-[300] grid min-h-svh place-items-center bg-paper text-ink"
+      className={`deck ${resolveTheme(readTheme()) === "light" ? "deck-light" : ""} fixed inset-0 z-[300] grid min-h-svh place-items-center bg-paper text-ink`}
       role="status"
       aria-label="Opening Site 99"
     >

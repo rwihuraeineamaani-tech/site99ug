@@ -105,8 +105,14 @@ export function FestiveLayer() {
     document.documentElement.classList.toggle("festive-on", active);
     document.documentElement.classList.toggle("festive-season", season);
   }, [active, season]);
+  const toggle = () => setOn((cur) => { const v = !cur; localStorage.setItem(KEY, v ? "on" : "off"); return v; });
+  // The phone menu in the signed-in system switches the snow from here, since nothing floats over controls there.
+  useEffect(() => {
+    const flip = () => toggle();
+    addEventListener("site99:festive-snow", flip);
+    return () => removeEventListener("site99:festive-snow", flip);
+  }, []);
   if (!season) return null;
-  const toggle = () => { const v = !on; setOn(v); localStorage.setItem(KEY, v ? "on" : "off"); };
   return (
     <>
       {active && <Snow />}

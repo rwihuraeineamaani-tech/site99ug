@@ -29,7 +29,7 @@ function Section({ title, count, children }: { title: string; count: number; chi
   if (!count) return null;
   return (
     <div>
-      <div className="bg-paper-sunken px-4 py-1.5 eyebrow text-[9px] text-ink-faint">{title} · {count}</div>
+      <div className="bg-paper-sunken px-4 py-1.5 text-xs font-semibold text-ink-soft">{title} · {count}</div>
       <div className="divide-y divide-rule">{children}</div>
     </div>
   );
@@ -48,10 +48,10 @@ export default function NotificationBell() {
   return (
     <Popover>
       <PopoverTrigger asChild>
-        <Button variant="ghost" size="icon-sm" className="relative" aria-label={`Notifications${total ? `, ${total} new` : ""}`}>
-          {total > 0 ? <BellRing className="h-4 w-4" /> : <Bell className="h-4 w-4" />}
+        <Button variant="ghost" size="icon" className="relative h-10 w-10 border border-rule bg-paper-raised text-ink-soft hover:border-rule-strong max-md:!rounded-full" aria-label={`Notifications${total ? `, ${total} new` : ""}`}>
+          {total > 0 ? <BellRing className="!h-[18px] !w-[18px]" /> : <Bell className="!h-[18px] !w-[18px]" />}
           {total > 0 && (
-            <span className="absolute -right-0.5 -top-0.5 grid h-4 min-w-4 place-items-center rounded-full bg-signal px-1 text-[9px] font-bold text-paper">
+            <span className="tiny absolute -right-1 -top-1 grid h-[18px] min-w-[18px] place-items-center rounded-full bg-signal px-1 text-[10px] font-bold leading-none text-paper">
               {total > 9 ? "9+" : total}
             </span>
           )}
@@ -60,7 +60,7 @@ export default function NotificationBell() {
       <PopoverContent align="end" sideOffset={10} className="w-[calc(100vw-1rem)] max-w-96 p-0">
         <div className="rule-b flex items-center justify-between px-4 py-3">
           <div>
-            <div className="eyebrow text-[10px] text-signal">Notifications</div>
+            <div className="text-xs font-semibold text-signal">Alerts</div>
             <div className="mt-1 text-sm font-semibold">{total > 0 ? `${total} need${total === 1 ? "s" : ""} you` : "You are all caught up"}</div>
           </div>
           {reads.length > 0 && (

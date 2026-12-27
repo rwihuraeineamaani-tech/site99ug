@@ -1,4 +1,5 @@
 import { ReactNode } from "react";
+import { Inbox } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 export type Column<T> = {
@@ -32,7 +33,7 @@ export function DataTable<T>({
 
   if (loading) {
     return (
-      <div className="surface rounded-xl divide-y divide-rule overflow-hidden">
+      <div className="surface rounded-xl divide-y divide-rule overflow-hidden" aria-busy="true" aria-label="Loading">
         {Array.from({ length: 5 }).map((_, i) => (
           <div key={i} className="h-12 animate-pulse surface-sunken" />
         ))}
@@ -42,11 +43,11 @@ export function DataTable<T>({
 
   if (!rows.length) {
     return (
-      <div className="surface rounded-xl p-12 text-center">
-        <div className="mx-auto mb-3 h-10 w-10 rounded-full bg-acc-violet-soft grid place-items-center text-acc-violet text-lg">
-          ✳
+      <div className="surface rounded-xl px-6 py-12 text-center">
+        <div className="mx-auto mb-3 grid h-11 w-11 place-items-center rounded-lg bg-paper-sunken text-ink-faint">
+          <Inbox className="h-5 w-5" aria-hidden />
         </div>
-        <p className="text-sm text-ink-soft">{empty}</p>
+        <p className="mx-auto max-w-sm text-sm text-ink-soft">{empty}</p>
       </div>
     );
   }
@@ -58,11 +59,11 @@ export function DataTable<T>({
           <div
             key={rowKey(row)}
             onClick={onRowClick ? () => onRowClick(row) : undefined}
-            className={cn("grid gap-3 p-4", onRowClick && "cursor-pointer active:bg-acc-violet-soft/60")}
+            className={cn("grid gap-3 p-4", onRowClick && "cursor-pointer active:bg-paper-sunken")}
           >
             {columns.map((column, index) => (
               <div key={column.key} className={cn(index === 0 ? "block" : column.hideOnMobile ? "hidden" : "grid grid-cols-[minmax(5.5rem,0.35fr)_1fr] items-start gap-3")}>
-                {index > 0 && <span className="eyebrow pt-0.5 text-[9px] text-ink-faint">{column.header}</span>}
+                {index > 0 && <span className="pt-0.5 text-xs font-semibold text-ink-soft">{column.header}</span>}
                 <div className={cn("min-w-0", index > 0 && column.align === "right" && "text-right")}>{column.cell(row)}</div>
               </div>
             ))}
@@ -79,7 +80,7 @@ export function DataTable<T>({
                 scope="col"
                 style={c.width ? { width: c.width } : undefined}
                 className={cn(
-                  "eyebrow text-ink-faint font-semibold px-4 py-3 whitespace-nowrap",
+                  "px-4 py-3 text-xs font-semibold text-ink-soft whitespace-nowrap",
                   alignClass(c.align),
                   c.hideOnMobile && "hidden md:table-cell"
                 )}
@@ -96,7 +97,7 @@ export function DataTable<T>({
               onClick={onRowClick ? () => onRowClick(row) : undefined}
               className={cn(
                 "transition-colors",
-                onRowClick && "cursor-pointer hover:bg-acc-violet-soft/60"
+                onRowClick && "cursor-pointer"
               )}
             >
               {columns.map((c) => (

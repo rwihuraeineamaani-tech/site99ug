@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { X } from "lucide-react";
 import { useLocation } from "react-router-dom";
 import { Button } from "@/components/ui/button";
@@ -24,6 +24,11 @@ function Box({ box, ribbon, w, h, tilt }: (typeof BOXES)[number]) {
 export function FestiveGifts() {
   const [open, setOpen] = useState(false);
   const { pathname } = useLocation();
+  useEffect(() => {
+    const show = () => setOpen(true);
+    addEventListener("site99:festive-gift", show);
+    return () => removeEventListener("site99:festive-gift", show);
+  }, []);
   const isPortal = /^\/(portal|talent-portal)(\/|$)/.test(pathname) || pathname === "/residents/portal";
   const isStaff = /^\/app(\/|$)/.test(pathname);
   const message = isPortal ? {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dayWords, kampalaToday, nextRepeatDate, ringAt, ringWords, snoozeUntil } from "@/lib/todoDates";
+import { dayWords, kampalaToday, nextRepeatDate, occursOn, ringAt, ringWords, snoozeUntil } from "@/lib/todoDates";
 
 describe("Kampala today", () => {
   it("is already the next day in Kampala late in the UTC evening", () => {
@@ -91,5 +91,68 @@ describe("ring time", () => {
   it("names days relative to today", () => {
     expect(dayWords("2027-01-03", "2027-01-04")).toBe("yesterday");
     expect(dayWords("2027-01-04", "2027-01-04")).toBe("today");
+  });
+});
+
+describe("days in a repeat series", () => {
+  it("starts on its own day and never before it", () => {
+    expect(occursOn("day", "2027-01-04", null, "2027-01-04")).toBe(true);
+    expect(occursOn("day", "2027-01-04", null, "2027-01-03")).toBe(false);
+    expect(occursOn("none", "2027-01-04", null, "2027-01-05")).toBe(false);
+  });
+  it("weekdays skip Saturday and Sunday", () => {
+    // 8 January 2027 is a Friday.
+    expect(occursOn("weekdays", "2027-01-08", null, "2027-01-09")).toBe(false);
+    expect(occursOn("weekdays", "2027-01-08", null, "2027-01-10")).toBe(false);
+    expect(occursOn("weekdays", "2027-01-08", null, "2027-01-11")).toBe(true);
+  });
+  it("every week keeps the weekday", () => {
+    expect(occursOn("week", "2027-01-04", null, "2027-01-18")).toBe(true);
+    expect(occursOn("week", "2027-01-04", null, "2027-01-17")).toBe(false);
+  });
+  it("every month on the 31st falls on the last day of shorter months", () => {
+    expect(occursOn("month", "2027-01-31", 31, "2027-02-28")).toBe(true);
+    expect(occursOn("month", "2027-01-31", 31, "2027-03-28")).toBe(false);
+    expect(occursOn("month", "2027-01-31", 31, "2027-03-31")).toBe(true);
+    expect(occursOn("month", "2027-01-31", 31, "2027-04-30")).toBe(true);
+  });
+});
+
+describe("repeating to-dos ring on every occurrence, ticked or not", () => {
+  const daily = { due_date: "2027-01-01", due_time: null as string | null, remind_minutes: 0 as number | null, snoozed_until: null as string | null, repeat: "day" as const, repeat_dom: null };
+  it("an unticked daily to-do rings again today", () => {
+    // 10:00 in Kampala on 4 January, three days after its day.
+    expect(ringAt(daily, new Date("2027-01-04T07:00:00Z"))?.toISOString()).toBe("2027-01-04T06:00:00.000Z");
+  });
+  it("before today's time it points at today's ring, not yesterday's", () => {
+    const now = new Date("2027-01-04T05:00:00Z");
+    expect(ringAt(daily, now)?.toISOString()).toBe("2027-01-04T06:00:00.000Z");
+    expect(ringWords(ringAt(daily, now), now)).toBe("Rings today at 09:00");
+  });
+  it("says it rang while the ring is under 12 hours old", () => {
+    const now = new Date("2027-01-04T07:00:00Z");
+    expect(ringWords(ringAt(daily, now), now)).toBe("Rang today at 09:00");
+  });
+  it("weekdays: on Saturday the next ring is Monday", () => {
+    const t = { ...daily, due_date: "2027-01-08", repeat: "weekdays" as const };
+    expect(ringAt(t, new Date("2027-01-09T07:00:00Z"))?.toISOString()).toBe("2027-01-11T06:00:00.000Z");
+  });
+  it("every week with a day's notice rings the day before each one", () => {
+    const t = { ...daily, due_date: "2027-01-04", due_time: "14:00", remind_minutes: 1440, repeat: "week" as const };
+    expect(ringAt(t, new Date("2027-01-10T12:00:00Z"))?.toISOString()).toBe("2027-01-10T11:00:00.000Z");
+  });
+  it("every month on the 31st rings on 28 February", () => {
+    const t = { ...daily, due_date: "2027-01-31", repeat: "month" as const, repeat_dom: 31 };
+    expect(ringAt(t, new Date("2027-02-28T07:00:00Z"))?.toISOString()).toBe("2027-02-28T06:00:00.000Z");
+  });
+  it("a snooze holds back today's ring, then the next day rings as usual", () => {
+    const t = { ...daily, snoozed_until: "2027-01-04T07:10:00Z" };
+    expect(ringAt(t, new Date("2027-01-04T07:00:00Z"))?.toISOString()).toBe("2027-01-04T07:10:00.000Z");
+    expect(ringAt(t, new Date("2027-01-04T07:15:00Z"))?.toISOString()).toBe("2027-01-04T07:10:00.000Z");
+    expect(ringAt(t, new Date("2027-01-05T07:00:00Z"))?.toISOString()).toBe("2027-01-05T06:00:00.000Z");
+  });
+  it("a to-do that does not repeat still rings once", () => {
+    const t = { ...daily, repeat: "none" as const };
+    expect(ringAt(t, new Date("2027-01-04T07:00:00Z"))?.toISOString()).toBe("2027-01-01T06:00:00.000Z");
   });
 });

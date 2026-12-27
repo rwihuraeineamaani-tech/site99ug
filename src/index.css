@@ -321,131 +321,373 @@
 
 
 /* ================================================================
-   Command deck — dark control-room scope for the signed-in system.
-   Only re-declares semantic tokens, so every existing component
-   themes itself. The public site never gets this class.
+   Signed-in system (v3). Only re-declares semantic tokens and
+   restyles shared classes, so every page changes together.
+   `.deck` is dark, `.deck.deck-light` is light (the default people
+   get). The public site never gets these classes.
    ================================================================ */
 .deck {
-  /* Layers, back to front: nav < page < sunken wells < cards < overlays */
-  --paper-nav: 226 16% 7%;
-  --paper: 226 15% 9.5%;
-  --paper-sunken: 226 14% 12%;
-  --paper-raised: 225 13% 14.5%;
-  --paper-overlay: 224 13% 18%;
-  --ink: 220 20% 95%;
-  --ink-soft: 222 12% 72%;
-  --ink-faint: 223 9% 55%;
-  --signal: 4 80% 56%;
+  /* Layers, back to front: menu < page < sunken wells < cards < overlays */
+  --paper-nav: 220 17% 7.1%;
+  --paper: 223 14% 9.6%;
+  --paper-sunken: 227 15% 12%;
+  --paper-raised: 222 14% 14.5%;
+  --paper-overlay: 225 13% 18.4%;
+  --ink: 220 25% 95.3%;
+  --ink-soft: 224 11% 73.1%;
+  --ink-faint: 223 9% 61.6%;
+  --signal: 4 67% 50.2%;
   --signal-foreground: 0 0% 100%;
-  --rule: 224 12% 22%;
-  --rule-strong: 224 10% 36%;
+  --late: 4 100% 73.3%;
+  --rule: 224 13% 23.3%;
+  --rule-strong: 224 10% 38%;
+  --hair: 224 13% 23.3%;
+  --hair-soft: 224 13% 19%;
 
-  --background: 226 15% 9.5%;
-  --foreground: 220 20% 95%;
-  --card: 225 13% 14.5%;
-  --card-foreground: 220 20% 95%;
-  --popover: 224 13% 18%;
-  --popover-foreground: 220 20% 95%;
-  --primary: 4 80% 56%;
+  --background: 223 14% 9.6%;
+  --foreground: 220 25% 95.3%;
+  --card: 222 14% 14.5%;
+  --card-foreground: 220 25% 95.3%;
+  --popover: 225 13% 18.4%;
+  --popover-foreground: 220 25% 95.3%;
+  --primary: 4 67% 50.2%;
   --primary-foreground: 0 0% 100%;
-  --secondary: 224 13% 19%;
-  --secondary-foreground: 220 20% 95%;
-  --muted: 224 13% 17%;
-  --muted-foreground: 222 12% 72%;
-  --accent: 4 80% 56%;
-  --accent-foreground: 0 0% 100%;
-  --border: 224 12% 22%;
-  --input: 224 12% 26%;
-  --ring: 4 80% 56%;
+  --secondary: 225 13% 18.4%;
+  --secondary-foreground: 220 25% 95.3%;
+  --muted: 227 15% 12%;
+  --muted-foreground: 224 11% 73.1%;
+  --accent: 225 13% 22%;
+  --accent-foreground: 220 25% 95.3%;
+  --destructive: 4 67% 50.2%;
+  --destructive-foreground: 0 0% 100%;
+  --border: 224 13% 23.3%;
+  --input: 224 13% 27%;
+  --ring: 4 67% 50.2%;
 
-  --acc-violet: 265 90% 76%;
+  --acc-violet: 265 90% 78%;
   --acc-violet-soft: 265 45% 18%;
-  --acc-teal: 168 70% 60%;
+  --acc-teal: 168 70% 62%;
   --acc-teal-soft: 172 40% 14%;
-  --acc-amber: 40 95% 62%;
+  --acc-amber: 40 95% 64%;
   --acc-amber-soft: 38 55% 15%;
-  --acc-blue: 214 92% 70%;
+  --acc-blue: 214 92% 73%;
   --acc-blue-soft: 218 55% 16%;
-  --acc-pink: 335 88% 70%;
+  --acc-pink: 335 88% 74%;
   --acc-pink-soft: 335 50% 16%;
-  --acc-lime: 92 62% 60%;
+  --acc-lime: 92 62% 62%;
   --acc-lime-soft: 92 40% 14%;
-  --acc-slate: 220 16% 68%;
+  --acc-slate: 220 16% 72%;
   --acc-slate-soft: 220 14% 16%;
+
+  /* Glass, hero cards and page tints */
+  --glass-bg: hsl(225 14% 15.5% / 0.72);
+  --glass-solid: hsl(var(--paper-raised));
+  --glass-edge: hsl(0 0% 100% / 0.09);
+  --glass-line: hsl(0 0% 100% / 0.09);
+  --glass-shadow: 0 18px 40px -22px hsl(226 40% 2% / 0.85);
+  --scrim: hsl(226 30% 3% / 0.58);
+  --card-shadow: inset 0 1px 0 hsl(0 0% 100% / 0.04), 0 1px 2px hsl(226 30% 2% / 0.45), 0 10px 24px -18px hsl(226 30% 2% / 0.7);
+  --grad-red: linear-gradient(160deg, hsl(4 67% 51%), hsl(4 74% 44.5%) 46%, hsl(4 81% 34.5%));
+  --grad-ink: linear-gradient(160deg, hsl(240 8% 22%), hsl(240 8% 11.6%) 48%, hsl(240 10% 5.7%));
+  --tints: radial-gradient(70vmax 60vmax at 0% 0%, hsl(var(--signal) / 0.1), transparent 62%);
 
   color-scheme: dark;
 }
 
-/* --- Dark deck: softer hairlines, lit surfaces ------------------- */
-.deck {
-  --hair: 0 0% 100% / 0.1;
-  --hair-soft: 0 0% 100% / 0.065;
+.deck.deck-light {
+  --paper-nav: 240 7% 97.1%;
+  --paper: 240 14% 98.6%;
+  --paper-sunken: 240 11% 96.5%;
+  --paper-raised: 0 0% 100%;
+  --paper-overlay: 0 0% 100%;
+  --ink: 240 8% 9.8%;
+  --ink-soft: 240 6% 35.1%;
+  --ink-faint: 240 5% 44.1%;
+  --signal: 4 74% 44.5%;
+  --late: 4 75% 40.2%;
+  --rule: 240 9% 87.5%;
+  --rule-strong: 240 6% 68%;
+  --hair: 240 9% 87.5%;
+  --hair-soft: 240 9% 91.5%;
+
+  --background: 240 14% 98.6%;
+  --foreground: 240 8% 9.8%;
+  --card: 0 0% 100%;
+  --card-foreground: 240 8% 9.8%;
+  --popover: 0 0% 100%;
+  --popover-foreground: 240 8% 9.8%;
+  --primary: 4 74% 44.5%;
+  --primary-foreground: 0 0% 100%;
+  --secondary: 240 11% 96.5%;
+  --secondary-foreground: 240 8% 9.8%;
+  --muted: 240 11% 96.5%;
+  --muted-foreground: 240 6% 35.1%;
+  --accent: 240 11% 94%;
+  --accent-foreground: 240 8% 9.8%;
+  --destructive: 4 74% 44.5%;
+  --destructive-foreground: 0 0% 100%;
+  --border: 240 9% 87.5%;
+  --input: 240 9% 84%;
+  --ring: 4 74% 44.5%;
+
+  --acc-violet: 265 60% 44%;
+  --acc-violet-soft: 265 70% 95%;
+  --acc-teal: 172 70% 24%;
+  --acc-teal-soft: 172 55% 93%;
+  --acc-amber: 30 88% 30%;
+  --acc-amber-soft: 40 90% 93%;
+  --acc-blue: 218 74% 42%;
+  --acc-blue-soft: 214 90% 95%;
+  --acc-pink: 335 66% 42%;
+  --acc-pink-soft: 335 80% 95%;
+  --acc-lime: 96 55% 25%;
+  --acc-lime-soft: 92 55% 93%;
+  --acc-slate: 220 12% 36%;
+  --acc-slate-soft: 220 16% 94%;
+
+  --glass-bg: hsl(0 0% 100% / 0.72);
+  --glass-edge: hsl(0 0% 100% / 0.9);
+  --glass-line: hsl(240 9% 20% / 0.09);
+  --glass-shadow: 0 14px 34px -22px hsl(240 20% 20% / 0.32);
+  --scrim: hsl(240 8% 9.8% / 0.32);
+  --card-shadow: 0 1px 2px hsl(240 12% 20% / 0.05), 0 10px 22px -18px hsl(240 12% 20% / 0.22);
+  --tints:
+    radial-gradient(64vmax 56vmax at 0% 0%, hsl(var(--signal) / 0.1), transparent 62%),
+    radial-gradient(52vmax 48vmax at 100% 14%, hsl(22 100% 76% / 0.16), transparent 64%),
+    radial-gradient(58vmax 52vmax at 0% 100%, hsl(216 30% 62% / 0.13), transparent 62%),
+    radial-gradient(46vmax 42vmax at 100% 100%, hsl(var(--signal) / 0.07), transparent 62%);
+
+  color-scheme: light;
 }
-.deck .card-lift:hover {
-  box-shadow: 0 18px 40px -26px hsl(0 0% 0% / 0.9), 0 0 0 1px hsl(var(--signal) / 0.35);
-}
-.deck .surface {
-  background: hsl(var(--paper-raised));
-  border-color: hsl(var(--hair));
-  box-shadow: inset 0 1px 0 hsl(0 0% 100% / 0.04), 0 1px 2px hsl(226 30% 2% / 0.5), 0 8px 24px -16px hsl(226 30% 2% / 0.7);
-}
-/* Hairlines: light-on-dark instead of flat grey — reads cleaner */
+
+/* Body-level scope keeps portals (sheets, dialogs, menus) in the same theme. */
+body.deck { background-color: hsl(var(--paper)); color: hsl(var(--ink)); }
+
+/* --- Page tints: a fixed layer behind the page only ---------------- */
+.deck-tints { position: fixed; inset: 0; z-index: -1; pointer-events: none; background: var(--tints); }
+
+/* --- Type: Montserrat, heavy titles, sentence case, steady numbers - */
+.deck { font-variant-numeric: tabular-nums; }
+.deck .display { font-weight: 800; letter-spacing: -0.025em; line-height: 1.08; }
+.deck .eyebrow,
+.deck .label { text-transform: none; letter-spacing: 0; font-size: 0.75rem; font-weight: 600; line-height: 1.35; }
+.deck .uppercase { text-transform: none; }
+.deck :is(.tracking-wide, .tracking-wider, .tracking-widest, [class*="tracking-[0."]) { letter-spacing: 0; }
+.deck :is(.text-\[9px\], .text-\[10px\], .text-\[10\.5px\], .text-\[11px\], .text-\[11\.5px\]):not(.tiny) { font-size: 0.75rem; line-height: 1.35; }
+
+/* Red as text uses the readable red; red as a fill keeps the brand red. */
+.deck .text-signal,
+.deck .hover\:text-signal:hover,
+.deck .group:hover .group-hover\:text-signal { color: hsl(var(--late)); }
+.deck .text-late { color: hsl(var(--late)); }
+.deck .bg-signal.text-paper,
+.deck .bg-signal .text-paper { color: hsl(var(--signal-foreground)); }
+
+/* --- Corners: cards and sheets 10px, buttons and fields 8px, chips 6px */
+.deck :is(.rounded-xl, .rounded-2xl, .rounded-3xl, .surface, .tile) { border-radius: 10px; }
+.deck :is(.rounded-t-xl, .rounded-t-2xl, .rounded-t-3xl) { border-radius: 10px 10px 0 0; }
+.deck :is(.rounded-lg, .rounded-sm.surface) { border-radius: 8px; }
+.deck .rounded-md { border-radius: 6px; }
+.deck :is(button, a, [role="button"], summary).rounded-full:not(.round),
+.deck .ctl { border-radius: 8px; }
+.deck :is(span, li, div).rounded-full[class*="px-"]:not([class*="min-w-"]):not(.round) { border-radius: 6px; }
+.deck :is(div, ul, nav).rounded-full.border[class*="overflow-"]:not([class*=" w-"]):not(.round) { border-radius: 8px; }
+.deck .round { border-radius: 9999px; }
+
+/* --- Hairlines ------------------------------------------------------ */
 .deck .rule-b { border-bottom-color: hsl(var(--hair-soft)); }
 .deck .rule-t { border-top-color: hsl(var(--hair-soft)); }
 .deck .divide-rule > :not([hidden]) ~ :not([hidden]) { border-color: hsl(var(--hair-soft)); }
-.deck .border-rule { border-color: hsl(var(--hair)); }
 
-/* Inner tiles on the boards */
+/* --- Solid cards: tables, forms and boards stay easy to read -------- */
+.deck .surface {
+  background: hsl(var(--paper-raised));
+  border-color: hsl(var(--hair));
+  box-shadow: var(--card-shadow);
+}
+.deck :is(.rounded-xl, .rounded-2xl, .rounded-lg).border:is(.bg-paper-raised, .bg-card) { box-shadow: var(--card-shadow); }
+.deck .card-lift:hover { box-shadow: 0 16px 34px -24px hsl(var(--ink) / 0.45), 0 0 0 1px hsl(var(--signal) / 0.3); }
 .deck .tile {
-  background:
-    linear-gradient(180deg, hsl(0 0% 100% / 0.05), hsl(0 0% 100% / 0.012)),
-    hsl(var(--paper-sunken));
+  position: relative;
+  background: hsl(var(--paper-sunken));
   border: 1px solid hsl(var(--hair));
-  box-shadow: inset 0 1px 0 hsl(0 0% 100% / 0.045);
 }
-.deck .tile:hover { border-color: hsl(0 0% 100% / 0.14); }
+.deck .tile:hover { border-color: hsl(var(--rule-strong)); }
 .deck .tile-signal { border-color: hsl(var(--signal) / 0.5); }
-.deck .tile-late {
-  border-color: hsl(var(--signal) / 0.65);
-  background:
-    linear-gradient(180deg, hsl(var(--signal) / 0.14), hsl(var(--signal) / 0.04)),
-    hsl(var(--paper-sunken));
-}
+.deck .tile-late { border-color: hsl(var(--signal) / 0.6); background: linear-gradient(180deg, hsl(var(--signal) / 0.1), hsl(var(--signal) / 0.03)), hsl(var(--paper-sunken)); }
 .deck .tile-late::before,
 .deck .tile-signal::before {
   content: '';
   position: absolute;
   left: 0; top: 0.5rem; bottom: 0.5rem;
-  width: 2px;
+  width: 3px;
   border-radius: 2px;
   background: hsl(var(--signal));
 }
-.deck-light .tile {
-  background: hsl(var(--paper));
-  border-color: hsl(var(--rule));
-  box-shadow: 0 1px 2px hsl(240 8% 12% / 0.05);
+
+/* --- Glass: header, phone bar, side menu, sheets and dialogs -------- */
+.deck .glass,
+.deck [data-sidebar="sidebar"],
+.deck :is([role="dialog"], [role="alertdialog"]):not(.festive-card) {
+  background: var(--glass-bg);
+  -webkit-backdrop-filter: blur(22px) saturate(1.7);
+  backdrop-filter: blur(22px) saturate(1.7);
+  border-color: var(--glass-line);
+  box-shadow: inset 0 1px 0 var(--glass-edge), 0 0 0 1px var(--glass-line), var(--glass-shadow);
+}
+.deck :is([role="dialog"], [role="alertdialog"]):not(.festive-card) { color: hsl(var(--ink)); }
+.deck .fixed.inset-0.bg-black\/80 { background: var(--scrim); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); }
+@media (prefers-reduced-transparency: reduce) {
+  .deck .glass,
+  .deck [data-sidebar="sidebar"],
+  .deck :is([role="dialog"], [role="alertdialog"]):not(.festive-card) {
+    background: var(--glass-solid, hsl(var(--paper-raised)));
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  .deck-tints { display: none; }
 }
 
-@layer utilities {
-  /* Faint engineering grid + a warm glow behind the header */
-  /* v2: plain layered page, no engineering grid lines */
-  .deck-grid { background-image: none; }
-  .deck-glow::before {
-    content: '';
-    position: absolute;
-    inset: -20% 20% auto 20%;
-    height: 340px;
-    pointer-events: none;
-    background: radial-gradient(60% 100% at 50% 0%, hsl(var(--signal) / 0.16), transparent 70%);
-    filter: blur(20px);
+/* --- Buttons --------------------------------------------------------- */
+.deck .ctl { letter-spacing: 0; min-height: 2.5rem; }
+.deck :is(button, a).press.rounded-full:is(.bg-paper-raised, .bg-paper),
+.deck .ctl:not(.ctl-solid) {
+  background: hsl(var(--paper-raised));
+  border: 1px solid hsl(var(--rule));
+  color: hsl(var(--ink));
+  box-shadow: 0 1px 2px hsl(var(--ink) / 0.06);
+}
+.deck :is(button, a).press.rounded-full:is(.bg-paper-raised, .bg-paper):hover:not(:disabled),
+.deck .ctl:not(.ctl-solid):hover:not(:disabled) { border-color: hsl(var(--rule-strong)); color: hsl(var(--ink)); }
+.deck:not(.deck-light) :is(button, a).press.rounded-full:is(.bg-paper-raised, .bg-paper),
+.deck:not(.deck-light) .ctl:not(.ctl-solid) { background: hsl(var(--paper-overlay)); }
+/* Primary: the red gradient with a fine light top edge and a soft red shadow */
+.deck :is(button, a, [role="button"]):is(.bg-primary, .bg-signal, .bg-destructive),
+.deck .ctl-solid,
+.deck .btn-red {
+  background-color: hsl(var(--signal));
+  background-image: var(--grad-red);
+  border-color: transparent;
+  color: hsl(var(--signal-foreground));
+  box-shadow: inset 0 1px 0 hsl(0 0% 100% / 0.28), 0 8px 18px -10px hsl(var(--signal) / 0.7);
+}
+.deck :is(button, a, [role="button"]):is(.bg-primary, .bg-signal, .bg-destructive):hover:not(:disabled),
+.deck .ctl-solid:hover:not(:disabled),
+.deck .btn-red:hover:not(:disabled) { filter: brightness(1.07); color: hsl(var(--signal-foreground)); }
+.deck button:disabled { box-shadow: none; }
+
+/* --- Hero cards: at most one red one a screen ------------------------ */
+.deck .hero-red,
+.deck .hero-ink {
+  position: relative;
+  overflow: hidden;
+  border-radius: 10px;
+  color: hsl(0 0% 100%);
+  border: 0;
+  box-shadow: inset 0 1px 0 hsl(0 0% 100% / 0.26), 0 18px 36px -22px hsl(var(--signal) / 0.75);
+  background-image: var(--grad-red);
+  background-color: hsl(4 74% 44.5%);
+}
+.deck .hero-ink {
+  background-image: var(--grad-ink);
+  background-color: hsl(240 8% 11.6%);
+  box-shadow: inset 0 1px 0 hsl(0 0% 100% / 0.14), 0 18px 36px -22px hsl(240 20% 4% / 0.8);
+}
+.deck :is(.hero-red, .hero-ink) :is(.text-signal, .text-ink, .text-ink-soft, .text-ink-faint) { color: inherit; }
+.deck .hero-mark { position: absolute; right: -0.6rem; bottom: -0.9rem; height: 7rem; width: 7rem; max-width: none; opacity: 0.1; pointer-events: none; border-radius: 10px; }
+.deck .hero-chip { background: hsl(0 0% 100% / 0.16); border: 1px solid hsl(0 0% 100% / 0.22); color: hsl(0 0% 100%); border-radius: 6px; }
+.deck :is(.hero-red, .hero-ink) .hero-btn {
+  background: hsl(0 0% 100%);
+  background-image: none;
+  color: hsl(240 8% 9.8%);
+  border: 0;
+  border-radius: 8px;
+  box-shadow: 0 6px 14px -8px hsl(240 20% 4% / 0.6);
+}
+.deck :is(.hero-red, .hero-ink) .focus-ring:focus-visible { outline-color: hsl(0 0% 100%); }
+
+/* --- Fields and drop-downs ------------------------------------------- */
+.deck input:not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="file"]):not([type="range"]),
+.deck select,
+.deck textarea,
+.deck .field {
+  border-radius: 8px;
+}
+.deck input:not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="file"]).rounded-lg,
+.deck select.rounded-lg,
+.deck textarea.rounded-lg,
+.deck .field {
+  background: hsl(var(--paper-sunken));
+  border-color: hsl(var(--input));
+}
+.deck select:not([multiple]) {
+  appearance: none;
+  -webkit-appearance: none;
+  background-color: hsl(var(--paper-sunken));
+  border-color: hsl(var(--input));
+  color: hsl(var(--ink));
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23777783' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.7rem center;
+  background-size: 14px;
+  padding-right: 2.1rem;
+}
+.deck select.filter-select { background-image: none; }
+.deck select:not([multiple]):hover:not(:disabled) { border-color: hsl(var(--rule-strong)); }
+.deck select:focus-visible { outline: none; border-color: hsl(var(--signal)); box-shadow: 0 0 0 3px hsl(var(--signal) / 0.18); }
+.deck select option { background-color: hsl(var(--paper-overlay)); color: hsl(var(--ink)); }
+.deck ::placeholder { color: hsl(var(--ink-faint)); opacity: 1; }
+
+/* --- Tables: a clear header band, hover rows -------------------------- */
+.deck table thead tr { background: hsl(var(--paper-sunken)); }
+.deck table th { text-transform: none; letter-spacing: 0; font-size: 0.75rem; font-weight: 600; color: hsl(var(--ink-soft)); }
+.deck table tbody tr { transition: background-color 120ms ease; }
+.deck table tbody tr:hover { background: hsl(var(--paper-sunken) / 0.7); }
+
+/* --- Side menu: the current page is a raised card with a red marker -- */
+.deck .nav-active { background: hsl(var(--paper-raised)); box-shadow: 0 1px 2px hsl(var(--ink) / 0.08), 0 0 0 1px hsl(var(--hair)); }
+.deck:not(.deck-light) .nav-active { background: hsl(var(--paper-overlay)); box-shadow: inset 0 1px 0 hsl(0 0% 100% / 0.06), 0 1px 2px hsl(226 30% 2% / 0.4); }
+
+/* --- Segmented thumb and tabs ----------------------------------------- */
+.deck .seg-thumb { background: hsl(var(--paper-raised)); border-color: hsl(var(--hair)); box-shadow: 0 1px 2px hsl(var(--ink) / 0.1); }
+.deck:not(.deck-light) .seg-thumb { background: hsl(var(--paper-overlay)); }
+.deck [role="tab"][data-state="active"] { background: hsl(var(--paper-raised)); box-shadow: 0 1px 2px hsl(var(--ink) / 0.1); }
+.deck:not(.deck-light) [role="tab"][data-state="active"] { background: hsl(var(--paper-overlay)); }
+
+/* --- Motion: press, rise, charts grow once ----------------------------- */
+.deck .press:hover { transform: none; }
+.deck .press:active { transform: none; }
+.deck :is(button, .ctl, a.press, [role="button"]):active:not(:disabled) { scale: 0.97; }
+.deck .chart-grow,
+.deck .recharts-surface { animation: deck-chart-grow 800ms cubic-bezier(.2,.8,.2,1) both; }
+@keyframes deck-chart-grow {
+  from { clip-path: inset(0 100% 0 0); opacity: 0.4; }
+  to { clip-path: inset(0 0 0 0); opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .deck *, .deck *::before, .deck *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scale: none !important;
   }
+}
+
+.deck .todo-late::before { content: ''; position: absolute; left: 0; top: 0.6rem; bottom: 0.6rem; width: 3px; border-radius: 2px; background: hsl(var(--signal)); }
+
+/* --- Phone shell -------------------------------------------------------- */
+.deck .tabbar { border-radius: 14px; }
+.deck .tab-plus { border-radius: 12px; }
+
+@layer utilities {
+  .deck-grid { background-image: none; }
   .rise {
     opacity: 0;
-    animation: deck-rise 520ms cubic-bezier(.2,.8,.2,1) forwards;
+    animation: deck-rise 480ms cubic-bezier(.2,.8,.2,1) forwards;
     animation-delay: var(--d, 0ms);
   }
   @keyframes deck-rise {
-    from { opacity: 0; transform: translateY(10px); }
+    from { opacity: 0; transform: translateY(8px); }
     to { opacity: 1; transform: none; }
   }
   .pulse-dot {
@@ -471,65 +713,6 @@
   }
 }
 
-/* Body-level deck scope: keeps portals (drawers, dialogs, menus) dark too */
-body.deck { background-color: hsl(var(--paper)); color: hsl(var(--ink)); }
-
-/* ================================================================
-   Light appearance for the signed-in system (per-person preference).
-   ================================================================ */
-.deck.deck-light {
-  --paper-nav: 220 14% 96%;
-  --paper: 220 16% 97.5%;
-  --paper-raised: 0 0% 100%;
-  --paper-sunken: 220 14% 95%;
-  --paper-overlay: 0 0% 100%;
-  --ink: 240 8% 12%;
-  --ink-soft: 240 5% 38%;
-  --ink-faint: 240 4% 52%;
-  --signal: 5 78% 47%;
-  --rule: 240 8% 88%;
-  --rule-strong: 240 6% 70%;
-
-  --background: 40 20% 99%;
-  --foreground: 240 8% 12%;
-  --card: 0 0% 100%;
-  --card-foreground: 240 8% 12%;
-  --popover: 0 0% 100%;
-  --popover-foreground: 240 8% 12%;
-  --primary: 5 78% 47%;
-  --primary-foreground: 0 0% 100%;
-  --secondary: 40 12% 94%;
-  --secondary-foreground: 240 8% 12%;
-  --muted: 40 12% 94%;
-  --muted-foreground: 240 5% 38%;
-  --accent: 5 78% 47%;
-  --accent-foreground: 0 0% 100%;
-  --border: 240 8% 88%;
-  --input: 240 8% 88%;
-  --ring: 5 78% 47%;
-
-  --acc-violet: 265 60% 46%;
-  --acc-violet-soft: 265 70% 95%;
-  --acc-teal: 172 62% 30%;
-  --acc-teal-soft: 172 55% 93%;
-  --acc-amber: 32 82% 40%;
-  --acc-amber-soft: 40 90% 93%;
-  --acc-blue: 218 74% 46%;
-  --acc-blue-soft: 214 90% 95%;
-  --acc-pink: 335 66% 46%;
-  --acc-pink-soft: 335 80% 95%;
-  --acc-lime: 96 46% 32%;
-  --acc-lime-soft: 92 55% 93%;
-  --acc-slate: 220 12% 40%;
-  --acc-slate-soft: 220 16% 94%;
-
-  color-scheme: light;
-}
-
-.deck.deck-light .surface { box-shadow: 0 1px 2px hsl(240 8% 12% / 0.06); }
-.deck.deck-light.deck-grid { background-image: none; }
-
-
 /* Printing a client strategy: keep the page, drop the app chrome. */
 @media print {
   body * { visibility: hidden; }
@@ -550,99 +733,6 @@ body.deck { background-color: hsl(var(--paper)); color: hsl(var(--ink)); }
 
 /* Strategy map: its line layers are zero-width boxes that draw outside themselves. */
 .react-flow svg { max-width: none; }
-
-
-/* ================================================================
-   v2 controls: one official button, field and table language for the
-   signed-in system. Scoped to .deck so the public site keeps its look.
-   ================================================================ */
-/* Shape for every pill-style control */
-.deck :is(button, a).press.rounded-full,
-.deck .ctl { border-radius: 0.6rem; letter-spacing: 0.01em; }
-/* Neutral (secondary) buttons: a raised layer with a visible edge */
-.deck :is(button, a).press.rounded-full:is(.bg-paper-raised, .bg-paper),
-.deck .ctl:not(.ctl-solid) {
-  background: hsl(var(--paper-overlay));
-  border-color: hsl(var(--hair));
-  color: hsl(var(--ink));
-  box-shadow: inset 0 1px 0 hsl(0 0% 100% / 0.06), 0 1px 2px hsl(226 30% 2% / 0.45);
-}
-.deck :is(button, a).press.rounded-full:is(.bg-paper-raised, .bg-paper):hover:not(:disabled),
-.deck .ctl:not(.ctl-solid):hover:not(:disabled) {
-  border-color: hsl(var(--rule-strong));
-  color: hsl(var(--ink));
-}
-/* Primary actions: solid brand red with white text and a soft glow */
-.deck :is(button, a).press.rounded-full.bg-signal,
-.deck .ctl-solid {
-  background: hsl(var(--signal));
-  border-color: hsl(var(--signal));
-  color: hsl(var(--signal-foreground));
-  box-shadow: inset 0 1px 0 hsl(0 0% 100% / 0.18), 0 6px 16px -8px hsl(var(--signal) / 0.7);
-}
-.deck :is(button, a).press.rounded-full.bg-signal:hover:not(:disabled),
-.deck .ctl-solid:hover:not(:disabled) { background: hsl(var(--signal) / 0.9); color: hsl(var(--signal-foreground)); }
-.deck button.press.rounded-full:disabled { opacity: 0.45; box-shadow: none; }
-.deck.deck-light :is(button, a).press.rounded-full:is(.bg-paper-raised, .bg-paper),
-.deck.deck-light .ctl:not(.ctl-solid) {
-  box-shadow: 0 1px 2px hsl(220 20% 20% / 0.08);
-  border-color: hsl(var(--rule));
-}
-
-/* Fields sit in a sunken well so they read as inputs, not text */
-.deck input:not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="file"]).rounded-lg,
-.deck select.rounded-lg,
-.deck textarea.rounded-lg,
-.deck .field {
-  background: hsl(var(--paper-sunken));
-  border-color: hsl(var(--input, var(--rule)));
-}
-
-/* Tables: a clear header band, hover rows */
-.deck table thead tr { background: hsl(var(--paper-sunken)); }
-.deck table tbody tr { transition: background-color 120ms ease; }
-.deck table tbody tr:hover { background: hsl(var(--paper-overlay) / 0.45); }
-
-/* Cards built with utilities get the same lift as .surface */
-.deck .rounded-2xl.border.bg-paper-raised { box-shadow: inset 0 1px 0 hsl(0 0% 100% / 0.04), 0 1px 2px hsl(226 30% 2% / 0.5), 0 8px 24px -16px hsl(226 30% 2% / 0.7); }
-.deck.deck-light .rounded-2xl.border.bg-paper-raised { box-shadow: 0 1px 2px hsl(220 20% 20% / 0.06); }
-
-/* ================================================================
-   v2.3 official UI pass: native drop-downs, side menu, chips.
-   ================================================================ */
-/* Every native drop-down in the system reads as a field, never a grey slab */
-.deck select:not([multiple]) {
-  appearance: none;
-  -webkit-appearance: none;
-  background-color: hsl(var(--paper-sunken));
-  border-color: hsl(var(--input));
-  color: hsl(var(--ink));
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238b909a' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
-  background-repeat: no-repeat;
-  background-position: right 0.7rem center;
-  background-size: 14px;
-  padding-right: 2.1rem;
-}
-.deck select.filter-select { background-image: none; }
-.deck select:not([multiple]):hover:not(:disabled) { border-color: hsl(var(--rule-strong)); }
-.deck select:focus-visible { outline: none; border-color: hsl(var(--signal)); box-shadow: 0 0 0 3px hsl(var(--signal) / 0.15); }
-.deck select option { background-color: hsl(var(--paper-overlay)); color: hsl(var(--ink)); }
-
-/* Side menu: the current page sits on a raised layer with a red marker */
-.deck .nav-active { box-shadow: inset 0 1px 0 hsl(0 0% 100% / 0.05), 0 1px 2px hsl(226 30% 2% / 0.4); }
-.deck.deck-light .nav-active { box-shadow: 0 1px 2px hsl(220 20% 20% / 0.08); border: 1px solid hsl(var(--rule)); }
-
-/* Segmented thumb and tabs in light mode get a crisp card edge */
-.deck.deck-light .seg-thumb { background: hsl(var(--paper-raised)); box-shadow: 0 1px 2px hsl(220 20% 20% / 0.1); }
-.deck.deck-light [role="tab"][data-state="active"] { background: hsl(var(--paper-raised)); box-shadow: 0 1px 2px hsl(220 20% 20% / 0.1); }
-
-/* Utility buttons in the header share the control height */
-.deck .ctl { min-height: 2.25rem; }
-
-/* Labels: still uppercase, but tighter tracking reads as a system, not a poster */
-.deck .eyebrow { letter-spacing: 0.14em; }
-/* Neutral pill buttons always carry an edge, so they never melt into a white card */
-.deck :is(button, a).press.rounded-full:is(.bg-paper-raised, .bg-paper) { border-width: 1px; border-style: solid; }
 
 /* Festive season (driven by html.festive-on / festive-season from FestiveLayer) */
 .festive-burst { position: fixed; z-index: 9999; pointer-events: none; width: 0; height: 0; }
@@ -684,3 +774,9 @@ html.festive-on .public-shell :is(a, button)[class*="rounded-full"][class*="bg-"
 @media (max-width: 767.98px) { html.mobile-nav { --festive-lift: 60px; } }
 .festive-toggle { bottom: calc(1rem + var(--festive-lift) + env(safe-area-inset-bottom)); }
 .festive-gifts { bottom: calc(0.75rem + var(--festive-lift) + env(safe-area-inset-bottom)); }
+
+/* Signed-in system on phones: the snow button and gifts move into the Menu, so nothing floats over controls. */
+@media (max-width: 767.98px) {
+  html.in-system .festive-toggle,
+  html.in-system .festive-gifts { display: none !important; }
+}

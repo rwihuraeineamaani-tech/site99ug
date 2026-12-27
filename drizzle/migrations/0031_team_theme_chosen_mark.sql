@@ -1,0 +1,2 @@
+ALTER TABLE public.team_members ADD COLUMN IF NOT EXISTS theme_set_at timestamptz;
+COMMENT ON COLUMN public.team_members.theme_set_at IS 'When this person picked their appearance. NULL with theme = dark means they never chose, so the system shows the light default.';

@@ -15,11 +15,11 @@ export function PageHeader({
   className?: string;
 }) {
   return (
-    <header className={cn("rule-b mb-5 flex flex-col items-stretch gap-4 pb-4 sm:mb-8 sm:flex-row sm:flex-wrap sm:items-end sm:justify-between sm:pb-5", className)}>
+    <header className={cn("rise mb-5 flex flex-col items-stretch gap-4 sm:mb-7 sm:flex-row sm:flex-wrap sm:items-end sm:justify-between", className)}>
       <div className="min-w-0">
-        {eyebrow && <div className="eyebrow text-signal mb-2">{eyebrow}</div>}
-        <h1 className="display break-words text-3xl leading-[0.95] md:text-5xl">{title}</h1>
-        {lede && <p className="mt-3 text-ink-soft max-w-2xl text-sm md:text-base">{lede}</p>}
+        {eyebrow && <div className="eyebrow text-signal mb-1.5">{eyebrow}</div>}
+        <h1 className="display break-words text-[1.7rem] md:text-4xl">{title}</h1>
+        {lede && <p className="mt-2 max-w-2xl text-sm text-ink-soft md:text-[15px]">{lede}</p>}
       </div>
       {actions && <div className="no-scrollbar flex max-w-full items-center gap-2 overflow-x-auto pb-1 sm:shrink-0 sm:pb-0">{actions}</div>}
     </header>
@@ -38,10 +38,10 @@ export function SectionHeading({
   className?: string;
 }) {
   return (
-    <div className={cn("rule-b pb-3 mb-5 flex items-baseline gap-4", className)}>
-      {index && <span className="eyebrow text-ink-faint">{index}</span>}
+    <div className={cn("mb-4 flex items-baseline gap-3", className)}>
+      {index && <span className="num text-xs font-semibold text-ink-faint">{index}</span>}
       <h2 className="display text-lg md:text-xl">{title}</h2>
-      {hint && <span className="ml-auto eyebrow text-ink-faint">{hint}</span>}
+      {hint && <span className="ml-auto text-xs text-ink-soft">{hint}</span>}
     </div>
   );
 }
@@ -58,8 +58,8 @@ export function Metric({
   tone?: "default" | "signal";
 }) {
   return (
-    <div className="surface rounded-sm p-4 md:p-5">
-      <div className="eyebrow text-ink-faint">{label}</div>
+    <div className="surface rise rounded-xl p-4 md:p-5">
+      <div className="eyebrow text-ink-soft">{label}</div>
       <div
         className={cn(
           "display text-2xl md:text-3xl mt-2 num",
@@ -68,7 +68,7 @@ export function Metric({
       >
         {value}
       </div>
-      {hint && <div className="mt-1 text-[11px] text-ink-soft">{hint}</div>}
+      {hint && <div className="mt-1 text-xs text-ink-soft">{hint}</div>}
     </div>
   );
 }

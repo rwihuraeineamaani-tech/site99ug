@@ -6,7 +6,7 @@ import { Link, useSearchParams } from "react-router-dom";
 import { AppShell } from "@/components/system/AppShell";
 import { supabase } from "@/integrations/supabase/client";
 import { useMyRoles, ROLE_LABELS, StaffRole } from "@/hooks/useMyRoles";
-import { ThemeMode, THEME_LABELS, readTheme, setTheme } from "@/lib/theme";
+import { ThemeMode, THEME_LABELS, readTheme, savedTheme, setTheme } from "@/lib/theme";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -111,7 +111,7 @@ export default function Settings() {
     (async () => {
       const { data } = await supabase
         .from("team_members")
-        .select("display_name, title, theme, created_at, phone, bio, nav_density")
+        .select("display_name, title, theme, theme_set_at, created_at, phone, bio, nav_density")
         .eq("user_id", userId)
         .maybeSingle();
       if (cancel) return;
@@ -119,6 +119,7 @@ export default function Settings() {
         display_name: string | null;
         title: string | null;
         theme: string | null;
+        theme_set_at: string | null;
         created_at: string;
         phone: string | null;
         bio: string | null;
@@ -129,9 +130,10 @@ export default function Settings() {
       setPhone(row?.phone ?? "");
       setBio(row?.bio ?? "");
       setJoined(row?.created_at ?? null);
-      if (row?.theme === "dark" || row?.theme === "light" || row?.theme === "system") {
-        setThemeState(row.theme);
-        setTheme(row.theme);
+      if (row) {
+        const mode = savedTheme(row);
+        setThemeState(mode);
+        setTheme(mode);
       }
       if (row?.nav_density === "compact" || row?.nav_density === "comfortable") {
         setDensity(row.nav_density);
@@ -174,7 +176,7 @@ export default function Settings() {
     setTheme(mode);
     if (!userId) return;
     setSavingTheme(true);
-    const { error } = await supabase.from("team_members").update({ theme: mode }).eq("user_id", userId);
+    const { error } = await supabase.from("team_members").update({ theme: mode, theme_set_at: new Date().toISOString() }).eq("user_id", userId);
     setSavingTheme(false);
     if (error) toast.error("Saved on this device only: " + error.message);
   };
@@ -406,9 +408,9 @@ export default function Settings() {
                         <div className="text-sm font-medium">{THEME_LABELS[m]}</div>
                         <div className="mt-1 text-xs text-ink-faint">
                           {m === "dark"
-                            ? "Control-room dark, the default"
+                            ? "Dark, easier at night"
                             : m === "light"
-                            ? "Bright, easier in daylight"
+                            ? "Bright, the one everyone starts with"
                             : "Follows your phone or computer"}
                         </div>
                       </button>

@@ -3,6 +3,18 @@ export type Release = { version: string; date: string; title: string; notes: str
 
 export const RELEASES: Release[] = [
   {
+    version: "2.6.0",
+    date: "2026-12-27",
+    title: "A lighter, sharper Site 99",
+    notes: [
+      "The system now opens in a light look. If you prefer dark, pick it once in Settings or in the phone menu and it stays.",
+      "On phones there is a new bottom bar: Home, your two main pages, a red + to start something new, and Menu. The menu matches the one on a computer.",
+      "The dashboard now leads with what needs you first, then your numbers, then your week.",
+      "Repeating to-dos ring every time they come round, even if you did not tick the last one.",
+      "The festive snow button and gifts no longer sit over buttons on phones. Find them in the Menu.",
+    ],
+  },
+  {
     version: "2.5.0",
     date: "2026-12-27",
     title: "Your own to-dos and reminders",

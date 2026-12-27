@@ -7040,6 +7040,7 @@ export type Database = {
           nav_density: string | null
           phone: string | null
           theme: string
+          theme_set_at: string | null
           title: string | null
           updated_at: string
           user_id: string
@@ -7055,6 +7056,7 @@ export type Database = {
           nav_density?: string | null
           phone?: string | null
           theme?: string
+          theme_set_at?: string | null
           title?: string | null
           updated_at?: string
           user_id: string
@@ -7070,6 +7072,7 @@ export type Database = {
           nav_density?: string | null
           phone?: string | null
           theme?: string
+          theme_set_at?: string | null
           title?: string | null
           updated_at?: string
           user_id?: string
@@ -8076,6 +8079,10 @@ export type Database = {
       personal_todo_next_date: {
         Args: { _after: string; _dom: number; _due: string; _repeat: string }
         Returns: string
+      }
+      personal_todo_occurs_on: {
+        Args: { _d: string; _dom: number; _due: string; _repeat: string }
+        Returns: boolean
       }
       prepare_due_push_reminders: { Args: { _now?: string }; Returns: number }
       prepare_personal_todo_reminders: {

@@ -62,12 +62,12 @@ function BigChart({ c, canMoney }: { c: ChartSpec; canMoney: boolean }) {
   })();
   const height = c.kind === "hbar" ? Math.max(240, c.data.length * 40) : c.wide ? 320 : 260;
   return (
-    <section className={`tile min-w-0 rounded-2xl p-3 sm:p-5 ${c.wide ? "lg:col-span-2" : ""}`}>
+    <section className={`surface min-w-0 rounded-2xl p-3 sm:p-5 ${c.wide ? "lg:col-span-2" : ""}`}>
       <header className="mb-3 flex items-start justify-between gap-3">
-        <h3 className="font-display text-lg leading-tight">{c.title}</h3>
+        <h3 className="text-base font-bold leading-tight tracking-tight">{c.title}</h3>
         <div className="flex shrink-0 items-center gap-2">
-          <button onClick={() => setOpen((o) => !o)} className="press flex items-center gap-1 rounded-full border border-rule px-2.5 py-1 eyebrow text-[10px] text-ink-soft hover:text-signal focus-ring" aria-expanded={open}><Info className="h-3 w-3" /> Explain</button>
-          {c.to && <Link to={c.to} className="eyebrow text-[10px] text-signal focus-ring">Open →</Link>}
+          <button onClick={() => setOpen((o) => !o)} className="press flex min-h-9 items-center gap-1 rounded-full border border-rule px-2.5 py-1 text-xs font-semibold text-ink-soft hover:text-signal focus-ring" aria-expanded={open}><Info className="h-3 w-3" /> Explain</button>
+          {c.to && <Link to={c.to} className="inline-flex min-h-9 items-center text-xs font-semibold text-signal focus-ring">Open →</Link>}
         </div>
       </header>
       <p className="mb-3 text-sm text-ink-soft">{c.explain.what}</p>
@@ -98,10 +98,11 @@ export default function DeptDashboard({ dept, userId, canSeeFinance }: { dept: D
   }, [dept, userId]);
 
   return (
-    <div className="mt-6 space-y-4">
+    <div className="mt-8 space-y-4">
       <div className="flex flex-wrap items-end justify-between gap-2">
         <div>
-          <p className="eyebrow text-[10px] text-signal">{DEPT_LABEL[dept]}</p>
+          <h2 className="display text-lg md:text-xl">Your numbers</h2>
+          <p className="text-xs font-semibold text-signal">{DEPT_LABEL[dept]}</p>
           <p className="text-sm text-ink-soft">{INTRO[dept]}</p>
         </div>
       </div>
@@ -109,16 +110,16 @@ export default function DeptDashboard({ dept, userId, canSeeFinance }: { dept: D
         {(board?.figures ?? Array.from({ length: 4 }, () => null)).map((f, i) => {
           const body = f ? (
             <>
-              <p className="eyebrow text-[10px] text-ink-faint">{f.label}</p>
-              <p className="mt-2 font-display text-2xl tabular-nums sm:text-3xl">{f.money && !canSeeFinance ? "—" : typeof f.value === "number" ? (f.money ? short(f.value) : f.value.toLocaleString()) : f.value}</p>
+              <p className="text-xs font-semibold text-ink-soft">{f.label}</p>
+              <p className="display mt-2 text-2xl tabular-nums sm:text-3xl">{f.money && !canSeeFinance ? "—" : typeof f.value === "number" ? (f.money ? short(f.value) : f.value.toLocaleString()) : f.value}</p>
               {f.delta != null && !(f.money && !canSeeFinance) && <p className={`mt-1 text-xs ${f.delta >= 0 ? "text-signal" : "text-ink-soft"}`}>{f.delta >= 0 ? "▲" : "▼"} {Math.abs(f.delta)}% vs last week</p>}
             </>
           ) : <div className="h-16 animate-pulse rounded bg-rule/40" />;
-          return f?.to ? <Link key={i} to={f.to} className="tile w-[72vw] max-w-72 shrink-0 snap-start rounded-2xl p-4 hover:border-signal/50 focus-ring sm:w-auto sm:max-w-none">{body}</Link> : <div key={i} className="tile w-[72vw] max-w-72 shrink-0 snap-start rounded-2xl p-4 sm:w-auto sm:max-w-none">{body}</div>;
+          return f?.to ? <Link key={i} to={f.to} className="surface card-lift w-[72vw] max-w-72 shrink-0 snap-start rounded-2xl p-4 focus-ring sm:w-auto sm:max-w-none">{body}</Link> : <div key={i} className="surface w-[72vw] max-w-72 shrink-0 snap-start rounded-2xl p-4 sm:w-auto sm:max-w-none">{body}</div>;
         })}
       </div>
       <div className="grid gap-4 lg:grid-cols-2">
-        {board ? board.charts.map((c) => <BigChart key={c.title} c={c} canMoney={canSeeFinance} />) : <div className="tile h-80 animate-pulse rounded-2xl lg:col-span-2" />}
+        {board ? board.charts.map((c) => <BigChart key={c.title} c={c} canMoney={canSeeFinance} />) : <div className="surface h-80 animate-pulse rounded-2xl lg:col-span-2" aria-busy="true" aria-label="Loading your numbers" />}
       </div>
       {canSeeFinance && (dept === "finance" || dept === "exec") && <div className="pt-4"><FinanceProjections compact /></div>}
     </div>

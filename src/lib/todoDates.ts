@@ -72,13 +72,71 @@ export function dueInstant(dueDate: string, dueTime: string | null | undefined):
   return new Date(`${dueDate}T${(dueTime || DEFAULT_RING_TIME).slice(0, 5)}:00${KAMPALA_OFFSET}`);
 }
 
-type Ringable = { due_date: string | null; due_time: string | null; remind_minutes: number | null; snoozed_until?: string | null };
+type Ringable = {
+  due_date: string | null;
+  due_time: string | null;
+  remind_minutes: number | null;
+  snoozed_until?: string | null;
+  repeat?: Repeat | null;
+  repeat_dom?: number | null;
+};
 
-/** When the reminder rings: the snooze time if set, else due time minus the lead time. Null means it never rings. */
-export function ringAt(t: Ringable): Date | null {
-  if (t.snoozed_until) return new Date(t.snoozed_until);
-  if (!t.due_date || t.remind_minutes == null) return null;
-  return new Date(dueInstant(t.due_date, t.due_time).getTime() - t.remind_minutes * 60_000);
+/** A reminder that rang this long ago still counts as due now. Same window as the database job. */
+export const RING_WINDOW_MS = 12 * 3_600_000;
+
+/** Is `day` one of the days in a repeat series? Mirrors public.personal_todo_occurs_on in the database. */
+export function occursOn(repeat: Repeat, due: string | null, dom: number | null, day: string): boolean {
+  if (!due || day < due) return false;
+  if (day === due) return true;
+  switch (repeat) {
+    case "day":
+      return true;
+    case "weekdays":
+      return dowOf(day) !== 0 && dowOf(day) !== 6;
+    case "week":
+      return dayDiff(day, due) % 7 === 0;
+    case "month": {
+      const want = Math.max(1, dom ?? Number(due.slice(8, 10)));
+      return Number(day.slice(8, 10)) === Math.min(want, lastDayOfMonth(Number(day.slice(0, 4)), Number(day.slice(5, 7))));
+    }
+    default:
+      return false;
+  }
+}
+
+/**
+ * When the reminder rings. Null means it never rings.
+ * One-off: the snooze time if set, else due time minus the lead time.
+ * Repeating: every occurrence rings, ticked or not. This gives the latest ring from the
+ * last 12 hours if there is one, else the next ring to come. Nothing rings before a snooze.
+ */
+export function ringAt(t: Ringable, now: Date = new Date()): Date | null {
+  const snooze = t.snoozed_until ? new Date(t.snoozed_until) : null;
+  const repeat = t.repeat ?? "none";
+  if (repeat === "none" || !t.due_date || t.remind_minutes == null) {
+    if (snooze) return snooze;
+    if (!t.due_date || t.remind_minutes == null) return null;
+    return new Date(dueInstant(t.due_date, t.due_time).getTime() - t.remind_minutes * 60_000);
+  }
+  const nowMs = now.getTime();
+  const from = addDays(kampalaToday(now), -2);
+  const start = t.due_date > from ? t.due_date : from;
+  let latest: Date | null = snooze && snooze.getTime() <= nowMs ? snooze : null;
+  let upcoming: Date | null = snooze && snooze.getTime() > nowMs ? snooze : null;
+  for (let i = 0; i <= 45; i++) {
+    const day = addDays(start, i);
+    if (!occursOn(repeat, t.due_date, t.repeat_dom ?? null, day)) continue;
+    const ring = new Date(dueInstant(day, t.due_time).getTime() - t.remind_minutes * 60_000);
+    if (snooze && ring.getTime() <= snooze.getTime()) continue;
+    if (ring.getTime() <= nowMs) {
+      if (!latest || ring.getTime() > latest.getTime()) latest = ring;
+    } else {
+      if (!upcoming || ring.getTime() < upcoming.getTime()) upcoming = ring;
+      break;
+    }
+  }
+  if (latest && latest.getTime() > nowMs - RING_WINDOW_MS) return latest;
+  return upcoming ?? latest;
 }
 
 const dayNameFmt = new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", weekday: "short", day: "numeric", month: "short" });
