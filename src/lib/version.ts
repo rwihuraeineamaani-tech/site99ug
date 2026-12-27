@@ -3,6 +3,18 @@ export type Release = { version: string; date: string; title: string; notes: str
 
 export const RELEASES: Release[] = [
   {
+    version: "3.4.2",
+    date: "2026-12-27",
+    title: "Run a whole post from the shoot day",
+    notes: [
+      "On a shoot day, every shot shows its status and its crew. Press the status to change it.",
+      "Open a shot to get the whole post without leaving the day: crew, posting date and apps, caption, brief, video, comments, approval and history.",
+      "The top of it keeps what belongs to the day: shot or not, where the footage is, your note, and moving it to another day.",
+      "Arrows take you to the shot before or after.",
+      "The status dropdown is also at the top of every post, and lists only the steps that post can take.",
+    ],
+  },
+  {
     version: "3.4.1",
     date: "2026-12-27",
     title: "Calendars and dropdowns in both sheets",

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Item } from "@/hooks/useStudio";
-import { columns, pathTo, planPaste, rate, readDay, readPaste, readStatus, readTime, readType, sheetStatus, shown, toSave, totals, value } from "@/lib/contentSheet";
+import { reachable, columns, pathTo, planPaste, rate, readDay, readPaste, readStatus, readTime, readType, sheetStatus, shown, toSave, totals, value } from "@/lib/contentSheet";
 
 const post = (v: Partial<Item> = {}) => ({ id: "a", ref_no: 1, title: "Quiz Night", content_type: "Poster", stage: "Approved", resident_id: "r", planned_at: "2026-11-05", scheduled_post_at: "2026-11-05T09:00:00Z", shoot_at: null, posted_at: null, cancelled_at: null, platforms: ["Instagram"], posted_links: [], posted_slots: null, metrics: null, caption_suggestions: null, client_caption: null, notes: null, edit_file_url: null, ...v }) as unknown as Item;
 const cols = columns(["Instagram", "TikTok"], false), col = (id: string) => cols.find((c) => c.id === id)!;
@@ -43,4 +43,15 @@ describe("content calendar sheet", () => {
     expect(totals(l, ["Instagram"])).toEqual({ all: 2, done: 1, share: 50, cancelled: 1, apps: [{ app: "Instagram", views: 1000, rate: 5 }] });
     expect(rate({ likes: "5" })).toBeNull(); expect(shown(l[0], col("Instagram:rate"))).toBe("5.00%"); expect(value(l[1], col("window"))).toBe("12:00");
   });
+});
+
+describe("reachable", () => {
+  const p = (stage: string, x = {}) => ({ stage, cancelled_at: null, posted_at: null, editor_done_at: null, ...x }) as never;
+  it("offers a step back only when the database allows it", () => {
+    expect(reachable(p("Editing"), "Planned", false, false)).toBe(false);
+    expect(reachable(p("Editing"), "Planned", false, true)).toBe(true);
+    expect(reachable(p("Editing", { editor_done_at: "2026-12-01" }), "Planned", false, true)).toBe(false);
+    expect(reachable(p("Editing", { editor_done_at: "2026-12-01" }), "Planned", true, true)).toBe(true);
+  });
+  it("does not cancel what is posted", () => { expect(reachable(p("Posted", { posted_at: "2026-12-01" }), "Cancelled", true, true)).toBe(false); });
 });

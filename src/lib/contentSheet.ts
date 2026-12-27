@@ -8,6 +8,8 @@ export const STATUSES = ["Planned", "Editing", "Under review", "Ready", "Posted"
 export type Status = (typeof STATUSES)[number];
 export const sheetStatus = (i: Pick<Item, "stage" | "cancelled_at" | "posted_at">): Status =>
   (i.cancelled_at && !i.posted_at) || i.stage === "Rejected" ? "Cancelled" : ["Posted", "Archived"].includes(i.stage) ? "Posted" : i.stage === "Handover" ? "Ready" : i.stage === "Review" ? "Under review" : ["Shooting", "Editing"].includes(i.stage) ? "Editing" : "Planned";
+export const DOT: Record<Status, string> = { Planned: "bg-ink-faint", Editing: "bg-amber-500", "Under review": "bg-sky-500", Ready: "bg-lime-500", Posted: "bg-emerald-600", Cancelled: "bg-signal" };
+export const STATUS_LIST = STATUSES.map((s) => ({ v: s, label: s, dot: DOT[s], hint: { Planned: "Not started", Editing: "Filmed, being cut", "Under review": "Waiting for a yes", Ready: "Approved, can go out", Posted: "It is live", Cancelled: "Not going out" }[s] }));
 export const STAGE_FOR: Record<Exclude<Status, "Cancelled">, string> = { Planned: "Approved", Editing: "Editing", "Under review": "Review", Ready: "Handover", Posted: "Posted" };
 
 export const SHEET_TYPES = ["Vertical short-form video", "Long-form video", "Carousel", "Poster", "Photo set"];
@@ -210,3 +212,11 @@ export function same(i: Item, c: Col, text: string, month: string): boolean {
   return false;
 }
 export const newRow = (r: NewRow, resident: string, by: string | null) => ({ title: r.title, resident_id: resident, content_type: r.type, stage: "Idea", planned_at: r.date, scheduled_post_at: r.date ? `${r.date}T${r.time}:00+03:00` : null, caption_suggestions: r.caption || null, edit_file_url: r.drive || null, notes: r.notes || null, added_by: by, ...(r.ready ? { ready_by: r.ready } : {}) });
+/** Whether a post can move to a status from where it is. `fix` is a founder who may send posts back; `shot` means it is on a shoot day, which can be unmarked. */
+export function reachable(i: Pick<Item, "stage" | "cancelled_at" | "posted_at" | "editor_done_at">, to: Status, fix: boolean, shot: boolean): boolean {
+  const now = sheetStatus(i);
+  if (to === "Cancelled") return !i.posted_at && now !== "Cancelled";
+  if (now === "Cancelled") return i.stage !== "Rejected" && (to === "Planned" ? STATUSES.indexOf(sheetStatus({ ...i, cancelled_at: null })) === 0 : forward(i.stage, to));
+  return forward(i.stage, to) || (i.stage === "Review" && to === "Editing") || (shot && i.stage === "Editing" && !i.editor_done_at && to === "Planned") || (fix && STATUSES.indexOf(to) < STATUSES.indexOf(now));
+}
+const forward = (stage: string, to: Exclude<Status, "Cancelled">) => { try { return pathTo(stage, to).length > 0; } catch { return false; } };

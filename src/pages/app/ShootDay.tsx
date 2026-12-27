@@ -1,6 +1,6 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { ArrowLeft, Camera, Check, ChevronRight, FileText, MapPin, MessageCircle, MoreHorizontal, Pencil, Plus, Send, Trash2 } from "lucide-react";
+import { ArrowLeft, Camera, Check, ChevronRight, FileText, MapPin, MessageCircle, MoreHorizontal, Pencil, Plus, Send, Trash2, Users } from "lucide-react";
 import { toast } from "sonner";
 import Seo from "@/components/Seo";
 import AppShell from "@/components/system/AppShell";
@@ -11,8 +11,10 @@ import { ShellName } from "@/components/phone/PhonePages";
 import ShootRating from "@/components/clientspace/ShootRating";
 import ClientNeedsPanel from "@/components/shoots/ClientNeedsPanel";
 import DayMoney from "@/components/shoots/DayMoney";
-import { AddShots, BriefSheet, CrewSheet, KitSheet, PlanSheet, ShotSheet } from "@/components/shoots/DaySheets";
-import { Box, Cover, kindWord, red, soft } from "@/components/content/bits";
+import { AddShots, BriefSheet, CrewSheet, KitSheet, PlanSheet } from "@/components/shoots/DaySheets";
+import ShotDialog, { MARKS } from "@/components/shoots/ShotDialog";
+import StatusMenu from "@/components/content/StatusMenu";
+import { Box, Cover, Faces, Label, kindWord, red, soft } from "@/components/content/bits";
 import { supabase } from "@/integrations/supabase/client";
 import { useMyRoles } from "@/hooks/useMyRoles";
 import { useShoots } from "@/hooks/useShoots";
@@ -24,7 +26,6 @@ import { niceDay, statusOf } from "@/lib/studio";
 import { cn } from "@/lib/utils";
 
 type Sheet = "plan" | "add" | "kit" | "crew" | "brief" | "more" | "wrap" | null;
-const MARKS: [Outcome, string][] = [["shot", "Shot"], ["partly", "Partly"], ["missed", "Not shot"]];
 const big = (d: string, o: Intl.DateTimeFormatOptions) => new Date(`${d}T12:00:00Z`).toLocaleDateString("en-GB", { ...o, timeZone: "UTC" });
 const hhmm = (iso: string) => new Date(iso).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "Africa/Kampala" });
 
@@ -32,10 +33,13 @@ const hhmm = (iso: string) => new Date(iso).toLocaleTimeString("en-GB", { hour: 
 export default function ShootDayPage() {
   const { dayId = "" } = useParams(), go = useNavigate(), s = useShoots(), { st } = s;
   const { isLeadership, canSeeFinance } = useMyRoles();
-  const [sheet, setSheet] = useState<Sheet>(null), [tab, setTab] = useState<"day" | "money" | "client">("day"), [openShot, setOpenShot] = useState<string | null>(null), [busy, setBusy] = useState(false), [sure, setSure] = useState(false);
+  const [sheet, setSheet] = useState<Sheet>(null), [tab, setTab] = useState<"day" | "money" | "client">("day"), [openShot, setOpenShot] = useState<string | null>(null), [busy, setBusy] = useState(false), [sure, setSure] = useState(false), [toCrew, setToCrew] = useState(false), [stop, setStop] = useState<string | null>(null), [why, setWhy] = useState("");
   const [marked, setMarked] = useState<Record<string, Outcome>>({});
   useEffect(() => { window.scrollTo({ top: 0 }); setSheet(null); setTab("day"); setMarked({}); }, [dayId]);
   useEffect(() => { setSure(false); }, [sheet]);
+  /* A change to a post can change its mark on the day, so the day is read again when a step moves. */
+  const { refresh } = s, steps = s.shots.filter((x) => x.shoot_day_id === dayId).map((x) => st.items.find((i) => i.id === x.content_id)?.stage ?? "").join(), was = useRef(steps);
+  useEffect(() => { if (was.current && steps && was.current !== steps) void refresh(); was.current = steps; }, [steps, refresh]);
   const day = s.days.find((d) => d.id === dayId);
   if (!day) return <AppShell eyebrow="Content"><p className="py-10 text-base text-ink-soft">{s.loading ? "Loading the day." : s.error ? `The day did not load. ${s.error.message}` : "That shoot day is not here. It may have been deleted."}</p>{!s.loading && <Link to="/app/shoots" className={soft}>All shoot days</Link>}</AppShell>;
 
@@ -43,6 +47,7 @@ export default function ShootDayPage() {
   const shots = s.shots.filter((x) => x.shoot_day_id === day.id).map((x) => ({ ...x, outcome: marked[x.id] ?? x.outcome, item: st.items.find((i) => i.id === x.content_id) ?? null }));
   const ids = shots.map((x) => x.content_id), crew = crewOfDay(ids.flatMap((i) => st.crew[i] ?? []), ids, (u) => st.person(u)?.name ?? "Someone");
   const kit = s.books.filter((b) => b.shoot_day_id === day.id).map((b) => ({ b, g: s.gear.find((g) => g.id === b.equipment_id) })).filter((x) => !!x.g), talent = s.talent.filter((t) => t.shoot_day_id === day.id);
+  const openAt = (id: string | null, crewFirst = false) => { setToCrew(crewFirst); setOpenShot(id); };
   const onCrew = crew.people.some((p) => p.user === st.userId), edit = st.content, run = edit || onCrew;
   const list = checks(day, shots.length, crew.people.length, crew.open.length, kit.length), ok = list.filter((c) => c.ok).length;
   const got = shots.filter((x) => x.outcome === "shot").length, left = shots.filter((x) => x.outcome === "planned").length, away = day.shoot_date ? gap(today, day.shoot_date) : null;
@@ -111,11 +116,14 @@ export default function ShootDayPage() {
               <li key={x.id} className="py-3.5 first:pt-0 last:pb-0">
                 <div className="flex items-center gap-3">
                   <span className="num w-5 shrink-0 text-center text-base font-extrabold text-ink-soft max-md:hidden">{n + 1}</span>
-                  <button type="button" onClick={() => setOpenShot(x.id)} className="focus-ring flex min-h-[60px] min-w-0 flex-1 items-center gap-3 rounded-lg text-left"><Cover id={x.content_id} className="!h-[60px] !w-[46px]" />
+                  <button type="button" onClick={() => openAt(x.id)} className="focus-ring flex min-h-[60px] min-w-0 flex-1 items-center gap-3 rounded-lg text-left"><Cover id={x.content_id} className="!h-[60px] !w-[46px]" />
                     <span className="min-w-0 flex-1"><span className={cn("line-clamp-2 break-words text-base font-bold leading-snug", x.outcome === "missed" && "text-ink-soft")}>{i?.title ?? "A post that was removed"}</span><span className="mt-0.5 block text-sm text-ink-soft">{i ? `${kindWord(i.content_type)}, ${refCode(i.ref_no)}` : ""}{x.outcome === "shot" && x.outcome_at && live ? `, at ${hhmm(x.outcome_at)}` : ""}</span>{(x.footage_where || x.outcome_note) && <span className="mt-0.5 line-clamp-1 block text-sm text-ink-soft">{[x.footage_where, x.outcome_note].filter(Boolean).join(". ")}</span>}</span></button>
                   {onSet && run ? <span className="hidden shrink-0 gap-1.5 md:flex">{MARKS.map(([o, l]) => <button key={o} type="button" aria-pressed={x.outcome === o} onClick={() => void mark(x, o)} className={cn("focus-ring min-h-11 rounded-lg px-3.5 text-[15px] font-bold", x.outcome === o ? (o === "shot" ? "bg-[#1f6b3a] text-white" : "hero-ink") : "bg-paper-sunken text-ink")}>{l}</button>)}</span>
                     : done ? <span className="flex shrink-0 flex-col items-end gap-1 text-sm">{x.outcome !== "shot" && <StatusChip value={OUTCOME_LABEL[x.outcome]} tone={OUTCOME_TONE[x.outcome]} />}{i && <StatusChip {...(({ text, tone }) => ({ value: text, tone }))(statusOf(i, st.around(i)))} />}</span> : <ChevronRight className="h-5 w-5 shrink-0 text-ink-faint" aria-hidden />}
                 </div>
+                {i && <div className="mt-2 flex flex-wrap items-center gap-2 md:pl-8"><StatusMenu full={edit} item={i} today={today} shotId={x.id} canEdit={run} onDone={s.refresh} onCancel={() => { setWhy(""); setStop(x.id); }} className="!min-h-9 !text-sm" />
+                  <button type="button" onClick={() => openAt(x.id, true)} aria-label={`Crew of ${i.title}`} className="focus-ring inline-flex min-h-9 items-center gap-2 rounded-lg bg-paper-sunken px-2.5 text-sm font-bold">{(st.crew[x.content_id] ?? []).some((c) => c.user_id) ? <Faces people={(st.crew[x.content_id] ?? []).map((c) => st.person(c.user_id))} max={4} /> : <Users className="h-4 w-4" aria-hidden />}{(st.crew[x.content_id] ?? []).filter((c) => !c.user_id && !c.note?.trim()).length ? <span className="text-signal">{(st.crew[x.content_id] ?? []).filter((c) => !c.user_id && !c.note?.trim()).length} to fill</span> : (st.crew[x.content_id] ?? []).length ? "Crew" : "Add crew"}</button>
+                  <button type="button" onClick={() => openAt(x.id)} className="focus-ring min-h-9 rounded-lg px-2 text-sm font-bold text-signal">Open</button></div>}
                 {onSet && run && <div className="mt-2.5 grid grid-cols-3 gap-2 md:hidden">{MARKS.map(([o, l]) => <button key={o} type="button" aria-pressed={x.outcome === o} onClick={() => void mark(x, o)} className={cn("focus-ring min-h-12 rounded-lg text-[15px] font-bold", x.outcome === o ? (o === "shot" ? "bg-[#1f6b3a] text-white" : "hero-ink") : "bg-paper-sunken text-ink")}>{l}</button>)}</div>}
               </li>); })}</ol> : <p className="text-[15px] text-ink-soft">{done ? "No posts were attached to this day." : "Nothing to film yet. Add the posts you will shoot."}</p>}
           </Box>
@@ -140,7 +148,8 @@ export default function ShootDayPage() {
       <KitSheet s={s} day={day} open={sheet === "kit"} onClose={() => setSheet(null)} />
       <CrewSheet s={s} ids={ids} open={sheet === "crew"} onClose={() => setSheet(null)} />
       <BriefSheet s={s} day={day} canSend={edit} open={sheet === "brief"} onClose={() => setSheet(null)} />
-      <ShotSheet s={s} day={day} shot={shots.find((x) => x.id === openShot) ?? null} item={shots.find((x) => x.id === openShot)?.item ?? null} canRun={run} onClose={() => setOpenShot(null)} />
+      <ShotDialog s={s} day={day} lines={shots} open={openShot} team={toCrew} canRun={run} onSet={onSet} onMark={(x, o) => void mark(x, o)} onOpen={openAt} />
+      <Panel title="Cancel the post" sub={shots.find((x) => x.id === stop)?.item?.title} open={!!stop} onClose={() => setStop(null)}><div className="grid gap-4"><Label text="Why?" hint={day.resident_id ? "The client and the handler see these words." : undefined}><textarea rows={3} value={why} onChange={(e) => setWhy(e.target.value)} className="field mt-1.5 w-full py-3 text-base font-normal text-ink" /></Label><button type="button" disabled={busy || !why.trim()} className={red} onClick={async () => { const id = shots.find((x) => x.id === stop)?.content_id; setBusy(true); const { error } = await supabase.rpc("cancel_post", { _id: id as string, _reason: why.trim() }); setBusy(false); if (error) return void toast.error(error.message); toast.success("Cancelled."); setStop(null); setWhy(""); await s.refresh(); }}>Cancel the post</button></div></Panel>
       <Panel title="Wrap the day" sub={left ? undefined : `${got} of ${shots.length} shot`} open={sheet === "wrap"} onClose={() => setSheet(null)}>
         {left > 0 ? <div className="grid gap-4"><p className="text-base">{left === 1 ? "One shot is" : `${left} shots are`} not marked yet. Say what happened to {left === 1 ? "it" : "each one"} first.</p><button type="button" onClick={() => { setSheet(null); setTab("day"); }} className={red}>Mark them</button></div>
           : <div className="grid gap-4"><p className="text-base">What was shot is with editing. {day.resident_id ? "The client will be asked how the day went." : ""}</p>{out > 0 && <p className="text-[15px] font-semibold text-signal">{out} {out === 1 ? "piece" : "pieces"} of kit {out === 1 ? "is" : "are"} still out.</p>}<button type="button" disabled={busy} onClick={() => void call("finish_shoot_day", "Wrapped. Well done.")} className={red}>Wrap the day</button></div>}

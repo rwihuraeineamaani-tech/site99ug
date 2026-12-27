@@ -10,9 +10,8 @@ import { useMyRoles } from "@/hooks/useMyRoles";
 import type { Shoots } from "@/hooks/useShoots";
 import type { Item } from "@/hooks/useStudio";
 import { CREW_ROLES, refCode } from "@/lib/contentFlow";
-import { setOutcome } from "@/lib/clientMoney";
 import { downloadShootBrief, loadShootBrief } from "@/lib/shootBriefPdf";
-import { briefText, callAt, crewOfDay, freeOn, GEAR_KINDS, holding, toFilm, type ShootDay, type Shot } from "@/lib/shoots";
+import { briefText, callAt, crewOfDay, freeOn, GEAR_KINDS, holding, toFilm, type ShootDay } from "@/lib/shoots";
 import { niceDay, webLink } from "@/lib/studio";
 import { cn } from "@/lib/utils";
 
@@ -115,31 +114,6 @@ export function AddShots({ s, day, open, onClose }: { s: Shoots; day: ShootDay; 
         <Label text="Notes for the editor"><textarea rows={2} value={v.notes} onChange={(e) => setV({ ...v, notes: e.target.value })} className={area} /></Label>
         <button type="submit" disabled={busy || !v.title.trim()} className={red}>Add and send to editing</button>
       </form>}
-    </Panel>
-  );
-}
-
-/** Everything about one shot that is not needed while filming. */
-export function ShotSheet({ s, day, shot, item, canRun, onClose }: { s: Shoots; day: ShootDay; shot: Shot | null; item: Item | null; canRun: boolean; onClose: () => void }) {
-  const go = useNavigate(), [note, setNote] = useState(""), [where, setWhere] = useState(""), [to, setTo] = useState(""), [busy, setBusy] = useState(false);
-  useEffect(() => { setNote(shot?.outcome_note ?? ""); setWhere(shot?.footage_where ?? ""); setTo(""); }, [shot?.id]); // eslint-disable-line react-hooks/exhaustive-deps
-  if (!shot || !item) return null;
-  const others = s.days.filter((d) => d.id !== day.id && ["draft", "confirmed", "shooting"].includes(d.status) && (day.resident_id ? d.resident_id === day.resident_id : d.project_id === day.project_id));
-  const run = async (fn: () => Promise<unknown>, ok: string) => { setBusy(true); try { await fn(); toast.success(ok); onClose(); } catch (e) { says(e); } finally { setBusy(false); await s.refresh(); } };
-  const rpc = async (n: string, a: Record<string, unknown>) => { const { error } = await supabase.rpc(n as never, a as never) as { error: { message: string } | null }; fail(error); };
-  return (
-    <Panel title={item.title} sub={`${kindWord(item.content_type)}, ${refCode(item.ref_no)}`} open onClose={onClose}>
-      <div className="grid gap-4">
-        {item.notes && <div className="rounded-lg bg-paper-sunken p-3.5"><p className="text-sm font-semibold text-ink-soft">Brief</p><p className="mt-0.5 whitespace-pre-wrap break-words text-[15px]">{item.notes}</p></div>}
-        {canRun ? <>
-          <Label text="Where is the footage?"><input value={where} onChange={(e) => setWhere(e.target.value)} placeholder="Card 2, or a Drive folder" className={f} /></Label>
-          <Label text="Note"><textarea rows={2} value={note} onChange={(e) => setNote(e.target.value)} placeholder="What is missing, or what to use" className={area} /></Label>
-          <button type="button" disabled={busy || (note === (shot.outcome_note ?? "") && where === (shot.footage_where ?? ""))} onClick={() => void run(() => setOutcome(shot.id, shot.outcome, note.trim() || null, where.trim() || null, s.st.userId), "Saved.")} className={red}>Save</button>
-          {shot.outcome !== "shot" && <div className="border-t border-rule pt-4"><Label text="Move it to another day"><select value={to} onChange={(e) => setTo(e.target.value)} className={f}><option value="">Choose the day</option>{others.map((d) => <option key={d.id} value={d.id}>{d.shoot_date ? niceDay(d.shoot_date, s.st.today) : "No date yet"}</option>)}<option value="new">A new shoot day</option></select></Label>{to && <button type="button" disabled={busy} onClick={() => void run(() => rpc("move_shoot_day_item", { _content_id: item.id, _to_day_id: to === "new" ? null : to }), "Moved.")} className={cn(ink, "mt-3 w-full")}>Move it</button>}</div>}
-          {shot.outcome === "planned" && ["draft", "confirmed", "shooting"].includes(day.status) && <button type="button" disabled={busy} onClick={() => void run(() => rpc("remove_from_shoot_day", { _content_id: item.id }), "Taken off this day.")} className={cn(soft, "text-signal")}>Take it off this day</button>}
-        </> : (shot.outcome_note || shot.footage_where) && <p className="text-[15px]">{[shot.footage_where, shot.outcome_note].filter(Boolean).join(". ")}</p>}
-        <button type="button" onClick={() => go(`/app/content/${item.ref_no}`)} className={soft}>Open the post</button>
-      </div>
     </Panel>
   );
 }

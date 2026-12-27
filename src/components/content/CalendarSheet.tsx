@@ -10,21 +10,20 @@ import { Btn, Group, useFullScreen } from "@/components/sheet/parts";
 import { Caret, CellMenu, ColumnMenu, PickButton, PickedBar, type Option } from "@/components/sheet/menus";
 import MonthGrid, { dayName } from "@/components/sheet/MonthGrid";
 import { arrange, choices, pickRows, plusDays, repeatDates, sift, tally, type Filters, type Sort } from "@/lib/sheetTools";
+import { useCanFix } from "@/hooks/useCanFix";
 import { useStudio, type Item, type Studio } from "@/hooks/useStudio";
 import { supabase } from "@/integrations/supabase/client";
 import { PLATFORMS, POST_WINDOWS, refCode } from "@/lib/contentFlow";
-import { columns, dayOn, newRow, pathTo, planPaste, readPaste, readStatus, same, sheetStatus, SHEET_TYPES, shortDay, shown, STATUSES, toSave, totals, typeWord, value, windowTime, windowWord, type Col, type NewRow, type PastePlan, type Status } from "@/lib/contentSheet";
+import { columns, dayOn, DOT, newRow, planPaste, readPaste, readStatus, same, sheetStatus, SHEET_TYPES, shortDay, shown, STATUS_LIST, STATUSES, toSave, totals, typeWord, value, windowTime, windowWord, type Col, type NewRow, type PastePlan, type Status } from "@/lib/contentSheet";
 import { editorsOf, isEditorRole, may, webLink } from "@/lib/studio";
-import { change } from "@/lib/studioMoves";
+import { change, movePost } from "@/lib/studioMoves";
 import { kampalaToday } from "@/lib/todoDates";
 import { cn } from "@/lib/utils";
 
-const DOT: Record<Status, string> = { Planned: "bg-ink-faint", Editing: "bg-amber-500", "Under review": "bg-sky-500", Ready: "bg-lime-500", Posted: "bg-emerald-600", Cancelled: "bg-signal" };
 const SHOW = [["all", "Everything"], ["caption", "No caption"], ["drive", "No Drive link"], ["link", "No post link"], ["numbers", "No numbers"]] as const;
 type Show = (typeof SHOW)[number][0];
 const blank = (month: string): NewRow => ({ date: month === "none" ? null : kampalaToday().startsWith(month) ? kampalaToday() : `${month}-01`, time: "19:00", title: "", type: SHEET_TYPES[0], caption: "", drive: "", notes: "", ready: null });
 const LISTS: Col["kind"][] = ["status", "type", "window", "apps", "person"];
-const STATUS_LIST: Option[] = STATUSES.map((s) => ({ v: s, label: s, dot: DOT[s], hint: { Planned: "Not started", Editing: "Filmed, being cut", "Under review": "Waiting for a yes", Ready: "Approved, can go out", Posted: "It is live", Cancelled: "Not going out" }[s] }));
 const windowList = (now: string): Option[] => [...(now && !POST_WINDOWS.some((w) => windowTime(w.key) === now) ? [{ v: now, label: now }] : []), ...POST_WINDOWS.map((w) => ({ v: windowTime(w.key) as string, label: w.label.replace(" traffic", ""), hint: w.range }))];
 const input = "w-full min-w-0 bg-transparent px-2 py-2 text-[13px] text-ink outline-none focus-visible:shadow-[inset_0_0_0_2px_hsl(var(--signal))]";
 const Windows = ({ now }: { now?: string }) => <>{now && !POST_WINDOWS.some((w) => windowTime(w.key) === now) && <option value={now}>{now}</option>}{POST_WINDOWS.map((w) => <option key={w.key} value={windowTime(w.key) as string}>{w.label.replace(" traffic", "")}, {w.range}</option>)}</>;
@@ -109,23 +108,11 @@ export default function CalendarSheet({ residentId, name }: { residentId: string
     void qc.cancelQueries({ queryKey: ["studio"] });
     qc.setQueryData(["studio"], (d: Studio | undefined) => d && { ...d, items: d.items.map((i) => (i.id === id ? ({ ...i, ...values } as Item) : i)) });
   }, [qc]);
+  const fix = useCanFix();
   const move = useCallback((i: Item, to: Status) => {
     if (to === "Cancelled") return void setStop(i);
-    const cancelled = sheetStatus(i) === "Cancelled";
-    let path: string[];
-    try { path = pathTo(i.stage, to); } catch (e) { if (!(cancelled && to === "Planned")) return void toast.error((e as Error).message); path = []; }
-    const day = dayOn(i);
-    if (to === "Posted" && !day) return void toast.error("Give it a posting date first.");
-    if (to === "Posted" && (day as string) > st.today) return void toast.error("Its posting date is still ahead. Change the date first.");
-    void run(async () => {
-      if (cancelled) { const { error } = await supabase.rpc("restore_post", { _id: i.id }); if (error) throw new Error(error.message); }
-      for (const stage of path) {
-        const from = Date.parse(`${day}T${value(i, { id: "window", l: "", group: "", w: 0, kind: "window" }) || "18:00"}:00+03:00`);
-        await change(i.id, { stage, ...(stage === "Posted" ? { posted_from: new Date(from).toISOString(), posted_to: new Date(from + 2 * 3600_000).toISOString() } : {}) });
-      }
-      toast.success(`${i.title} is ${to.toLowerCase()} now.`);
-    });
-  }, [run, st.today]);
+    void run(async () => { await movePost(i, to, { today: st.today, day: dayOn(i), time: value(i, { id: "window", l: "", group: "", w: 0, kind: "window" }) || "18:00", fix }); toast.success(`${i.title} is ${to.toLowerCase()} now.`); });
+  }, [run, st.today, fix]);
   const save = useCallback((i0: Item, c: Col, text: string, keep = true): void => {
     const i = fresh(i0.id) ?? i0;
     if (same(i, c, text, month === "none" ? st.today.slice(0, 7) : month)) return;
