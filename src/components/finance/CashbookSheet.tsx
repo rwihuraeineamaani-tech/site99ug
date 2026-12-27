@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { Link } from "react-router-dom";
-import { AlertTriangle, ArrowLeftRight, BarChart3, Check, CheckCheck, Copy, Download, FileText, HelpCircle, Landmark, Link2, Maximize2, Minimize2, PanelRight, Pencil, Plus, Printer, Receipt, Sigma, Undo2, Upload, type LucideIcon } from "lucide-react";
+import { AlertTriangle, ArrowLeftRight, BarChart3, Check, CheckCheck, Copy, Download, FileText, HelpCircle, Landmark, Link2, Maximize2, Minimize2, PanelRight, Pencil, Plus, Printer, Receipt, Sigma, Undo2, Upload } from "lucide-react";
 import { toast } from "sonner";
+import { Btn, Group, useFullScreen } from "@/components/sheet/parts";
 import { calculate } from "@/lib/sheetFormula";
 import { cn } from "@/lib/utils";
 
@@ -32,11 +33,6 @@ const raw = (r: SheetLine, c: number): number | string | null => {
   return typeof v === "boolean" ? (v ? "Yes" : "No") : v;
 };
 const shown = (r: SheetLine, c: number) => { const v = raw(r, c); return typeof v === "number" ? money(v) : v ?? ""; };
-
-const Btn = ({ icon: I, label, run, off, on }: { icon: LucideIcon; label: string; run: () => void; off?: boolean; on?: boolean }) => (
-  <button type="button" onClick={run} disabled={off} aria-pressed={on} className={cn("focus-ring flex min-w-16 flex-col items-center gap-1 rounded-md px-2.5 py-2 text-xs font-semibold text-ink hover:bg-paper-sunken disabled:opacity-40", on && "bg-paper-sunken text-signal")}><I className="h-4 w-4" aria-hidden />{label}</button>
-);
-const Group = ({ name: n, children }: { name: string; children: ReactNode }) => <div className="border-r border-rule px-2 pb-1 pt-1.5"><div className="flex">{children}</div><div className="text-center text-[11px] text-ink-soft">{n}</div></div>;
 
 /** The finance cashbook on a computer: a sheet with a ribbon, a formula bar, month tabs and a details panel. */
 export default function CashbookSheet(p: Props) {
@@ -79,25 +75,8 @@ export default function CashbookSheet(p: Props) {
   };
   const copy = () => sel && navigator.clipboard.writeText(COLS.map((_, i) => String(raw(sel, i) ?? "")).join("\t")).then(() => toast.success("Row copied. Paste it into any sheet.")).catch(() => toast.error("The row did not copy."));
 
-  // Full screen: the sheet covers the app, and the browser hides its own bars where it can. Esc leaves it.
   const { full, onFull } = p;
-  useEffect(() => {
-    if (!full) return;
-    const root = document.documentElement, was = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    root.requestFullscreen?.().catch(() => undefined);
-    const esc = (e: globalThis.KeyboardEvent) => { if (e.key === "Escape" && !document.querySelector('[role="dialog"]')) onFull(false); };
-    let entered = false;
-    const change = () => { if (document.fullscreenElement) entered = true; else if (entered) { entered = false; if (!document.querySelector('[role="dialog"]')) onFull(false); } };
-    const back = () => onFull(false);
-    history.pushState({ ...history.state, full: true }, "");
-    addEventListener("keydown", esc, true); addEventListener("popstate", back); document.addEventListener("fullscreenchange", change);
-    return () => {
-      document.body.style.overflow = was;
-      removeEventListener("keydown", esc, true); removeEventListener("popstate", back); document.removeEventListener("fullscreenchange", change);
-      if (document.fullscreenElement) document.exitFullscreen().catch(() => undefined);
-    };
-  }, [full, onFull]);
+  useFullScreen(full, onFull);
 
   const months = useMemo(() => {
     const [y, m] = new Date().toLocaleDateString("en-CA", { timeZone: "Africa/Kampala" }).split("-").map(Number);

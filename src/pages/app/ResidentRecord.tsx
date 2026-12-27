@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useParams, useSearchParams } from "react-router-dom";
+import CalendarSheet from "@/components/content/CalendarSheet";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import Seo from "@/components/Seo";
@@ -62,7 +63,7 @@ type Contract = {
 };
 type OnboardingStep = { id: string; step_key: string; title: string; department: string; owner_user_id: string | null; status: string; due_on: string | null; note: string | null };
 
-const RECORD_TABS = ["overview", "client view", "reports", "brand files", "onboarding", "content", "shoot days", "money", "contracts", "relations", "notes"] as const;
+const RECORD_TABS = ["overview", "content calendar", "client view", "reports", "brand files", "onboarding", "content", "shoot days", "money", "contracts", "relations", "notes"] as const;
 type RecordTab = (typeof RECORD_TABS)[number];
 
 const LIVE_STAGES = ["Idea", "Approved", "Crewed", "Scheduled", "Shooting", "Editing", "Review", "Handover"];
@@ -79,7 +80,9 @@ export default function ResidentRecordPage() {
   const hasSiteRole = has("site_editor");
 
   const [loading, setLoading] = useState(true);
-  const [tab, setTab] = useState<RecordTab>("overview");
+  const [query, setQuery] = useSearchParams();
+  const tab = RECORD_TABS.find((t) => t === query.get("tab")?.replace("-", " ")) ?? "overview";
+  const setTab = (t: RecordTab) => setQuery(t === "overview" ? {} : { tab: t.replace(" ", "-") }, { replace: true });
   const [resident, setResident] = useState<ResidentRecord | null>(null);
   const [members, setMembers] = useState<Member[]>([]);
   const [items, setItems] = useState<Item[]>([]);
@@ -381,6 +384,7 @@ export default function ResidentRecordPage() {
           )}
           {tab === "reports" && <div className="mt-6"><ClientReports residentId={id} clientName={resident.name} staff /></div>}
           {tab === "brand files" && <div className="mt-6"><ClientFiles residentId={id} staff /></div>}
+          {tab === "content calendar" && <div className="mt-6"><CalendarSheet residentId={id} name={resident.name} /></div>}
           {tab === "client view" && (
             <div className="mt-6">
               <p className="mb-4 text-sm text-ink-soft">This is the calendar {resident.name} sees in their portal. Green is posted, yellow is not edited yet, red means the numbers are overdue, blue is waiting on the client, grey shows the current stage.</p>

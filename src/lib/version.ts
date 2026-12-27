@@ -3,6 +3,18 @@ export type Release = { version: string; date: string; title: string; notes: str
 
 export const RELEASES: Release[] = [
   {
+    version: "3.3.2",
+    date: "2026-12-27",
+    title: "A content calendar sheet for every client",
+    notes: [
+      "Open a client and press Content calendar. It is a sheet: a tab for each month and a row for each post, with the date, status, window, type, caption, links and every number.",
+      "Type in a cell to change the real post. Enter goes down, Tab goes across, Ctrl+Z takes a change back, and Full screen fills the display.",
+      "Copy rows from a Google Sheet and paste them in. It tells you what will change before anything is saved.",
+      "Review shows only the posts with no caption, no link or no numbers. The totals and engagement rate work themselves out.",
+      "On a phone the same calendar is a list, and each post opens as a form.",
+    ],
+  },
+  {
     version: "3.3.1",
     date: "2026-12-27",
     title: "Smaller, clearer, and no more clock-in",
