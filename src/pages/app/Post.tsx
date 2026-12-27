@@ -19,14 +19,15 @@ import { Box, Faces, Label, ink, kindWord, red, soft } from "@/components/conten
 import { supabase } from "@/integrations/supabase/client";
 import { useCanFix } from "@/hooks/useCanFix";
 import { useStudio, type Item } from "@/hooks/useStudio";
-import { contentKind, refCode } from "@/lib/contentFlow";
-import { STEPS, editorsOf, isMine, lateDays, may, nextMove, niceDay, postDay, statusOf, stepIndex, stopped, webLink, type Act, type Note } from "@/lib/studio";
-import { change, changeNotes, mention } from "@/lib/studioMoves";
+import { refCode } from "@/lib/contentFlow";
+import { STEPS, stepsFor, editorsOf, isMine, lateDays, may, nextMove, niceDay, postDay, statusOf, stepIndex, stopped, webLink, type Act, type Note } from "@/lib/studio";
+import { change, changeNotes, mention, startMaking } from "@/lib/studioMoves";
+import { TYPE_NAMES, wayOf } from "@/lib/making";
 import { useUploads } from "@/lib/uploads";
 import { cn } from "@/lib/utils";
 
 type Sheet = "handIn" | "changes" | "approve" | "shootDone" | "startShoot" | "idea" | "more" | "stop" | "names" | null;
-const TYPES = ["Vertical short-form video", "Long-form video", "Carousel", "Poster", "Photo set", "Campaign", "Strategy"];
+const TYPES = [...TYPE_NAMES, "Campaign", "Strategy"];
 const when = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "Africa/Kampala" }) : null);
 
 /** One post, from idea to numbers. The page shows what this step needs, and whose move it is. */
@@ -58,7 +59,7 @@ function PostView({ embedded, item, s, go, sheet, setSheet, reviewers, onRemarks
   const crew = useMemo(() => s.crew[item.id] ?? [], [s.crew, item.id]);
   const a = s.around(item), me = s.meFor(item), can = (x: Act) => may(x, item, me, crew);
   const client = s.client(item), handler = s.person(a.handler), status = statusOf(item, a), move = nextMove(item, a), mine = isMine(item, a, me), late = lateDays(item, s.today), step = stepIndex(item.stage), off = stopped(item);
-  const shoot = s.shoot[item.id], editors = editorsOf(crew), apps = item.resident_id ? s.apps[item.resident_id] ?? [] : [], video = s.video[item.id] ?? null;
+  const shoot = s.shoot[item.id], way = wayOf(item.content_type), steps = stepsFor(item), editors = editorsOf(crew, item.content_type), apps = item.resident_id ? s.apps[item.resident_id] ?? [] : [], video = s.video[item.id] ?? null;
   const missing = crew.filter((c) => !c.user_id).length, teamReady = crew.length > 0 && !missing;
   const who = move.who.map((u) => s.person(u)?.name).filter(Boolean).join(" and ");
   const whose = mine ? "Your move" : who || (move.role === "founder" ? "A founder" : move.role === "client" ? client?.name ?? "The client" : move.role === "team" ? "The team" : "");
@@ -68,10 +69,17 @@ function PostView({ embedded, item, s, go, sheet, setSheet, reviewers, onRemarks
   /* The one or two buttons that move this piece on. */
   const acts: { label: string; look: string; run: () => void }[] = [];
   if (can("decideIdea")) acts.push({ label: me.founder ? "Say yes" : "Start planning", look: red, run: () => void quick({ stage: "Approved" }, "Now choose the team.") });
-  if (can("teamReady")) acts.push({ label: teamReady ? "The team is ready" : crew.length ? `${missing} still to fill` : "Choose the team below", look: cn(red, !teamReady && "pointer-events-none opacity-45"), run: () => teamReady && void quick({ stage: "Crewed" }, "Now set the shoot day.") });
-  if (item.stage === "Crewed" && !off && !(embedded && shoot)) acts.push({ label: "Set the shoot day", look: red, run: () => go(shoot ? `/app/shoots/${shoot.day_id}` : "/app/shoots") });
+  /* A design goes from its team straight to the designer. Photos and videos plan a shoot first, unless nothing has to be shot. */
+  const begin = async () => { try { await startMaking(item); toast.success(way.maker === "designer" ? "It is with the designer." : "It is with the editor."); } catch (e) { toast.error((e as Error).message); } await s.refresh(); };
+  const direct = can("startMaking") && !embedded && !item.shoot_at, some = crew.some((c) => c.user_id);
+  const make = (look: string) => ({ label: way.shoot ? "No shoot needed" : some ? "Start the design" : "Choose the team below", look: cn(look, !some && "pointer-events-none opacity-45"), run: () => some && void begin() });
+  if (direct && !way.shoot) acts.push(make(red));
+  if (can("teamReady") && way.shoot) acts.push({ label: teamReady ? "The team is ready" : crew.length ? `${missing} still to fill` : "Choose the team below", look: cn(red, !teamReady && "pointer-events-none opacity-45"), run: () => teamReady && void quick({ stage: "Crewed" }, "Now set the shoot day.") });
+  if (direct && way.shoot && some) acts.push(make(soft));
+  if (can("teamReady") && !way.shoot && teamReady && !embedded) acts.push({ label: "It needs a shoot first", look: soft, run: () => void quick({ stage: "Crewed" }, "Now set the shoot day.") });
+  if (item.stage === "Crewed" && !off && !(embedded && shoot)) acts.push({ label: "Set the shoot day", look: way.shoot ? red : soft, run: () => go(shoot ? `/app/shoots/${shoot.day_id}` : "/app/shoots") });
   const ahead = !!item.shoot_at && item.shoot_at.slice(0, 10) > s.today;
-  if (can("startShoot") && !ahead) acts.push({ label: "We are filming", look: soft, run: () => void quick({ stage: "Shooting" }, "Filming.") });
+  if (can("startShoot") && !ahead) acts.push({ label: way.still ? "We are shooting" : "We are filming", look: soft, run: () => void quick({ stage: "Shooting" }, way.still ? "Shooting." : "Filming.") });
   if (can("shootDone")) acts.push({ label: "The shoot is done", look: ahead ? soft : red, run: () => setSheet("shootDone") });
   if (can("handIn")) acts.push({ label: "Send for review", look: red, run: () => setSheet("handIn") });
   if (can("decideCut")) { acts.push({ label: "Ask for changes", look: soft, run: () => setSheet("changes") }); acts.push({ label: "Approve", look: red, run: () => setSheet("approve") }); }
@@ -80,7 +88,7 @@ function PostView({ embedded, item, s, go, sheet, setSheet, reviewers, onRemarks
 
   const showCut = (step >= 2 && step < 5) || !!video || !!item.edit_file_url || item.stage === "Shooting" && can("upload");
   const dates = [item.approved_at, shoot?.date ?? item.shoot_at, item.editor_done_at, item.founder_approved_at, item.posted_at, item.metrics_filled_at ?? null].map((d) => when(d ? (d.length === 10 ? `${d}T12:00:00Z` : d) : null));
-  const history = [["Added", item.created_at, <Who key="a" id={item.added_by} name={nameOf(item.added_by ?? "")} />], ["Planned", item.approved_at, item.approved_by ? <Who key="p" id={item.approved_by} name={nameOf(item.approved_by)} /> : ""], ["Filmed", shoot?.date && (step > 1 || shoot.outcome === "shot") ? `${shoot.date}T12:00:00Z` : null, ""], ["Cut sent", item.editor_done_at, ""], ["Approved", item.founder_approved_at, ""], ["Client answered", item.client_reviewed_at, item.client_review_state === "approved" ? "Yes" : item.client_review_state === "changes" ? "Asked for changes" : ""], ["Went live", item.posted_at, ""], ["Numbers in", item.metrics_filled_at ?? null, ""]].filter((x) => x[1]) as [string, string, ReactNode][];
+  const history = [["Added", item.created_at, <Who key="a" id={item.added_by} name={nameOf(item.added_by ?? "")} />], ["Planned", item.approved_at, item.approved_by ? <Who key="p" id={item.approved_by} name={nameOf(item.approved_by)} /> : ""], [way.still ? "Photographed" : "Filmed", shoot?.date && (step > 1 || shoot.outcome === "shot") ? `${shoot.date}T12:00:00Z` : null, ""], [`${way.noun.replace(/^./, (c) => c.toUpperCase())} sent`, item.editor_done_at, ""], ["Approved", item.founder_approved_at, ""], ["Client answered", item.client_reviewed_at, item.client_review_state === "approved" ? "Yes" : item.client_review_state === "changes" ? "Asked for changes" : ""], ["Went live", item.posted_at, ""], ["Numbers in", item.metrics_filled_at ?? null, ""]].filter((x) => x[1]) as [string, string, ReactNode][];
   const brief = (
     <Brief item={item} canEdit={can("details")} onSaved={() => void s.refresh()} />
   );
@@ -102,8 +110,8 @@ function PostView({ embedded, item, s, go, sheet, setSheet, reviewers, onRemarks
       </header>
 
       {embedded?.above}
-      <ol aria-label="Steps" className="mb-4 grid grid-cols-6 gap-1 md:gap-2">
-        {STEPS.map((x, i) => { const done = !off && (i < step || item.stage === "Archived"), now = !off && i === step && item.stage !== "Archived"; return (
+      <ol aria-label="Steps" className={cn("mb-4 grid gap-1 md:gap-2", steps.length === 5 ? "grid-cols-5" : "grid-cols-6")}>
+        {steps.map((x) => { const i = STEPS.findIndex((y) => y.key === x.key), done = !off && (i < step || item.stage === "Archived"), now = !off && i === step && item.stage !== "Archived"; return (
           <li key={x.key} aria-current={now ? "step" : undefined} className={cn("min-w-0 rounded-lg px-1 py-2.5 max-md:text-center md:px-3", now ? "hero-ink" : "bg-paper-sunken", !done && !now && "text-ink-soft")}>
             <span className="flex items-center gap-1.5 text-[13px] font-bold max-md:flex-col max-md:gap-1 md:text-[15px]">{!done && <span aria-hidden className={cn("round my-1 h-2 w-2 rounded-full md:hidden", now ? "bg-white" : "bg-ink-faint/50")} />}{done && <Check className="h-4 w-4 shrink-0 text-acc-teal" strokeWidth={3} aria-label="Done" />}{x.label}</span><span className="hidden truncate text-[13px] md:block">{done ? dates[i] ?? "Done" : now ? "Now" : "Later"}</span>
           </li>
@@ -115,7 +123,7 @@ function PostView({ embedded, item, s, go, sheet, setSheet, reviewers, onRemarks
           <section aria-label="Next step" className={cn("order-1 p-4 md:p-5", mine ? "hero-red" : "hero-ink")}>
             <p className="text-sm font-semibold">{off ? "Stopped" : whose || "Nothing to do now"}</p>
             <h2 className="mt-0.5 text-[22px] font-extrabold leading-tight tracking-tight">{off ? (item.cancelled_reason ? item.cancelled_reason : status.text) : move.what}</h2>
-            {item.stage === "Review" && a.clientApproves && item.client_review_state !== "approved" && !off && <p className="mt-1 text-[15px]">{client?.name} approves their own videos. {video ? "They can watch it in their portal." : "Upload the video here so they can watch it."}</p>}
+            {item.stage === "Review" && a.clientApproves && item.client_review_state !== "approved" && !off && <p className="mt-1 text-[15px]">{client?.name} approves their own posts. {video ? "They can see it in their portal." : way.still ? "Send it to them, or put a link on it, so they can look." : "Upload the video here so they can watch it."}</p>}
             {item.client_review_state === "changes" && item.client_review_note && <p className="mt-2 text-[15px]">The client said: {item.client_review_note}</p>}
             {item.crew_notes && step < 2 && <p className="mt-2 text-[15px]">{item.crew_notes}</p>}
             {acts.length > 0 && <div className="mt-4 flex flex-wrap gap-2 max-md:hidden">{acts.map((b) => <button key={b.label} type="button" onClick={b.run} className={cn(b.look, (b.look.startsWith(soft) || mine) && "!bg-white !bg-none !text-[#17171b]", mine && b.look.startsWith(soft) && "!bg-white/20 !text-white")}>{b.label}</button>)}</div>}
@@ -124,7 +132,7 @@ function PostView({ embedded, item, s, go, sheet, setSheet, reviewers, onRemarks
           {(item.stage === "Posted" || item.stage === "Archived") && <div className="order-2"><NumbersBox item={item} canEdit={can("numbers")} onDone={() => void s.refresh()} /></div>}
           {step === 0 && !off && <div className="order-2">{team}</div>}
           {step === 1 && shoot && !off && !embedded && <Box title="Shoot day" className="order-2" hint={shoot.date ? niceDay(shoot.date, s.today).replace(/^./, (c) => c.toUpperCase()) : "No day yet"}><Link to={`/app/shoots/${shoot.day_id}`} className="focus-ring flex min-h-[60px] items-center gap-3.5 rounded-lg"><span className="hero-ink grid h-12 w-12 shrink-0 place-items-center !rounded-lg"><Camera className="h-6 w-6" aria-hidden /></span><span className="min-w-0 flex-1"><span className="block text-base font-bold">{[shoot.call ? `Call at ${shoot.call}` : "No call time yet", shoot.place].filter(Boolean).join(", ")}</span><span className="block text-sm font-bold text-signal">Open the shoot day</span></span><Faces people={crew.map((c) => s.person(c.user_id))} size="h-8 w-8 text-xs" /></Link></Box>}
-          {showCut && !off && <div className="order-3"><CutRoom itemId={item.id} title={item.title} postedAt={item.posted_at} driveUrl={item.edit_file_url} sentDirect={item.sent_direct} remarks={item.edit_remarks} nameOf={nameOf} myName={nameOf(s.userId ?? "")} canUpload={can("upload")} photo={contentKind(item.content_type) === "photo"} canNote={can("note")} canTick={can("note")} onRemarks={onRemarks} onChange={s.refresh} /></div>}
+          {showCut && !off && <div className="order-3"><CutRoom itemId={item.id} title={item.title} postedAt={item.posted_at} driveUrl={item.edit_file_url} sentDirect={item.sent_direct} remarks={item.edit_remarks} nameOf={nameOf} myName={nameOf(s.userId ?? "")} canUpload={can("upload")} type={item.content_type} canNote={can("note")} canTick={can("note")} onRemarks={onRemarks} onChange={s.refresh} /></div>}
           {step === 0 && <div className="order-3">{brief}</div>}
         </div>
         <div className="contents lg:grid lg:gap-4">
@@ -139,7 +147,7 @@ function PostView({ embedded, item, s, go, sheet, setSheet, reviewers, onRemarks
       <HandInSheet {...base} open={sheet === "handIn"} reviewers={reviewers} hasVideo={!!video} uploading={uploading} openNotes={a.openNotes} client={a.clientApproves ? client?.name ?? null : null} />
       <ChangesSheet {...base} open={sheet === "changes"} editors={editors} openNotes={a.openNotes} onNote={(body) => onRemarks((l) => [...l, { at: null, body, by: nameOf(s.userId ?? ""), done: false }])} />
       <ApproveSheet {...base} open={sheet === "approve"} handler={a.handler} apps={apps} openNotes={a.openNotes} forClient={a.clientApproves && item.client_review_state !== "approved" ? client?.name ?? "The client" : null} />
-      <SimpleSheet {...base} open={sheet === "shootDone"} title="The shoot is done" note="It goes to editing, and is marked as filmed on its shoot day." label="Send it to editing" to={editors} words={`${mention(item)} is filmed and ready to edit.`} values={{ stage: "Editing" }} done="It is with the editor." />
+      <SimpleSheet {...base} open={sheet === "shootDone"} title="The shoot is done" note={`It goes to the ${way.maker}, and is ticked off on its shoot day.`} label={`Send it to the ${way.maker}`} to={editors} words={`${mention(item)} is ${way.still ? "photographed" : "filmed"} and ready for you.`} values={{ stage: "Editing" }} done={`It is with the ${way.maker}.`} />
       <NamesSheet {...base} fix={!can("names")} open={sheet === "names"} clients={s.clients} projects={s.projects} />
       <Panel title="More" sub={item.title} open={sheet === "more"} onClose={() => setSheet(null)}>
         <div className="divide-y divide-rule">

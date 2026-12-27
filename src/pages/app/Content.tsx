@@ -10,6 +10,7 @@ import { useCovers, useStudio, type Item } from "@/hooks/useStudio";
 import NewIdea from "@/components/content/NewIdea";
 import { PieceCard, PieceRow, type Line } from "@/components/content/PieceCards";
 import { red } from "@/components/content/bits";
+import { TYPE_NAMES, typeShort } from "@/lib/making";
 import { refCode } from "@/lib/contentFlow";
 import { STEPS, isMine, lateDays, nextMove, postDay, statusOf, stepIndex, stopped, type Step } from "@/lib/studio";
 import { cn } from "@/lib/utils";
@@ -54,8 +55,8 @@ export default function ContentPipeline() {
   const Rest = ({ k, n }: { k: string; n: number }) => { const at = more[k] ?? PAGE; return n > at ? <button type="button" onClick={() => setMore({ ...more, [k]: at + 24 })} className="focus-ring min-h-11 w-full rounded-lg text-[15px] font-bold text-signal">Show {Math.min(24, n - at)} more</button> : null; };
   /* "My move" is grouped by the job, so ten cuts to watch sit together. */
   const jobs = [...new Set(mine.slice().sort((a, b) => stepIndex(b.item.stage) - stepIndex(a.item.stage)).map((l) => l.move.what))];
-  const lateN = lines.filter((l) => l.late > 0).length, inUse = [owner !== "all", person !== "all", type !== "all", late].filter(Boolean).length;
-  const add = s.content;
+  const lateN = lines.filter((l) => l.late > 0).length, inUse = [owner !== "all", person !== "all", late].filter(Boolean).length;
+  const add = s.content, rank = (t: string) => (TYPE_NAMES.includes(t) ? TYPE_NAMES.indexOf(t) : 99), kinds = [...new Set(s.items.map((i) => i.content_type))].sort((a, b) => rank(a) - rank(b));
 
   /* Older links use ?ref=. The post has its own page now. */
   const old = params.get("ref");
@@ -63,7 +64,7 @@ export default function ContentPipeline() {
   return (
     <AppShell eyebrow="Content">
       <Seo title="Content · Site 99" description="Every piece of content, from idea to numbers." path="/app/content" noindex />
-      <PageHeader title="Content" actions={add ? <button type="button" onClick={() => setAdding(true)} className={cn(red, "max-md:w-full")}><Plus className="h-5 w-5" aria-hidden />New content</button> : undefined} />
+      <PageHeader title="Content pipeline" actions={add ? <button type="button" onClick={() => setAdding(true)} className={cn(red, "max-md:w-full")}><Plus className="h-5 w-5" aria-hidden />New content</button> : undefined} />
       <div className="mb-4 grid gap-3">
         <Segmented<View> value={view} onChange={setView} options={[{ value: "mine", label: "My move", count: mine.length }, { value: "board", label: phone ? "All" : "Board", count: going.length }, ...(phone ? [] : [{ value: "list" as View, label: "List" }]), { value: "stopped", label: "Stopped", count: off.length }]} />
         <FilterBar className="mb-0">
@@ -71,14 +72,14 @@ export default function ContentPipeline() {
           <MoreFilters inUse={inUse}>
             <SelectFilter label="Client" value={owner} onChange={setOwner} options={[{ value: "all", label: "Every client" }, ...s.clients.map((c) => ({ value: `r:${c.id}`, label: c.name })), ...s.projects.map((p) => ({ value: `p:${p.id}`, label: `${p.title}, project` })), { value: "none", label: "No client yet" }]} />
             <SelectFilter label="Person" value={person} onChange={setPerson} options={[{ value: "all", label: "Everyone" }, ...s.people.map((p) => ({ value: p.id, label: p.name }))]} />
-            <SelectFilter label="Type" value={type} onChange={setType} options={[{ value: "all", label: "Every type" }, ...[...new Set(s.items.map((i) => i.content_type))].sort().map((t) => ({ value: t, label: t }))]} />
             {(lateN > 0 || late) && <button type="button" aria-pressed={late} onClick={() => setLate((v) => !v)} className={cn("tab-btn focus-ring", late ? "hero-ink" : "text-signal")}>Late {lateN}</button>}
           </MoreFilters>
         </FilterBar>
+        <div className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 py-0.5 md:mx-0 md:px-0" role="group" aria-label="Type">{[["all", "Every type"], ...kinds.map((t) => [t, typeShort(t)])].map(([k, l]) => <button key={k} type="button" aria-pressed={type === k} onClick={() => setType(k)} className={cn("tab-btn focus-ring shrink-0", type === k && "hero-ink")}>{l}{k !== "all" && <span className="num font-semibold">{lines.filter((x) => x.item.content_type === k && !stopped(x.item)).length}</span>}</button>)}</div>
       </div>
 
       {!s.ready ? (s.error ? <Empty>This could not load. Check your internet.</Empty> : <div className="grid gap-3" aria-busy="true">{[0, 1, 2].map((i) => <div key={i} className="surface h-24 animate-pulse" />)}</div>)
-        : view === "mine" ? (jobs.length ? <div className="grid gap-6">{jobs.map((j) => { const l = mine.filter((x) => x.move.what === j).sort(order); return <section key={j}><h2 className="mb-2 flex items-baseline justify-between gap-3 text-lg font-extrabold tracking-tight">{j}<span className="num text-sm font-semibold text-ink-soft">{l.length}</span></h2><List rows={cut(`m${j}`, l)} today={s.today} /><Rest k={`m${j}`} n={l.length} /></section>; })}</div> : <Empty>{inUse || words ? "Nothing here matches." : "Nothing is waiting on you. Open the board to see everyone's work."}</Empty>)
+        : view === "mine" ? (jobs.length ? <div className="grid gap-6">{jobs.map((j) => { const l = mine.filter((x) => x.move.what === j).sort(order); return <section key={j}><h2 className="mb-2 flex items-baseline justify-between gap-3 text-lg font-extrabold tracking-tight">{j}<span className="num text-sm font-semibold text-ink-soft">{l.length}</span></h2><List rows={cut(`m${j}`, l)} today={s.today} /><Rest k={`m${j}`} n={l.length} /></section>; })}</div> : <Empty>{inUse || words || type !== "all" ? "Nothing here matches." : "Nothing is waiting on you. Open the board to see everyone's work."}</Empty>)
         : view === "stopped" ? (off.length ? <><List rows={cut("off", off)} today={s.today} /><Rest k="off" n={off.length} /></> : <Empty>Nothing has been stopped.</Empty>)
         : view === "list" || phone ? (
           <>

@@ -38,12 +38,12 @@ export default function PortalIdeas() {
   };
 
   return (
-    <PortalPage title="Video ideas" lede="Seen something you love, or have a product moment coming up? Send it in and follow it all the way to posting." client={client} loading={loading}>
+    <PortalPage title="Your ideas" lede="Seen something you love, or have a product moment coming up? Send it in and follow it all the way to posting." client={client} loading={loading}>
       <div className="grid gap-4 lg:grid-cols-2">
         <PortalCard title="Suggest an idea">
           <div className="space-y-3 text-sm">
             <input className="ctl w-full rounded-xl px-3 py-2" placeholder="Idea title" value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} maxLength={200} />
-            <textarea className="ctl w-full rounded-xl p-3" rows={4} placeholder="What happens in the video? Who is in it?" value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} />
+            <textarea className="ctl w-full rounded-xl p-3" rows={4} placeholder="What should we make? A video, a poster, photos? Say what is in it." value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} />
             <input className="ctl w-full rounded-xl px-3 py-2" placeholder="Reference link (optional)" value={f.ref} onChange={(e) => setF({ ...f, ref: e.target.value })} />
             <label className="block text-xs text-ink-faint">Preferred month (optional)
               <input type="month" className="ctl mt-1 w-full rounded-xl px-3 py-2 text-sm" value={f.month} onChange={(e) => setF({ ...f, month: e.target.value })} />

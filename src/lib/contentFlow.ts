@@ -36,6 +36,8 @@ export const CREW_ROLES = [
   "Second camera",
   "Editor",
   "Designer",
+  "Photographer",
+  "Copywriter",
   "Strategist",
   "Talent",
   "Sound",

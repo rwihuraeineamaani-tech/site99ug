@@ -8,6 +8,6 @@ describe("post links", () => {
     expect(parsePostLink("https://www.tiktok.com/@a/video/1").platform).toBe("TikTok");
   });
   it("names the platforms on the watch button", () => {
-    expect(cutLabel(["Instagram", "TikTok"])).toBe("Watch the Instagram and TikTok cut (Google Drive)");
+    expect(cutLabel(["Instagram", "TikTok"])).toBe("See the Instagram and TikTok version (Google Drive)");
   });
 });

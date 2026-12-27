@@ -3,6 +3,20 @@ export type Release = { version: string; date: string; title: string; notes: str
 
 export const RELEASES: Release[] = [
   {
+    version: "3.4.8",
+    date: "2026-12-28",
+    title: "Posters, carousels and photos get their own steps",
+    notes: [
+      "The phone bar has Pipeline instead of Videos. It opens the content pipeline.",
+      "New content starts with what you are making: video, poster, carousel, photos, story, banner or motion graphic.",
+      "A design goes from its team straight to the designer, then review and posting. It never waits for a shoot day.",
+      "The words fit the work: a design is designed and looked at, a video is edited and watched.",
+      "Comments on a carousel can name the slide. A Google Drive folder of slides opens on the post.",
+      "The pipeline shows how many of each type there are. Press one to see only those.",
+      "A video that needs no filming can skip the shoot day too.",
+    ],
+  },
+  {
     version: "3.4.7",
     date: "2026-12-27",
     title: "Photos and profiles everywhere",

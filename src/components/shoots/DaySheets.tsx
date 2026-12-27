@@ -13,6 +13,7 @@ import { CREW_ROLES, refCode } from "@/lib/contentFlow";
 import { downloadShootBrief, loadShootBrief } from "@/lib/shootBriefPdf";
 import { briefText, callAt, crewOfDay, freeOn, GEAR_KINDS, holding, toFilm, type ShootDay } from "@/lib/shoots";
 import { niceDay, webLink } from "@/lib/studio";
+import { POST_TYPES } from "@/lib/making";
 import { cn } from "@/lib/utils";
 
 const f = "field mt-1.5 min-h-12 w-full text-base font-normal text-ink", area = "field mt-1.5 w-full py-3 text-base font-normal text-ink [field-sizing:content]";
@@ -108,7 +109,7 @@ export function AddShots({ s, day, open, onClose }: { s: Shoots; day: ShootDay; 
       </div> : <form className="grid gap-4" onSubmit={(e) => { e.preventDefault(); void spot(); }}>
         <p className="text-[15px] text-ink-soft">For something you thought of and filmed that day. It goes straight to editing.</p>
         <Label text="Name"><input value={v.title} onChange={(e) => setV({ ...v, title: e.target.value })} className={f} /></Label>
-        <Label text="Type"><select value={v.type} onChange={(e) => setV({ ...v, type: e.target.value })} className={f}>{["Vertical short-form video", "Long-form video", "Carousel", "Poster", "Photo set"].map((t) => <option key={t}>{t}</option>)}</select></Label>
+        <Label text="Type"><select value={v.type} onChange={(e) => setV({ ...v, type: e.target.value })} className={f}>{POST_TYPES.map((t) => <option key={t.type} value={t.type}>{t.short}</option>)}</select></Label>
         <Label text="Editor"><select value={v.editor} onChange={(e) => setV({ ...v, editor: e.target.value })} className={f}><option value="">Decide later</option>{st.people.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></Label>
         <Label text="Link to the footage"><input inputMode="url" value={v.link} onChange={(e) => setV({ ...v, link: e.target.value })} placeholder="https://" className={f} /></Label>
         <Label text="Notes for the editor"><textarea rows={2} value={v.notes} onChange={(e) => setV({ ...v, notes: e.target.value })} className={area} /></Label>

@@ -1,3 +1,5 @@
+import { isMaker, wayOf } from "@/lib/making";
+
 /**
  * The one set of rules for content: which step a piece is in, whose move it is, and what each person may do.
  * Every screen asks here, and the rules match the ones the database enforces, so a button never fails when pressed.
@@ -7,9 +9,9 @@ export type Tone = "neutral" | "blue" | "amber" | "teal" | "lime" | "stop" | "vi
 
 export const STEPS: { key: Step; label: string; stages: string[]; note: string }[] = [
   { key: "plan", label: "Plan", stages: ["Idea", "Approved"], note: "Choose the team" },
-  { key: "shoot", label: "Shoot", stages: ["Crewed", "Scheduled", "Shooting"], note: "Film it" },
-  { key: "edit", label: "Edit", stages: ["Editing"], note: "Make the cut" },
-  { key: "review", label: "Review", stages: ["Review"], note: "Watch, comment, decide" },
+  { key: "shoot", label: "Shoot", stages: ["Crewed", "Scheduled", "Shooting"], note: "Film or photograph" },
+  { key: "edit", label: "Make", stages: ["Editing"], note: "Edit or design" },
+  { key: "review", label: "Review", stages: ["Review"], note: "Look, comment, decide" },
   { key: "post", label: "Post", stages: ["Handover"], note: "Put it out" },
   { key: "live", label: "Live", stages: ["Posted", "Archived"], note: "Add the numbers" },
 ];
@@ -58,18 +60,20 @@ export function lateDays(p: Piece, today: string): number {
 }
 export const stopped = (p: Piece) => p.stage === "Rejected" || (!!p.cancelled_at && !p.posted_at);
 
-export const isEditorRole = (role: string) => /edit/i.test(role);
-export const editorsOf = (crew: Crew[]) => [...new Set(crew.filter((c) => c.user_id && isEditorRole(c.role)).map((c) => c.user_id as string))];
+/** The steps one post goes through. A design has no shoot, unless somebody put it on a shoot day. */
+export const stepsFor = (p: Pick<Piece, "content_type" | "stage" | "shoot_at">) => { const w = wayOf(p.content_type); return STEPS.filter((s) => s.key !== "shoot" || w.shoot || !!p.shoot_at || ["Scheduled", "Shooting"].includes(p.stage)).map((s) => (s.key === "edit" ? { ...s, label: w.step, note: w.note } : s)); };
+export const isEditorRole = (role: string, type?: string | null) => isMaker(role, type);
+export const editorsOf = (crew: Crew[], type?: string | null) => [...new Set(crew.filter((c) => c.user_id && isEditorRole(c.role, type)).map((c) => c.user_id as string))];
 
 export function statusOf(p: Piece, a: Around): { text: string; tone: Tone } {
   if (p.cancelled_at && !p.posted_at) return { text: "Cancelled", tone: "stop" };
   switch (p.stage) {
     case "Idea": return { text: "New idea", tone: "neutral" };
-    case "Approved": return { text: a.crew.some((c) => c.user_id) ? "Team not full" : "Needs a team", tone: "amber" };
-    case "Crewed": return { text: "Needs a shoot day", tone: "amber" };
+    case "Approved": return { text: a.crew.some((c) => c.user_id) ? (wayOf(p.content_type).shoot ? "Team not full" : "Ready to design") : "Needs a team", tone: "amber" };
+    case "Crewed": return { text: wayOf(p.content_type).shoot ? "Needs a shoot day" : "Ready to design", tone: "amber" };
     case "Scheduled": return !p.shoot_at ? { text: "Shoot planned", tone: "blue" } : p.shoot_at.slice(0, 10) < a.today ? { text: "Shoot day passed", tone: "stop" } : { text: `Shoot ${niceDay(p.shoot_at, a.today)}`, tone: "blue" };
-    case "Shooting": return { text: "Being filmed", tone: "blue" };
-    case "Editing": return p.client_review_state === "changes" || a.openNotes ? { text: a.openNotes ? `${a.openNotes} to fix` : "Changes asked for", tone: "stop" } : { text: "Being edited", tone: "blue" };
+    case "Shooting": return { text: wayOf(p.content_type).still ? "Being shot" : "Being filmed", tone: "blue" };
+    case "Editing": return p.client_review_state === "changes" || a.openNotes ? { text: a.openNotes ? `${a.openNotes} to fix` : "Changes asked for", tone: "stop" } : { text: wayOf(p.content_type).doing, tone: "blue" };
     case "Review": return a.clientApproves && p.client_review_state !== "approved" ? { text: "With the client", tone: "violet" } : { text: "To approve", tone: "amber" };
     case "Handover": return { text: "Ready to post", tone: "teal" };
     case "Posted": return p.metrics_due_at && p.metrics_due_at.slice(0, 10) <= a.today ? { text: "Numbers due", tone: "amber" } : { text: "Live", tone: "lime" };
@@ -82,16 +86,16 @@ export function statusOf(p: Piece, a: Around): { text: string; tone: Tone } {
 /** What happens next and who does it. `who` are people, `role` says it in words when nobody is named. */
 export type Move = { what: string; who: string[]; role: "founder" | "handler" | "team" | "editor" | "client" | "nobody" };
 export function nextMove(p: Piece, a: Around): Move {
-  const handler = a.handler ? [a.handler] : [], team = [...new Set(a.crew.map((c) => c.user_id).filter(Boolean) as string[])], editors = editorsOf(a.crew);
+  const handler = a.handler ? [a.handler] : [], team = [...new Set(a.crew.map((c) => c.user_id).filter(Boolean) as string[])], editors = editorsOf(a.crew, p.content_type), w = wayOf(p.content_type);
   if (stopped(p)) return { what: "Nothing to do", who: [], role: "nobody" };
   switch (p.stage) {
     case "Idea": return { what: "Say yes or no to the idea", who: [], role: "founder" };
-    case "Approved": return { what: "Choose the team", who: handler, role: handler.length ? "handler" : "founder" };
-    case "Crewed": return { what: "Set the shoot day", who: handler, role: handler.length ? "handler" : "founder" };
-    case "Scheduled": return { what: p.shoot_at && p.shoot_at.slice(0, 10) <= a.today ? "Mark the shoot as done" : "Film it on the shoot day", who: team, role: "team" };
+    case "Approved": return { what: !w.shoot && team.length ? "Start the design" : "Choose the team", who: handler, role: handler.length ? "handler" : "founder" };
+    case "Crewed": return { what: w.shoot ? "Set the shoot day" : "Start the design", who: handler, role: handler.length ? "handler" : "founder" };
+    case "Scheduled": return { what: p.shoot_at && p.shoot_at.slice(0, 10) <= a.today ? "Mark the shoot as done" : w.still ? "Take the photos on the shoot day" : "Film it on the shoot day", who: team, role: "team" };
     case "Shooting": return { what: "Mark the shoot as done", who: team, role: "team" };
-    case "Editing": return editors.length ? { what: a.openNotes || p.client_review_state === "changes" ? "Make the changes and send it back" : "Send the cut for review", who: editors, role: "editor" } : { what: "Choose an editor", who: handler, role: handler.length ? "handler" : "founder" };
-    case "Review": return a.clientApproves && p.client_review_state !== "approved" ? { what: "Client watches and answers", who: [], role: "client" } : { what: "Watch the cut and decide", who: [], role: "founder" };
+    case "Editing": return editors.length ? { what: a.openNotes || p.client_review_state === "changes" ? "Make the changes and send it back" : `Send the ${w.noun} for review`, who: editors, role: "editor" } : { what: w.maker === "designer" ? "Choose a designer" : "Choose an editor", who: handler, role: handler.length ? "handler" : "founder" };
+    case "Review": return a.clientApproves && p.client_review_state !== "approved" ? { what: w.still ? "Client looks and answers" : "Client watches and answers", who: [], role: "client" } : { what: `${w.look} the ${w.noun} and decide`, who: [], role: "founder" };
     case "Handover": return { what: "Post it and paste the links", who: handler, role: handler.length ? "handler" : "founder" };
     case "Posted": return p.metrics_due_at && p.metrics_due_at.slice(0, 10) > a.today ? { what: `Add the numbers on ${niceDay(p.metrics_due_at)}`, who: [], role: "nobody" } : { what: "Add the numbers", who: handler, role: handler.length ? "handler" : "founder" };
     default: return { what: "All done", who: [], role: "nobody" };
@@ -100,10 +104,10 @@ export function nextMove(p: Piece, a: Around): Move {
 
 /** The person looking. `founder` is admin, founder, managing director or creative director; `content` may edit content. */
 export type Me = { id: string | null; founder: boolean; content: boolean; admin: boolean; handler: boolean };
-export type Act = "decideIdea" | "team" | "teamReady" | "startShoot" | "shootDone" | "handIn" | "upload" | "note" | "decideCut" | "forClient" | "post" | "numbers" | "archive" | "details" | "names" | "stop" | "restore" | "reject" | "putBack" | "remove";
+export type Act = "decideIdea" | "team" | "teamReady" | "startMaking" | "startShoot" | "shootDone" | "handIn" | "upload" | "note" | "decideCut" | "forClient" | "post" | "numbers" | "archive" | "details" | "names" | "stop" | "restore" | "reject" | "putBack" | "remove";
 export function may(act: Act, p: Piece, me: Me, crew: Crew[]): boolean {
   if (!me.id) return false;
-  const onTeam = crew.some((c) => c.user_id === me.id), editor = editorsOf(crew).includes(me.id), off = stopped(p), s = p.stage;
+  const onTeam = crew.some((c) => c.user_id === me.id), editor = editorsOf(crew, p.content_type).includes(me.id), off = stopped(p), s = p.stage;
   /* The database lets these people change a post at all; each move then has its own rule. */
   const touch = me.content || onTeam || me.handler;
   if (act === "restore") return !!p.cancelled_at && !p.posted_at && (me.content || me.handler);
@@ -114,6 +118,7 @@ export function may(act: Act, p: Piece, me: Me, crew: Crew[]): boolean {
     case "decideIdea": return s === "Idea" && touch && (me.founder || me.content || me.handler);
     case "team": return me.content && (me.founder || me.handler) && stepIndex(s) < 5;
     case "teamReady": return s === "Approved" && touch && (me.founder || me.handler);
+    case "startMaking": return (s === "Approved" || s === "Crewed") && touch && (me.founder || me.handler);
     case "startShoot": return s === "Scheduled" && touch && (me.founder || me.handler || onTeam);
     case "shootDone": return (s === "Scheduled" || s === "Shooting") && touch && (me.founder || me.handler || onTeam);
     case "upload": return touch && ["Shooting", "Editing", "Review", "Handover"].includes(s);
@@ -162,6 +167,11 @@ export const writeNotes = (list: Note[]) => list.map((n) => `[${n.done ? "x" : "
 export function drivePreview(url: string | null | undefined): string | null {
   const m = (url ?? "").match(/drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?(?:[^#]*&)?id=)([\w-]{10,})/);
   return m ? `https://drive.google.com/file/d/${m[1]}/preview` : null;
+}
+/** A shared Google Drive folder, shown as a grid. Carousels and photo sets are often kept in one. */
+export function driveFolder(url: string | null | undefined): string | null {
+  const m = (url ?? "").match(/drive\.google\.com\/drive\/(?:u\/\d+\/)?folders\/([\w-]{10,})/);
+  return m ? `https://drive.google.com/embeddedfolderview?id=${m[1]}#grid` : null;
 }
 export function webLink(value: string | null | undefined): string | null {
   const t = value?.trim();

@@ -15,6 +15,7 @@ import { useStudio, type Item, type Studio } from "@/hooks/useStudio";
 import { supabase } from "@/integrations/supabase/client";
 import { PLATFORMS, POST_WINDOWS, refCode } from "@/lib/contentFlow";
 import { columns, dayOn, DOT, newRow, planPaste, readPaste, readStatus, same, sheetStatus, SHEET_TYPES, shortDay, shown, STATUS_LIST, STATUSES, toSave, totals, typeWord, value, windowTime, windowWord, type Col, type NewRow, type PastePlan, type Status } from "@/lib/contentSheet";
+import { wayOf } from "@/lib/making";
 import { editorsOf, isEditorRole, may, webLink } from "@/lib/studio";
 import { change, movePost } from "@/lib/studioMoves";
 import { kampalaToday } from "@/lib/todoDates";
@@ -58,7 +59,7 @@ export default function CalendarSheet({ residentId, name }: { residentId: string
   const cols = useMemo(() => all.filter((c) => !hidden.includes(c.id) && (links || c.kind !== "link") && (nums || (c.kind !== "num" && c.kind !== "rate"))), [all, links, nums, hidden]);
   const inMonth = useMemo(() => mine.filter((i) => (dayOn(i)?.slice(0, 7) ?? "none") === month).sort((a, b) => (dayOn(a) ?? "").localeCompare(dayOn(b) ?? "") || a.ref_no - b.ref_no), [mine, month]);
   const { crew: crews, person } = st;
-  const editorOf = useCallback((i: Item) => editorsOf(crews[i.id] ?? [])[0] ?? "", [crews]);
+  const editorOf = useCallback((i: Item) => editorsOf(crews[i.id] ?? [], i.content_type)[0] ?? "", [crews]);
   /* The editor lives with the crew, not on the post, so these two read it from there. */
   const val = useCallback((i: Item, c: Col) => (c.id === "editor" ? person(editorOf(i))?.name ?? "" : value(i, c)), [editorOf, person]);
   const say = useCallback((i: Item, c: Col) => (c.id === "editor" ? val(i, c) : shown(i, c)), [val]);
@@ -135,8 +136,8 @@ export default function CalendarSheet({ residentId, name }: { residentId: string
   }, [can, fresh, month, move, run, show1, st.today]);
   const setEditor = useCallback((i: Item, who: string) => {
     const no = can(i, { id: "editor", l: "", group: "", w: 0, kind: "person" }); if (no) return void toast.error(no);
-    const row = (crews[i.id] ?? []).find((c) => isEditorRole(c.role)); if ((row?.user_id ?? "") === who) return;
-    void run(async () => { const { error } = row ? await supabase.from("content_crew").update({ user_id: who || null }).eq("id", row.id) : await supabase.from("content_crew").insert({ content_id: i.id, role: "Editor", user_id: who || null, sort: (crews[i.id] ?? []).length }); if (error) throw new Error(error.message); toast.success(who ? `${person(who)?.name ?? "They"} will edit ${i.title}.` : "No editor now."); });
+    const row = (crews[i.id] ?? []).find((c) => isEditorRole(c.role, i.content_type)); if ((row?.user_id ?? "") === who) return;
+    void run(async () => { const { error } = row ? await supabase.from("content_crew").update({ user_id: who || null }).eq("id", row.id) : await supabase.from("content_crew").insert({ content_id: i.id, role: wayOf(i.content_type).maker === "designer" ? "Designer" : "Editor", user_id: who || null, sort: (crews[i.id] ?? []).length }); if (error) throw new Error(error.message); toast.success(who ? `${person(who)?.name ?? "They"} will make ${i.title}.` : "Nobody is on it now."); });
   }, [can, crews, person, run]);
   /** Puts the same thing in one column of every picked row. Rows that cannot take it are skipped and counted. */
   const fillAll = (c: Col, text: string) => { const ok = picks.filter((i) => !can(i, c)); ok.forEach((i) => (c.id === "editor" ? setEditor(i, text) : save(i, c, text))); if (ok.length < picks.length) toast.warning(`${picks.length - ok.length} of ${picks.length} could not be changed.`); };

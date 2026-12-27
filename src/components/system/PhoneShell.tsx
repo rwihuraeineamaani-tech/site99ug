@@ -14,7 +14,7 @@ export type PhoneTabItem = { to: string; label: string; icon: LucideIcon; badge?
 
 /** One icon for each thing that can be started, so the + sheet and the menu tiles match. */
 const ACTION_ICON: [RegExp, LucideIcon][] = [
-  [/^Approve videos/, MonitorPlay], [/^Approve money/, Banknote], [/^Upload/, Upload], [/^Post a/, CirclePlay], [/to-do/, BellRing], [/idea/i, Lightbulb], [/shoot/, Video], [/^Ask for money/, Banknote], [/^Log/, Hash], [/^Pay/, ArrowRightLeft],
+  [/^Approve (content|posts)/, MonitorPlay], [/^Approve money/, Banknote], [/^Upload/, Upload], [/^Post content/, CirclePlay], [/to-do/, BellRing], [/idea|New content/i, Lightbulb], [/shoot/, Video], [/^Ask for money/, Banknote], [/^Log/, Hash], [/^Pay/, ArrowRightLeft],
   [/^Scan/, ScanLine], [/invoice/, ReceiptText], [/leads/, MessageCircle], [/deal/, UserPlus], [/^Book/, CalendarPlus], [/targets/, Target], [/^Assign/, Send], [/calendar/, CalendarPlus], [/^Download/, ArrowDownToLine], [/contract|agreements/, FileCheck2], [/^Ask your/, MessageCircle], [/bookings/, CalendarPlus], [/earnings/, Banknote], [/results/, Star],
 ];
 const iconFor = (label: string) => ACTION_ICON.find(([re]) => re.test(label))?.[1] ?? Plus;

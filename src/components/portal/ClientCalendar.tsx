@@ -92,7 +92,7 @@ export default function ClientCalendar({ residentId, staff = false, isAdmin = fa
   const comingDays = [...new Set(upcoming.map((e) => e.date))];
 
   const override = async (id: string) => {
-    const note = window.prompt("Approve this video for the client? Add a short reason (optional).");
+    const note = window.prompt("Approve this post for the client? Add a short reason (optional).");
     if (note === null) return;
     const { error } = await supabase.rpc("admin_override_client_approval" as never, { _id: id, _note: note } as never);
     if (error) return toast.error(error.message);
@@ -104,7 +104,7 @@ export default function ClientCalendar({ residentId, staff = false, isAdmin = fa
     <div className="space-y-6">
       {(approves || staff) && (
         <PortalCard title={staff ? "Waiting on the client" : "Your to-do"} hint={`${todo.length}`}>
-          {!approves ? <PortalEmpty>This client does not approve content. The team signs videos off.</PortalEmpty> :
+          {!approves ? <PortalEmpty>This client does not approve content. The team signs posts off.</PortalEmpty> :
             todo.length === 0 ? <PortalEmpty>{staff ? "Nothing waiting on the client." : "Nothing to approve right now."}</PortalEmpty> : (
             <ul className="space-y-2">{todo.map((i) => (
               <li key={i.id} className="flex flex-wrap items-center gap-2 rounded-xl border border-acc-blue/60 bg-acc-blue-soft px-3 py-2 text-sm">

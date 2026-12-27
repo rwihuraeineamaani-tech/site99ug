@@ -42,8 +42,8 @@ export async function downloadShootBrief(b: ShootBrief, copy: "client" | "team")
   line(`Call time: ${b.call_time ?? "to confirm"}    Location: ${b.location ?? "to confirm"}`);
   if (b.notes) { head("Notes"); line(b.notes); }
 
-  head("Videos we are shooting");
-  if (!b.items.length) line("Videos to be confirmed.");
+  head("What we are shooting");
+  if (!b.items.length) line("To be confirmed.");
   b.items.forEach((i) => { line(`IDEA-${String(i.ref_no).padStart(4, "0")}  ${i.title}${i.content_type ? ` (${i.content_type})` : ""}`, true); if (i.notes) line(i.notes); if (copy === "team" && i.crew_notes) line(`Crew notes: ${i.crew_notes}`); y += 2; });
 
   head("Site 99 team on the day");

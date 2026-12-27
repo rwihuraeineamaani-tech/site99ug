@@ -4,11 +4,12 @@ import { toast } from "sonner";
 import { PlatformBadge } from "@/components/content/PlatformIcons";
 import { Label, red, soft } from "@/components/content/bits";
 import type { Item } from "@/hooks/useStudio";
-import { POST_WINDOWS, contentKind } from "@/lib/contentFlow";
-import { videoLink } from "@/lib/contentVideos";
+import { POST_WINDOWS } from "@/lib/contentFlow";
+import { saveFiles } from "@/lib/contentVideos";
 import { finalCaption, tagsOf } from "@/lib/postReview";
 import { webLink, wrongApp } from "@/lib/studio";
 import { change } from "@/lib/studioMoves";
+import { wayOf } from "@/lib/making";
 import { cn } from "@/lib/utils";
 
 const HOME: Record<string, string> = { Instagram: "https://www.instagram.com/", TikTok: "https://www.tiktok.com/upload", YouTube: "https://studio.youtube.com/", Facebook: "https://www.facebook.com/", X: "https://x.com/compose/post", LinkedIn: "https://www.linkedin.com/feed/", WhatsApp: "https://web.whatsapp.com/" };
@@ -17,7 +18,7 @@ const hourNow = () => Number(new Intl.DateTimeFormat("en-GB", { hour: "2-digit",
 const near = () => { const h = hourNow(); return POST_WINDOWS.find((w) => (h >= w.from && h < w.to) || (w.to > 24 && h < w.to - 24))?.key ?? POST_WINDOWS.reduce((a, b) => (Math.abs(b.from - h) < Math.abs(a.from - h) ? b : a)).key; };
 
 /** The three steps of putting it out: save it, copy the words, post it and paste each link. */
-export default function PostSteps({ item, video, today, canFinish, onDone }: { item: Item; video: { path: string } | null; today: string; canFinish: boolean; onDone: () => void }) {
+export default function PostSteps({ item, video, today, canFinish, onDone }: { item: Item; video: { path: string; pages?: string[] | null } | null; today: string; canFinish: boolean; onDone: () => void }) {
   const [links, setLinks] = useState<Record<string, string>>({}), [when, setWhen] = useState<Record<string, string>>({}), [day, setDay] = useState(today), [saved, setSaved] = useState(false), [copied, setCopied] = useState(false), [busy, setBusy] = useState(false);
   const tags = tagsOf(item as never).filter((t) => t.status !== "rejected").map((t) => t.handle), caption = [finalCaption(item as never), tags.join(" ")].filter(Boolean).join("\n\n"), drive = webLink(item.edit_file_url);
   const list = item.platforms, done = list.filter((p) => webLink(links[p])), start = near();
@@ -34,8 +35,8 @@ export default function PostSteps({ item, video, today, canFinish, onDone }: { i
   const Num = ({ n, ok }: { n: number; ok: boolean }) => <span aria-hidden className={cn("round num grid h-9 w-9 shrink-0 place-items-center rounded-full text-sm font-extrabold", ok ? "bg-acc-teal text-white" : "bg-paper-sunken")}>{ok ? <Check className="h-5 w-5" /> : n}</span>;
   return (
     <ol className="divide-y divide-rule">
-      <li className="flex gap-3.5 pb-5"><Num n={1} ok={saved} /><div className="min-w-0 flex-1"><h3 className="text-base font-bold leading-9">{contentKind(item.content_type) === "photo" ? "Save the pictures" : "Save the video"}</h3>
-        {video ? <button type="button" className={cn(soft, "mt-1")} onClick={() => videoLink(video.path, `${item.title}.mp4`).then((u) => { setSaved(true); location.href = u; }).catch((e) => toast.error((e as Error).message))}><Download className="h-5 w-5" aria-hidden />Save to this device</button> : drive ? <a href={drive} target="_blank" rel="noopener noreferrer" onClick={() => setSaved(true)} className={cn(soft, "mt-1")}><ExternalLink className="h-5 w-5" aria-hidden />Open in Drive</a> : <p className="text-[15px] text-ink-soft">It was sent directly, so take it from there.</p>}</div></li>
+      <li className="flex gap-3.5 pb-5"><Num n={1} ok={saved} /><div className="min-w-0 flex-1"><h3 className="text-base font-bold leading-9">{wayOf(item.content_type).still ? (/carousel|photo/i.test(item.content_type) ? "Save the pictures" : "Save the design") : "Save the video"}</h3>
+        {video ? <button type="button" className={cn(soft, "mt-1")} onClick={() => saveFiles(video, item.title).then(() => setSaved(true)).catch((e) => toast.error((e as Error).message))}><Download className="h-5 w-5" aria-hidden />{video.pages?.length ? `Save all ${video.pages.length + 1}` : "Save to this device"}</button> : drive ? <a href={drive} target="_blank" rel="noopener noreferrer" onClick={() => setSaved(true)} className={cn(soft, "mt-1")}><ExternalLink className="h-5 w-5" aria-hidden />Open in Drive</a> : <p className="text-[15px] text-ink-soft">It was sent directly, so take it from there.</p>}</div></li>
       <li className="flex gap-3.5 py-5"><Num n={2} ok={copied} /><div className="min-w-0 flex-1"><h3 className="text-base font-bold leading-9">Copy the caption</h3>
         {caption ? <><p className="whitespace-pre-wrap break-words text-[15px] text-ink-soft">{caption}</p><button type="button" className={cn(soft, "mt-3")} onClick={() => navigator.clipboard.writeText(caption).then(() => { setCopied(true); toast.success("Copied."); }).catch(() => toast.error("Copying is blocked here. Select the words instead."))}><Copy className="h-5 w-5" aria-hidden />{tags.length ? "Copy caption and tags" : "Copy caption"}</button></> : <p className="text-[15px] text-ink-soft">No caption yet. Add one under Posting.</p>}</div></li>
       <li className="flex gap-3.5 pt-5"><Num n={3} ok={!!done.length && done.length === list.length} /><div className="min-w-0 flex-1"><h3 className="text-base font-bold leading-9">Post it, then paste each link</h3>

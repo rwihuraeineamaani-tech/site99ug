@@ -29,7 +29,7 @@ describe("shoot days", () => {
     expect(mapLink("Salama Springs, Bugolobi")).toContain("query=Salama%20Springs%2C%20Bugolobi"); expect(mapLink("https://maps.app.goo.gl/x")).toBe("https://maps.app.goo.gl/x");
   });
   it("finds the posts nobody has planned to film", () => {
-    const i = (id: string, stage: string, t = "Carousel", r: string | null = "a") => ({ id, stage, content_type: t, resident_id: r, project_id: null });
-    expect(toFilm([i("1", "Approved"), i("2", "Crewed"), i("3", "Approved", "Poster"), i("4", "Editing"), i("5", "Approved", "Carousel", "b"), i("6", "Approved", "Carousel", "b")], new Set(["6"])).map((x) => [x.owner, x.items.length])).toEqual([["r:a", 2], ["r:b", 1]]);
+    const i = (id: string, stage: string, t = "Photo set", r: string | null = "a") => ({ id, stage, content_type: t, resident_id: r, project_id: null });
+    expect(toFilm([i("1", "Approved"), i("2", "Crewed"), i("3", "Approved", "Carousel"), i("4", "Editing"), i("5", "Approved", "Photo set", "b"), i("6", "Approved", "Photo set", "b")], new Set(["6"])).map((x) => [x.owner, x.items.length])).toEqual([["r:a", 2], ["r:b", 1]]);
   });
 });

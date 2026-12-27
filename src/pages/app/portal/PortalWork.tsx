@@ -104,7 +104,7 @@ export default function PortalWork() {
                     <div className="mt-1 flex flex-wrap gap-3">
                       {i.posted_links.map((l) => { const p = parsePostLink(l); return (
                         <a key={l} href={p.url} target="_blank" rel="noreferrer" className="text-xs text-signal underline">
-                          Watch on {p.platform}
+                          See it on {p.platform}
                         </a>
                       ); })}
                     </div>

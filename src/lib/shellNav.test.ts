@@ -5,13 +5,13 @@ const menu = (...paths: string[]): ShellNavGroup[] => [{ label: "Menu", items: p
 const base = ["/app", "/app/todo", "/app/chat", "/app/calendar", "/app/finance/requests"];
 
 describe("phone tabs by position", () => {
-  it("founders get Videos and Money", () => {
-    const tabs = pickPhoneTabs(["founder"], menu(...base, "/app/videos", "/app/finance"));
-    expect(tabs.map((t) => t.label)).toEqual(["Videos", "Money"]);
+  it("founders get the pipeline and Money", () => {
+    const tabs = pickPhoneTabs(["founder"], menu(...base, "/app/content", "/app/finance"));
+    expect(tabs.map((t) => t.label)).toEqual(["Pipeline", "Money"]);
   });
-  it("operations get Videos and Requests", () => {
-    const tabs = pickPhoneTabs(["operations_manager"], menu(...base, "/app/videos"));
-    expect(tabs.map((t) => t.to)).toEqual(["/app/videos", "/app/finance/requests"]);
+  it("operations get the pipeline and Requests", () => {
+    const tabs = pickPhoneTabs(["operations_manager"], menu(...base, "/app/content"));
+    expect(tabs.map((t) => t.to)).toEqual(["/app/content", "/app/finance/requests"]);
   });
   it("finance get Cashbook and Pay", () => {
     const tabs = pickPhoneTabs(["finance_ops"], menu(...base, "/app/finance/cashbook", "/app/finance/payments"));
@@ -22,10 +22,10 @@ describe("phone tabs by position", () => {
     expect(pickPhoneTabs(["sales_head"], menu(...base, "/app/sales")).map((t) => t.label)).toEqual(["Deals", "To-Do"]);
   });
   it("an administrator with a job keeps the bar for that job", () => {
-    const all = menu(...base, "/app/sales", "/app/legal/contracts", "/app/videos", "/app/finance");
+    const all = menu(...base, "/app/sales", "/app/legal/contracts", "/app/content", "/app/finance");
     expect(pickPhoneTabs(["admin", "sales_head", "legal"], all).map((t) => t.label)).toEqual(["Deals", "Contracts"]);
-    expect(pickPhoneTabs(["admin", "operations_manager"], all).map((t) => t.label)).toEqual(["Videos", "Requests"]);
-    expect(pickPhoneTabs(["admin"], all).map((t) => t.label)).toEqual(["Videos", "Money"]);
+    expect(pickPhoneTabs(["admin", "operations_manager"], all).map((t) => t.label)).toEqual(["Pipeline", "Requests"]);
+    expect(pickPhoneTabs(["admin"], all).map((t) => t.label)).toEqual(["Pipeline", "Money"]);
   });
   it("falls back to To-Do and Chat when the menu does not show the page", () => {
     expect(pickPhoneTabs(["founder"], menu(...base)).map((t) => t.label)).toEqual(["To-Do", "Chat"]);

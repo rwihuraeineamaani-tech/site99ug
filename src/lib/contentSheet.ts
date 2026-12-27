@@ -1,5 +1,6 @@
 import type { Item } from "@/hooks/useStudio";
 import { PLATFORMS, POST_WINDOWS, contentKind } from "@/lib/contentFlow";
+import { TYPE_NAMES, typeShort } from "@/lib/making";
 import { buildMetrics, readNumber, toByPlatform } from "@/lib/contentMetrics";
 import { postDay, postTime, webLink } from "@/lib/studio";
 
@@ -9,11 +10,11 @@ export type Status = (typeof STATUSES)[number];
 export const sheetStatus = (i: Pick<Item, "stage" | "cancelled_at" | "posted_at">): Status =>
   (i.cancelled_at && !i.posted_at) || i.stage === "Rejected" ? "Cancelled" : ["Posted", "Archived"].includes(i.stage) ? "Posted" : i.stage === "Handover" ? "Ready" : i.stage === "Review" ? "Under review" : ["Shooting", "Editing"].includes(i.stage) ? "Editing" : "Planned";
 export const DOT: Record<Status, string> = { Planned: "bg-ink-faint", Editing: "bg-amber-500", "Under review": "bg-sky-500", Ready: "bg-lime-500", Posted: "bg-emerald-600", Cancelled: "bg-signal" };
-export const STATUS_LIST = STATUSES.map((s) => ({ v: s, label: s, dot: DOT[s], hint: { Planned: "Not started", Editing: "Filmed, being cut", "Under review": "Waiting for a yes", Ready: "Approved, can go out", Posted: "It is live", Cancelled: "Not going out" }[s] }));
+export const STATUS_LIST = STATUSES.map((s) => ({ v: s, label: s, dot: DOT[s], hint: { Planned: "Not started", Editing: "Being edited or designed", "Under review": "Waiting for a yes", Ready: "Approved, can go out", Posted: "It is live", Cancelled: "Not going out" }[s] }));
 export const STAGE_FOR: Record<Exclude<Status, "Cancelled">, string> = { Planned: "Approved", Editing: "Editing", "Under review": "Review", Ready: "Handover", Posted: "Posted" };
 
-export const SHEET_TYPES = ["Vertical short-form video", "Long-form video", "Carousel", "Poster", "Photo set"];
-export const typeWord = (t: string) => (t === "Vertical short-form video" ? "Short video" : t === "Long-form video" ? "Long video" : t);
+export const SHEET_TYPES = TYPE_NAMES;
+export const typeWord = (t: string) => (TYPE_NAMES.includes(t) ? typeShort(t) : t);
 export const windowWord = (t: string | null) => { if (!t) return ""; const h = Number(t.slice(0, 2)), w = POST_WINDOWS.find((x) => x.from === h && t.endsWith(":00")); return w ? `${w.label.replace(" traffic", "")}, ${t}` : t; };
 export const windowTime = (key: string) => { const w = POST_WINDOWS.find((x) => x.key === key); return w ? `${String(w.from).padStart(2, "0")}:00` : null; };
 
@@ -29,7 +30,7 @@ export function columns(apps: string[], readyBy: boolean): Col[] {
     ...apps.flatMap((a): Col[] => [...NUMS.map((n): Col => ({ id: `${a}:${n.k}`, l: n.l, group: a, w: n.k === "avg_watch_time" ? 104 : 82, kind: "num", app: a, num: n.k })), { id: `${a}:rate`, l: "Engagement", group: a, w: 98, kind: "rate", app: a }]),
     { id: "notes", l: "Notes", group: "Notes", w: 220, kind: "long" },
     /* Last, so a row copied from the Google Sheet still lines up. */
-    { id: "apps", l: "Posting on", group: "Team", w: 168, kind: "apps" }, { id: "editor", l: "Editor", group: "Team", w: 150, kind: "person" },
+    { id: "apps", l: "Posting on", group: "Team", w: 168, kind: "apps" }, { id: "editor", l: "Made by", group: "Team", w: 150, kind: "person" },
   ];
 }
 export const linkOf = (i: Pick<Item, "posted_links">, app: string) => { const l = i.posted_links.find((x) => x.startsWith(`${app}: `)); return l ? l.slice(app.length + 2) : ""; };
@@ -105,7 +106,7 @@ export function readTime(t: string): string | null {
 }
 export function readType(t: string): string | null {
   const s = t.trim().toLowerCase();
-  return SHEET_TYPES.find((x) => x.toLowerCase() === s) ?? (/carousel|slide/.test(s) ? "Carousel" : /long/.test(s) ? "Long-form video" : /video|reel|short/.test(s) ? "Vertical short-form video" : /photo/.test(s) ? "Photo set" : /poster|still|graphic/.test(s) ? "Poster" : null);
+  return SHEET_TYPES.find((x) => x.toLowerCase() === s || typeShort(x).toLowerCase() === s) ?? (/motion|animat/.test(s) ? "Motion graphic video" : /story|stories/.test(s) ? "Story graphic" : /banner|flyer|flier/.test(s) ? "Banner or flyer graphic" : null) ?? (/carousel|slide/.test(s) ? "Carousel" : /long/.test(s) ? "Long-form video" : /video|reel|short/.test(s) ? "Vertical short-form video" : /photo/.test(s) ? "Photo set" : /poster|still|graphic/.test(s) ? "Poster" : null);
 }
 /** Cells copied from Google Sheets or Excel. Quoted cells may hold line breaks. */
 export function readPaste(text: string): string[][] {
@@ -134,7 +135,7 @@ export function toSave(i: Item, c: Col, text: string, month: string): Record<str
   if (c.id === "ready") { const d = t ? readDay(t, month) : null; if (t && !d) throw new Error("That is not a date. Try 30 Oct."); return { ready_by: d }; }
   if (c.id === "caption") return i.client_caption ? { client_caption: t || null } : { caption_suggestions: t || null };
   if (c.id === "notes") return { notes: t || null };
-  if (c.id === "editor") throw new Error("Choose the editor from the list.");
+  if (c.id === "editor") throw new Error("Choose the person from the list.");
   if (c.id === "apps") {
     const want = t.split(/[,/+]/).map((x) => x.trim()).filter(Boolean), l = want.map((x) => PLATFORMS.find((p) => p.toLowerCase() === x.toLowerCase()));
     if (l.some((x) => !x)) throw new Error("Use app names, like Instagram, TikTok.");

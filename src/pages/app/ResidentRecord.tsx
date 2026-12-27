@@ -103,7 +103,7 @@ export default function ResidentRecordPage() {
     setApproves(v);
     const { error } = await supabase.from("residents").update({ client_approves_content: v } as never).eq("id", id);
     if (error) { setApproves(!v); return toast.error(error.message); }
-    toast.success(v ? "The client will now approve videos." : "The team signs videos off again.");
+    toast.success(v ? "The client will now approve posts." : "The team signs posts off again.");
   };
   const [busy, setBusy] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -365,7 +365,7 @@ export default function ResidentRecordPage() {
             <Switch checked={approves} disabled={!canSetApproval} onCheckedChange={toggleApproval} aria-label="Client approves content" />
             <div className="min-w-0 flex-1">
               <div className="font-medium">Client approves content: {approves ? "On" : "Off"}</div>
-              <div className="text-[11px] text-ink-faint">{approves ? "Videos in Review wait for the client. When they approve, the video goes straight to Handover. Only System Admin can approve for them." : "The team signs videos off. The client only sees progress."}</div>
+              <div className="text-[11px] text-ink-faint">{approves ? "Posts in Review wait for the client. When they approve, the post goes straight to Handover. Only System Admin can approve for them." : "The team signs posts off. The client only sees progress."}</div>
             </div>
           </div>
           <div className="mt-14">

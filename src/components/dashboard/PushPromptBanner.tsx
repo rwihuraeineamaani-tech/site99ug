@@ -8,7 +8,7 @@ const hideKey = (userId?: string | null) => `site99:push-banner-hidden:${userId 
 
 const COPY = {
   staff: "Get your 6am brief, posting alerts, shoot calls and approvals on your phone.",
-  client: "Get an alert when a video is ready for your review, a shoot day is set, or a new report or invoice arrives.",
+  client: "Get an alert when a post is ready for your review, a shoot day is set, or a new report or invoice arrives.",
 };
 
 /** Shown until this device has phone notifications turned on. It can be hidden for a week. */

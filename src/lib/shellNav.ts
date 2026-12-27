@@ -47,6 +47,7 @@ const PLACE: [string, string[]][] = [
 ];
 const RENAME: Record<string, string> = {
   "/app/content": "Content pipeline",
+  "/app/videos": "Finished work",
   "/app/relations": "Client Relations",
   "/app/relations/followups": "Client follow-ups",
   "/app/relations/renewals": "Client renewals",
@@ -104,23 +105,23 @@ export type PhoneTab = { to: string; label: string };
 
 const TODO: PhoneTab = { to: "/app/todo", label: "To-Do" };
 const CHAT: PhoneTab = { to: "/app/chat", label: "Chat" };
-const VIDEOS: PhoneTab = { to: "/app/videos", label: "Videos" };
+const PIPELINE: PhoneTab = { to: "/app/content", label: "Pipeline" };
 const CALENDAR: PhoneTab = { to: "/app/calendar", label: "Calendar" };
 const MONEY: PhoneTab = { to: "/app/finance", label: "Money" };
 
 /** The tabs either side of the + for each position, as designed. First match wins. */
 const TABS_BY_ROLE: { roles: string[]; tabs: [PhoneTab, PhoneTab] }[] = [
-  { roles: ["founder", "managing_director"], tabs: [VIDEOS, MONEY] },
-  { roles: ["operations_manager"], tabs: [VIDEOS, { to: "/app/finance/requests", label: "Requests" }] },
+  { roles: ["founder", "managing_director"], tabs: [PIPELINE, MONEY] },
+  { roles: ["operations_manager"], tabs: [PIPELINE, { to: "/app/finance/requests", label: "Requests" }] },
   { roles: ["finance_ops"], tabs: [{ to: "/app/finance/cashbook", label: "Cashbook" }, { to: "/app/finance/payments", label: "Pay" }] },
   { roles: ["sales_head"], tabs: [{ to: "/app/sales?tab=opportunities", label: "Deals" }, { to: "/app/legal/contracts", label: "Contracts" }] },
   { roles: ["strategist"], tabs: [{ to: "/app/strategy", label: "Strategy" }, CALENDAR] },
   { roles: ["talent_director"], tabs: [{ to: "/app/talent/roster", label: "Roster" }, { to: "/app/talent/bookings", label: "Bookings" }] },
-  { roles: ["creative_director", "creative", "designer", "communications", "talent"], tabs: [CALENDAR, VIDEOS] },
+  { roles: ["creative_director", "creative", "designer", "communications", "talent"], tabs: [CALENDAR, PIPELINE] },
   { roles: ["client_relations"], tabs: [CALENDAR, { to: "/app/relations", label: "Clients" }] },
   { roles: ["legal"], tabs: [{ to: "/app/legal/contracts", label: "Contracts" }, TODO] },
   // Last on purpose: someone who is also an administrator keeps the bar for their own job.
-  { roles: ["admin"], tabs: [VIDEOS, MONEY] },
+  { roles: ["admin"], tabs: [PIPELINE, MONEY] },
 ];
 
 /**
@@ -142,12 +143,12 @@ export type CreateChoice = { to: string; label: string; hint: string };
 
 /** Everything the + button and the menu tiles can start. */
 const DO = {
-  approveVideos: { to: "/app/videos?show=approve", label: "Approve videos", hint: "Watch, then say yes or no" },
+  approveVideos: { to: "/app/videos?show=approve", label: "Approve content", hint: "Look, then say yes or no" },
   approveMoney: { to: "/app/approvals", label: "Approve money", hint: "Requests waiting for you" },
-  upload: { to: "/app/videos?upload=1", label: "Upload finished video", hint: "It goes for approval" },
-  post: { to: "/app/videos?show=ready", label: "Post a video", hint: "Everything ready to go out" },
+  upload: { to: "/app/videos?upload=1", label: "Upload finished work", hint: "It goes for approval" },
+  post: { to: "/app/videos?show=ready", label: "Post content", hint: "Everything ready to go out" },
   todo: { to: "/app/todo?new=1", label: "New to-do", hint: "With a reminder" },
-  idea: { to: "/app/content?new=1", label: "New idea", hint: "Add it to the pipeline" },
+  idea: { to: "/app/content?new=1", label: "New content", hint: "Video, poster, carousel, photos" },
   shoot: { to: "/app/shoots", label: "Run a shoot day", hint: "Tick shots, log spending" },
   ask: { to: "/app/finance/requests?new=1", label: "Ask for money", hint: "A founder approves" },
   log: { to: "/app/finance/cashbook?new=1", label: "Log an entry", hint: "Money in or out" },
@@ -179,8 +180,8 @@ const ANYONE: Do[] = ["todo", "ask", "calendar"];
 
 const CLIENT_CREATE: CreateChoice[] = [
   { to: "/portal/ideas", label: "Send an idea", hint: "A link or a sentence" },
-  { to: "/portal/calendar", label: "Approve videos", hint: "See what is waiting for you" },
-  { to: "/portal/work", label: "Download videos", hint: "Before they are deleted" },
+  { to: "/portal/calendar", label: "Approve posts", hint: "See what is waiting for you" },
+  { to: "/portal/work", label: "Download your work", hint: "Before they are deleted" },
   { to: "/portal/documents", label: "My contract", hint: "Read it or send the signed copy" },
   { to: "/portal/chat", label: "Ask your team", hint: "Send a message" },
 ];
@@ -188,7 +189,7 @@ const TALENT_CREATE: CreateChoice[] = [
   { to: "/talent-portal/bookings", label: "My bookings", hint: "Dates, places and pay" },
   { to: "/talent-portal/contracts", label: "My agreements", hint: "Read what you signed" },
   { to: "/talent-portal/earnings", label: "My earnings", hint: "Paid and waiting" },
-  { to: "/talent-portal/campaigns", label: "Campaign results", hint: "How your videos did" },
+  { to: "/talent-portal/campaigns", label: "Campaign results", hint: "How your posts did" },
 ];
 
 /** What the + button and the menu tiles offer, the person's own job first. Only pages their menu shows. */

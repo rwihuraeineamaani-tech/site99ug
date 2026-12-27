@@ -37,8 +37,8 @@ export default function PortalShootDay() {
             {b.crew.length === 0 ? <PortalEmpty>Crew to be confirmed.</PortalEmpty> :
               <ul className="space-y-1 text-sm">{b.crew.map((c, i) => <li key={i}>{c.name} <span className="text-ink-faint">· {c.role}</span></li>)}</ul>}
           </PortalCard>
-          <PortalCard title="Videos we are shooting" hint={`${b.items.length}`}>
-            {b.items.length === 0 ? <PortalEmpty>Videos to be confirmed.</PortalEmpty> :
+          <PortalCard title="What we are shooting" hint={`${b.items.length}`}>
+            {b.items.length === 0 ? <PortalEmpty>To be confirmed.</PortalEmpty> :
               <ul className="space-y-2">{b.items.map((i) => <li key={i.ref_no} className="rounded-xl border border-hairline px-3 py-2 text-sm"><div className="font-medium">{i.title}</div>{i.content_type && <div className="text-xs text-ink-faint">{i.content_type}</div>}{i.notes && <p className="mt-1 whitespace-pre-line text-ink-soft">{i.notes}</p>}</li>)}</ul>}
           </PortalCard>
           <PortalCard title="What we need from you" hint={clientCost(b) ? ugx(clientCost(b)) : undefined}>

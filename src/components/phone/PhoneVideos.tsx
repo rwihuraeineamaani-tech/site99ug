@@ -4,14 +4,15 @@ import { Link, useSearchParams } from "react-router-dom";
 import { Plus } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
-import Scene from "@/components/phone/Scene";
+import { Cover } from "@/components/content/bits";
+import { typeShort } from "@/lib/making";
 import { PhoneChips, PhoneEmpty } from "@/components/phone/kit";
 import { StatusChip, type StateTone } from "@/components/system/StatusChip";
 import { everyRow } from "@/lib/accounts";
 import { daysLeft } from "@/lib/videoLibrary";
 import { dayWords, kampalaDayOf, kampalaToday } from "@/lib/todoDates";
 
-type Item = { id: string; ref_no: number; title: string; stage: string; planned_at: string | null; posted_at: string | null; cancelled_at: string | null; client_review_state: string | null; platforms: string[] | null; residents: { name: string; client_approves_content: boolean | null } | null };
+type Item = { id: string; ref_no: number; title: string; content_type: string; stage: string; planned_at: string | null; posted_at: string | null; cancelled_at: string | null; client_review_state: string | null; platforms: string[] | null; residents: { name: string; client_approves_content: boolean | null } | null };
 type Show = "all" | "approve" | "ready" | "making" | "live";
 const MAKING = ["Approved", "Crewed", "Scheduled", "Shooting", "Editing"];
 const group = (i: Item): Show | null => (i.posted_at || i.stage === "Posted" ? "live" : i.stage === "Review" ? "approve" : i.stage === "Handover" ? "ready" : MAKING.includes(i.stage) ? "making" : null);
@@ -25,7 +26,7 @@ export default function PhoneVideos({ covers, onUpload }: { covers: Record<strin
   const [max, setMax] = useState(20);
   const today = kampalaToday();
   useEffect(() => {
-    everyRow<Item>((a, b) => supabase.from("content_items").select("id, ref_no, title, stage, planned_at, scheduled_post_at, shoot_at, posted_at, cancelled_at, client_review_state, platforms, residents(name, client_approves_content)").not("stage", "in", '("Idea","Rejected","Archived")').order("id").range(a, b))
+    everyRow<Item>((a, b) => supabase.from("content_items").select("id, ref_no, title, content_type, stage, planned_at, scheduled_post_at, shoot_at, posted_at, cancelled_at, client_review_state, platforms, residents(name, client_approves_content)").not("stage", "in", '("Idea","Rejected","Archived")').order("id").range(a, b))
       .then((l) => setItems(withPostDay(l).filter((i) => !i.cancelled_at || i.posted_at))).catch((e) => { toast.error((e as Error).message); setItems([]); });
   }, []);
   const order: Show[] = ["approve", "ready", "making", "live"];
@@ -43,7 +44,7 @@ export default function PhoneVideos({ covers, onUpload }: { covers: Record<strin
   return (
     <div>
       <PhoneChips<Show> label="Show" value={show} onChange={(v) => { setMax(20); setParams(v === "all" ? {} : { show: v }, { replace: true }); }} options={[{ value: "all", label: "All" }, { value: "approve", label: `To approve ${n("approve")}` }, { value: "ready", label: `Ready to post ${n("ready")}` }, { value: "making", label: `Being made ${n("making")}` }, { value: "live", label: "Live" }]} />
-      <button type="button" onClick={onUpload} className="pane focus-ring my-2.5 flex min-h-[54px] w-full items-center gap-3 rounded-xl px-4 text-base font-bold text-signal"><Plus className="h-[22px] w-[22px]" strokeWidth={2.4} aria-hidden />Upload a finished video</button>
+      <button type="button" onClick={onUpload} className="pane focus-ring my-2.5 flex min-h-[54px] w-full items-center gap-3 rounded-xl px-4 text-base font-bold text-signal"><Plus className="h-[22px] w-[22px]" strokeWidth={2.4} aria-hidden />Upload finished work</button>
       {list.length ? (
         <ul className="grid grid-cols-2 gap-x-3 gap-y-4">
           {list.slice(0, max).map((i) => {
@@ -52,11 +53,11 @@ export default function PhoneVideos({ covers, onUpload }: { covers: Record<strin
               <li key={i.id}>
                 <Link to={`/app/content/${i.ref_no}`} className="focus-ring block rounded-xl">
                   <span className="scene relative block aspect-[4/5] !rounded-xl bg-ink">
-                    {covers[i.id] ? <video src={`${covers[i.id]}#t=0.5`} preload="metadata" muted playsInline tabIndex={-1} aria-hidden className="h-full w-full object-cover" /> : <Scene seed={i.id} className="h-full w-full !rounded-none !shadow-none" />}
+                    <Cover id={i.id} src={covers[i.id]} className="h-full w-full !rounded-none !shadow-none" />
                     <span className="absolute bottom-2.5 left-2.5"><StatusChip value={t} tone={tone} /></span>
                   </span>
                   <span className="mt-2 line-clamp-2 text-[15px] font-bold leading-tight text-ink">{i.title}</span>
-                  <span className="mt-0.5 block text-sm leading-snug text-ink-soft">{i.residents?.name ?? "Site 99"}</span>
+                  <span className="mt-0.5 block text-sm leading-snug text-ink-soft">{i.residents?.name ?? "Site 99"}, {typeShort(i.content_type).toLowerCase()}</span>
                   <span className="block text-sm leading-snug text-ink-soft">{group(i) === "live" ? i.platforms?.join(", ") || "Posted" : day ? `Planned ${dayWords(day, today)}` : "No date yet"}</span>
                 </Link>
               </li>

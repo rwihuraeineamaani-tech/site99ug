@@ -1,4 +1,5 @@
 /** The one set of rules for shoot days and the kit on them. No screen works these out for itself. */
+import { wayOf } from "@/lib/making";
 import { refCode } from "@/lib/contentFlow";
 import type { Outcome } from "@/lib/clientMoney";
 import type { Tone } from "@/lib/studio";
@@ -97,6 +98,6 @@ export const mapLink = (place: string) => (/^https?:\/\//.test(place.trim()) ? p
 /** Clients with approved posts that no shoot day has picked up. */
 export function toFilm<T extends { id: string; stage: string; resident_id: string | null; project_id: string | null; cancelled_at?: string | null; content_type: string }>(items: T[], taken: Set<string>): { owner: string; items: T[] }[] {
   const m = new Map<string, T[]>();
-  items.filter((i) => ["Approved", "Crewed"].includes(i.stage) && !i.cancelled_at && !taken.has(i.id) && !/poster|strategy|campaign/i.test(i.content_type) && (i.resident_id || i.project_id)).forEach((i) => { const k = i.resident_id ? `r:${i.resident_id}` : `p:${i.project_id}`; m.set(k, [...(m.get(k) ?? []), i]); });
+  items.filter((i) => ["Approved", "Crewed"].includes(i.stage) && !i.cancelled_at && !taken.has(i.id) && wayOf(i.content_type).shoot && !/strategy|campaign/i.test(i.content_type) && (i.resident_id || i.project_id)).forEach((i) => { const k = i.resident_id ? `r:${i.resident_id}` : `p:${i.project_id}`; m.set(k, [...(m.get(k) ?? []), i]); });
   return [...m].map(([owner, l]) => ({ owner, items: l })).sort((a, b) => b.items.length - a.items.length);
 }

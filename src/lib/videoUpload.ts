@@ -34,8 +34,8 @@ export async function uploadPieces(o: {
     return { authorization: `Bearer ${data.session.access_token}`, apikey: key, "tus-resumable": "1.0.0" };
   };
   const refuse = async (r: Response) => {
-    if (r.status === 413) throw new Refused("The storage does not accept a video this big yet. Export a smaller one.");
-    if (r.status === 401 || r.status === 403 || r.status === 400) throw new Refused((await r.text()).match(/row-level|policy|Unauthorized/i) ? "You cannot add a video to this post." : "The storage refused this video.");
+    if (r.status === 413) throw new Refused("The storage does not accept a file this big yet. Export a smaller one.");
+    if (r.status === 401 || r.status === 403 || r.status === 400) throw new Refused((await r.text()).match(/row-level|policy|Unauthorized/i) ? "You cannot add files to this post." : "The storage refused this file.");
     throw new Error(`Upload error ${r.status}`);
   };
 

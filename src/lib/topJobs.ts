@@ -3,7 +3,7 @@ import type { Row, RowKind } from "@/lib/todoList";
 export type TopJob = { key: string; title: string; why: string; to: string; action: string; mineId?: string; count: number };
 
 const OPEN: Record<RowKind, string> = {
-  leadership: "Open the task", content: "Open the video", shoots: "Open shoot days", approvals: "Decide now", strategy: "Open strategy", finance: "Open the money",
+  leadership: "Open the task", content: "Open the post", shoots: "Open shoot days", approvals: "Decide now", strategy: "Open strategy", finance: "Open the money",
   operations: "Open deadlines", sales: "Open the deal", legal: "Open contracts", personal: "Open my to-dos",
 };
 const nice = (d: string) => new Date(`${d}T12:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "long" });

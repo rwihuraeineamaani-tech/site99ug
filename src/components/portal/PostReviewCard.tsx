@@ -71,11 +71,11 @@ export default function PostReviewCard({ item, onDone, readOnly = false, canAppr
 
       <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1">
         {(item.posted_links ?? []).map((l) => { const p = parsePostLink(l); return (
-          <a key={l} href={p.url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-signal">Watch on {p.platform} <ExternalLink className="h-3.5 w-3.5" /></a>
+          <a key={l} href={p.url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-signal">See it on {p.platform} <ExternalLink className="h-3.5 w-3.5" /></a>
         ); })}
         {!(item.posted_links ?? []).length && (item.edit_file_url
           ? <a href={item.edit_file_url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-signal">{cutLabel(item.platforms)} <ExternalLink className="h-3.5 w-3.5" /></a>
-          : !hasVideo && <span className="text-xs text-ink-faint">The final cut is still being edited{platformList(item.platforms) ? ` for ${platformList(item.platforms)}` : ""}.</span>)}
+          : !hasVideo && <span className="text-xs text-ink-faint">It is still being made{platformList(item.platforms) ? ` for ${platformList(item.platforms)}` : ""}.</span>)}
       </div>
 
       <VideoPanel itemId={item.id} title={item.title} postedAt={item.posted_at} staff={readOnly} onHasVideo={setHasVideo} />
@@ -116,7 +116,7 @@ export default function PostReviewCard({ item, onDone, readOnly = false, canAppr
             <input className="mt-1 w-full rounded-lg border border-hairline bg-paper px-3 py-2" value={note} onChange={(e) => setNote(e.target.value)} placeholder="Needed only if you want changes" />
           </label>
           <div className="mt-3 flex flex-wrap gap-2">
-            <Button size="sm" disabled={busy} onClick={() => send("approved")}>{canApprove ? "Approve video" : "Approve post"}</Button>
+            <Button size="sm" disabled={busy} onClick={() => send("approved")}>{"Approve"}</Button>
             <Button size="sm" variant="outline" disabled={busy || !note.trim()} onClick={() => send("changes")}>Request changes</Button>
             <Button size="sm" variant="ghost" disabled={busy} onClick={() => send("pending")}>Save edits</Button>
           </div>

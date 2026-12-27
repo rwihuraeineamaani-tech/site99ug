@@ -203,7 +203,7 @@ export default function ResidentsHub() {
                     to={`/app/residents/${r.id}`}
                     lead={logos[r.id] ? <span className="grid h-12 w-12 shrink-0 place-items-center overflow-hidden rounded-lg bg-paper-sunken"><img src={logos[r.id]} alt="" className="h-full w-full object-contain" /></span> : <span aria-hidden className={`round ball ${["ball-3", "ball-1", "ball-2", ""][n % 4]} grid h-12 w-12 shrink-0 place-items-center rounded-full text-[15px] font-extrabold text-white`}>{initials(r.name)}</span>}
                     title={r.name}
-                    sub={[x?.handler ? `With ${x.handler}` : "No handler", x?.moving ? `${x.moving} ${x.moving === 1 ? "video" : "videos"} being made` : null].filter(Boolean).join(", ")}
+                    sub={[x?.handler ? `With ${x.handler}` : "No handler", x?.moving ? `${x.moving} ${x.moving === 1 ? "post" : "posts"} being made` : null].filter(Boolean).join(", ")}
                     tags={[
                       ...(r.status ? [{ value: r.status, tone: clientTone(r.status) }] : []),
                       ...(!x?.contract ? [{ value: "No contract", tone: "amber" as const }] : left !== null && left <= 30 ? [{ value: left < 0 ? "Contract ended" : `Ends in ${left} ${left === 1 ? "day" : "days"}`, tone: "amber" as const }] : []),

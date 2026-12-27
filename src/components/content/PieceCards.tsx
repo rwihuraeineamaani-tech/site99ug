@@ -29,7 +29,7 @@ export const PieceCard = memo(function PieceCard({ l, today }: { l: Line; today:
         <span className="relative block"><Cover id={l.item.id} src={l.cover} className="!h-[116px] !w-full !rounded-none" /><span className="absolute bottom-2 left-2"><PlatformRow list={l.item.platforms} max={3} /></span><span className="absolute right-2 top-2"><Faces people={l.team} max={2} /></span></span>
         <span className="block p-3">
           <span className="line-clamp-2 break-words text-[15px] font-bold leading-snug text-ink">{l.item.title}</span>
-          <span className="mt-0.5 block truncate text-sm text-ink-soft">{l.owner}</span>
+          <span className="mt-0.5 block truncate text-sm text-ink-soft">{kindWord(l.item.content_type)}, {l.owner}</span>
           <span className="mt-2 flex flex-wrap items-center gap-1.5"><StatusChip value={l.status.text} tone={l.status.tone as never} /></span>
           <span className="mt-2 block text-[13px] text-ink-soft empty:hidden"><Day l={l} today={today} /></span>
           <span className={cn("mt-2.5 flex items-center justify-between gap-2 border-t border-rule pt-2.5 text-sm font-bold", l.mine ? "text-signal" : "text-ink-soft")}><span className="min-w-0 leading-snug">{l.mine ? l.move.what : l.next}</span><ArrowRight className="h-4 w-4 shrink-0" aria-hidden /></span>
@@ -47,7 +47,7 @@ export const PieceRow = memo(function PieceRow({ l, today, hint }: { l: Line; to
         <Cover id={l.item.id} src={l.cover} className="!h-[64px] !w-[50px]" />
         <span className="min-w-0 flex-1">
           <span className="line-clamp-2 break-words text-base font-bold leading-snug text-ink">{l.item.title}</span>
-          <span className="mt-0.5 block truncate text-sm text-ink-soft">{l.owner}<span className="max-md:hidden">, {kindWord(l.item.content_type).toLowerCase()}, {refCode(l.item.ref_no)}</span></span>
+          <span className="mt-0.5 block truncate text-sm text-ink-soft">{kindWord(l.item.content_type)}, {l.owner}<span className="max-md:hidden">, {refCode(l.item.ref_no)}</span></span>
           <span className="mt-1.5 flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-[13px] text-ink-soft"><StatusChip value={l.status.text} tone={l.status.tone as never} /><Day l={l} today={today} />{hint && !l.mine && l.next && <span className="max-md:hidden">{l.next}</span>}</span>
         </span>
         <span className="flex shrink-0 flex-col items-end gap-2 md:flex-row md:items-center md:gap-4"><PlatformRow list={l.item.platforms} max={3} /><Faces people={l.team} max={3} /></span>

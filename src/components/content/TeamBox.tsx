@@ -6,8 +6,11 @@ import { supabase } from "@/integrations/supabase/client";
 import { Box } from "@/components/content/bits";
 import type { CrewRow, Item, Person } from "@/hooks/useStudio";
 import { CREW_ROLES } from "@/lib/contentFlow";
+import { wayOf } from "@/lib/making";
 import { cn } from "@/lib/utils";
 
+/** The jobs this kind of post needs most come first. */
+const rolesFor = (type: string) => { const w = wayOf(type), top = w.maker === "designer" ? ["Designer", "Copywriter", "Lead"] : w.still ? ["Photographer", "Editor", "Lead"] : []; return [...top, ...CREW_ROLES.filter((r) => !top.includes(r))]; };
 const roleName = (r: string) => r.replace(/^Other: ?/, "");
 /** Who makes it. Each row is a job and the person doing it. */
 export default function TeamBox({ item, crew, people, handler, canEdit, onSaved }: { item: Item; crew: CrewRow[]; people: Person[]; handler: Person | null; canEdit: boolean; onSaved: () => void }) {
@@ -30,7 +33,7 @@ export default function TeamBox({ item, crew, people, handler, canEdit, onSaved 
       </ul>
       {!crew.length && <p className="py-1 text-[15px] text-ink-soft">Nobody is on this yet.</p>}
       {canEdit && (adding ? (
-        <div className="mt-2 grid gap-2"><div className="flex flex-wrap gap-2">{CREW_ROLES.filter((r) => r !== "Other" && !crew.some((c) => c.role === r)).map((r) => <button key={r} type="button" onClick={() => add(r)} className="tab-btn focus-ring">{r}</button>)}</div>
+        <div className="mt-2 grid gap-2"><div className="flex flex-wrap gap-2">{rolesFor(item.content_type).filter((r) => r !== "Other" && !crew.some((c) => c.role === r)).map((r) => <button key={r} type="button" onClick={() => add(r)} className="tab-btn focus-ring">{r}</button>)}</div>
           <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); if (other.trim()) add(`Other: ${other.trim()}`); }}><input value={other} onChange={(e) => setOther(e.target.value)} placeholder="Another job, like Driver" aria-label="Another job" className="field min-h-11 min-w-0 flex-1 text-base" /><button type="submit" disabled={!other.trim()} className="tab-btn focus-ring">Add</button></form></div>
       ) : <button type="button" onClick={() => setAdding(true)} className="focus-ring mt-1 inline-flex min-h-11 items-center gap-2 rounded-md text-[15px] font-bold text-signal"><Plus className="h-5 w-5" aria-hidden />Add a job</button>)}
     </Box>

@@ -28,5 +28,5 @@ export function platformList(platforms: string[] | null | undefined): string {
 /** Label for the Google Drive cut link, naming where it will be posted. */
 export function cutLabel(platforms: string[] | null | undefined): string {
   const p = platformList(platforms);
-  return p ? `Watch the ${p} cut (Google Drive)` : "Watch the cut (Google Drive)";
+  return p ? `See the ${p} version (Google Drive)` : "See it (Google Drive)";
 }

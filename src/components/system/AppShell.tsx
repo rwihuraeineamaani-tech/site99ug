@@ -184,7 +184,7 @@ function useNavGroups(nav?: ShellNavItem[]): ShellNavGroup[] {
   ];
 
   const dept: ShellNavItem[] = [];
-  if (departments.content) dept.push({ to: "/app/content", label: "Content Pipeline", icon: Clapperboard }, { to: "/app/videos", label: "Finished videos", icon: Film });
+  if (departments.content) dept.push({ to: "/app/content", label: "Content Pipeline", icon: Clapperboard }, { to: "/app/videos", label: "Finished work", icon: Film });
   if (departments.content && has("admin", "founder", "managing_director", "operations_manager", "creative", "talent", "communications", "designer", "creative_director")) dept.push({ to: "/app/shoots", label: "Shoot days", icon: Camera });
   if (departments.clients) dept.push({ to: "/app/residents", label: "Residents", icon: Handshake });
   // Sales reads the same requests on its Leads page.
@@ -306,7 +306,7 @@ const SALES_ICONS: Record<SalesPageKey, LucideIcon> = {
   overview: TrendingUp, leads: UserPlus, opportunities: Target, followups: PhoneCall, offers: FileText, renewals: RefreshCw, partnerships: Handshake, reports: BarChart3,
 };
 
-const TAB_ICON: Record<string, LucideIcon> = { Videos: SquarePlay, Money: Banknote, Pay: Banknote, Cashbook: Hash, Results: BarChart3, Earnings: Banknote, Deals: Target, Requests: HandCoins, Bookings: CalendarDays, Roster: Users };
+const TAB_ICON: Record<string, LucideIcon> = { Pipeline: Clapperboard, Posts: SquarePlay, Money: Banknote, Pay: Banknote, Cashbook: Hash, Results: BarChart3, Earnings: Banknote, Deals: Target, Requests: HandCoins, Bookings: CalendarDays, Roster: Users };
 const SEE_AS: StaffRole[] = ["operations_manager", "finance_ops", "sales_head", "strategist", "creative", "communications", "client_relations", "talent_director", "talent", "legal", "hr"];
 
 const GROUP_ICONS: Record<string, LucideIcon> = {
@@ -621,7 +621,7 @@ function ShellFrame({
     : isStaff
     ? pickPhoneTabs(viewRole ? [viewRole] : positions.length ? positions : roles, groups)
     : isClient
-    ? [{ to: "/portal/work", label: "Videos" }, { to: "/portal/reports", label: "Results" }]
+    ? [{ to: "/portal/work", label: "Posts" }, { to: "/portal/reports", label: "Results" }]
     : talentId
     ? [{ to: "/talent-portal/bookings", label: "Bookings" }, { to: "/talent-portal/earnings", label: "Earnings" }]
     : [];

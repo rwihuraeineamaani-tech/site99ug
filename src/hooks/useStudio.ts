@@ -18,7 +18,7 @@ export type Client = { id: string; name: string; handler_user_id: string | null;
 export type Project = { id: string; title: string; client: string };
 export type Person = { id: string; name: string; title: string | null; photo: string | null };
 export type ShootLink = { content_id: string; day_id: string; date: string | null; status: string; call: string | null; place: string | null; outcome: string };
-type Video = { id: string; content_item_id: string; path: string; deleted_at: string | null };
+type Video = { id: string; content_item_id: string; path: string; deleted_at: string | null; pages?: string[] | null };
 
 const KEY = ["studio"];
 async function load() {
@@ -29,7 +29,7 @@ async function load() {
     supabase.from("projects").select("id, title, client").order("display_order"),
     supabase.from("team_members").select("user_id, display_name, email, title, avatar_url"),
     supabase.from("content_crew").select("*").order("sort").limit(4000),
-    supabase.from("content_videos").select("id, content_item_id, path, deleted_at").is("replaced_at", null).limit(1000),
+    supabase.from("content_videos").select("*").is("replaced_at", null).limit(1000),
     supabase.from("shoot_day_items").select("content_id, outcome, shoot_days(id, shoot_date, status, call_time, location)").limit(2000),
     supabase.from("client_accounts").select("resident_id, platform, handle, active"),
   ]);
