@@ -239,6 +239,13 @@
       "when": 1798365870859,
       "tag": "0033_apply_0032_content_videos",
       "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "7",
+      "when": 1798393432084,
+      "tag": "0034_team_alerts",
+      "breakpoints": true
     }
   ]
 }
