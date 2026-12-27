@@ -406,15 +406,15 @@ export default function Invoices() {
         <Link to="/app/finance/office" className="font-semibold text-signal underline-offset-2 hover:underline">Finance office</Link>.
       </p>
       <div className="flex flex-wrap items-center gap-2 mb-8">
-        <button className={`${pill} ${tab === "out" ? on : ""}`} onClick={() => setTab("out")}>
+        <button className={`tab-btn focus-ring ${tab === "out" ? "hero-ink" : ""}`} onClick={() => setTab("out")}>
           We issued
         </button>
-        <button className={`${pill} ${tab === "in" ? on : ""}`} onClick={() => setTab("in")}>
+        <button className={`tab-btn focus-ring ${tab === "in" ? "hero-ink" : ""}`} onClick={() => setTab("in")}>
           We received
         </button>
         <select
           aria-label="Filter by client"
-          className="rounded-lg border border-rule bg-paper-raised px-3 py-1.5 text-xs outline-none focus:border-signal"
+          className="field min-h-11 w-full text-sm sm:w-auto sm:max-w-64"
           value={residentFilter}
           onChange={(e) => setResidentFilter(e.target.value)}
         >
@@ -427,7 +427,7 @@ export default function Invoices() {
         </select>
         <select
           aria-label="Filter by contract"
-          className="rounded-lg border border-rule bg-paper-raised px-3 py-1.5 text-xs outline-none focus:border-signal"
+          className="field min-h-11 w-full text-sm sm:w-auto sm:max-w-64"
           value={contractFilter}
           onChange={(e) => setContractFilter(e.target.value)}
         >

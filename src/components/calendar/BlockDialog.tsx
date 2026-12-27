@@ -151,9 +151,7 @@ export default function BlockDialog({
                     key={k}
                     type="button"
                     onClick={() => setOwnerKind(k)}
-                    className={`press rounded-full border px-3 py-1.5 text-xs ${
-                      ownerKind === k ? "border-signal bg-signal text-paper" : "border-rule text-ink-soft"
-                    }`}
+                    className={`tab-btn focus-ring ${ownerKind === k ? "hero-ink" : ""}`}
                   >
                     {k === "staff" ? "Me" : "A client"}
                   </button>
@@ -274,9 +272,7 @@ export default function BlockDialog({
                       onClick={() =>
                         setByweekday((cur) => (on ? cur.filter((x) => x !== d.n) : [...cur, d.n].sort()))
                       }
-                      className={`press rounded-full border px-2.5 py-1 text-xs ${
-                        on ? "border-signal bg-signal text-paper" : "border-rule text-ink-soft"
-                      }`}
+                      className={`tab-btn focus-ring ${on ? "hero-ink" : ""}`}
                     >
                       {d.label}
                     </button>

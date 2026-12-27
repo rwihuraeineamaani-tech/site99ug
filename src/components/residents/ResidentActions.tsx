@@ -75,7 +75,7 @@ export default function ResidentActions({
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <Button size="sm" variant="outline" className="gap-2">
-            <MoreHorizontal className="h-4 w-4" /> actions
+            <MoreHorizontal className="h-4 w-4" /> More actions
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="start" className="w-56">

@@ -102,8 +102,8 @@ export default function FinancialStatements() {
     <section className="mb-10">
       <SectionHeading index="00" title="Financial statements" hint={period} />
       <div className="mb-4 flex flex-wrap items-end gap-2">
-        <button className={mode === "week" ? solid : pill} onClick={() => setMode("week")}>Week</button>
-        <button className={mode === "month" ? solid : pill} onClick={() => setMode("month")}>Month</button>
+        <button className={`tab-btn focus-ring ${mode === "week" ? "hero-ink" : ""}`} onClick={() => setMode("week")}>Week</button>
+        <button className={`tab-btn focus-ring ${mode === "month" ? "hero-ink" : ""}`} onClick={() => setMode("month")}>Month</button>
         {mode === "week" ? (
           <>
             <button className={pill} onClick={() => setWeek(addDays(week, -7))}>Previous week</button>

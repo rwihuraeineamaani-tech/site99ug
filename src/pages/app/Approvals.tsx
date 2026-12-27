@@ -41,18 +41,18 @@ function Row({ item, onDone }: { item: ApprovalItem; onDone: () => void }) {
   return (
     <li className="px-5 py-4">
     <div className="flex flex-wrap items-center gap-3">
-      <StatusChip value={KIND_LABEL[item.kind]} tone="neutral" />
-      <div className="min-w-0 flex-1">
-        <div className="text-sm font-semibold">{item.move}</div>
-        <div className="mt-0.5 text-sm text-ink-soft truncate">
+      <div className="min-w-0 flex-1 basis-full sm:basis-64">
+        <div className="mb-1.5"><StatusChip value={KIND_LABEL[item.kind]} tone="neutral" /></div>
+        <div className="text-[15px] font-bold">{item.move}</div>
+        <div className="mt-0.5 text-sm text-ink-soft sm:truncate">
           {item.title}
           {item.who ? ` · ${item.who}` : ""}
         </div>
-        <div className="mt-1 text-[11px] text-ink-faint">
+        <div className="mt-1 text-[13px] text-ink-soft">
           {item.detail ? `${item.detail} · ` : ""}waiting {waitingFor(item.since)}
           {item.mine ? "" : ` · with the ${item.waitingOn}`}
         </div>
-        {item.blocked ? <div className="mt-1 text-[11px] text-ink-soft">{item.blocked}</div> : null}
+        {item.blocked ? <div className="mt-1 text-[13px] text-ink-soft">{item.blocked}</div> : null}
       </div>
       {item.amount ? <span className="num text-sm">{formatUGX(item.amount)}</span> : null}
       {item.entity ? (

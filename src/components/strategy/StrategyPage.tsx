@@ -29,19 +29,14 @@ export default function StrategyPage({
     <AppShell>
       <Seo title={`${title}, Strategy · Site 99`} description={lede} path={path} noindex />
       <PageHeader eyebrow="Strategy" title={title} lede={lede} actions={actions} />
-      <nav className="flex flex-wrap gap-1 mb-8 no-print">
+      <nav className="no-scrollbar mb-6 flex gap-2 overflow-x-auto p-0.5 no-print">
         {TABS.map((t) => (
           <NavLink
             key={t.to}
             to={t.to}
             end={t.end}
             className={({ isActive }) =>
-              cn(
-                "press focus-ring rounded-full px-4 py-1.5 text-xs tracking-wide border",
-                isActive
-                  ? "border-transparent bg-ink text-paper"
-                  : "border-rule text-ink-soft hover:text-ink"
-              )
+              cn("tab-btn focus-ring", isActive && "hero-ink")
             }
           >
             {t.label}

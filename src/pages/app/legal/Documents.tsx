@@ -1,3 +1,4 @@
+import ScanField from "@/components/system/ScanField";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
@@ -117,10 +118,7 @@ export default function Documents() {
               Version
               <input className={field} value={form.version} onChange={(e) => setForm({ ...form, version: e.target.value })} />
             </label>
-            <label className="text-xs text-ink-soft">
-              File
-              <input type="file" className={field} onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
-            </label>
+            <ScanField label="File" labelClass="text-xs text-ink-soft" kind="paper" name={form.title || "document"} file={file} onChange={setFile} />
             <label className="text-xs text-ink-soft md:col-span-4">
               Notes
               <input className={field} value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} />

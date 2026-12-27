@@ -803,3 +803,14 @@ html.festive-on .public-shell :is(a, button)[class*="rounded-full"][class*="bg-"
   html.in-system .festive-toggle,
   html.in-system .festive-gifts { display: none !important; }
 }
+
+/* Number cards sit two in a row on a phone, whatever grid the page used. */
+@media (max-width: 639px) {
+  .deck .grid:has(> .stat), .deck .grid:has(> a > .stat) { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.625rem; }
+}
+
+/* Plain file boxes: the browser's grey button becomes ours. */
+input[type="file"]::file-selector-button {
+  margin-right: 0.75rem; min-height: 2.75rem; padding: 0 1rem; border: 1px solid hsl(var(--rule)); border-radius: 0.5rem;
+  background: hsl(var(--paper-raised)); color: hsl(var(--ink)); font: inherit; font-size: 0.8125rem; font-weight: 700; cursor: pointer;
+}

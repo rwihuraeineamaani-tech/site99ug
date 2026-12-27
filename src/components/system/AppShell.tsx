@@ -357,7 +357,7 @@ function ShellSidebar({ groups, compact = false, homeTo }: { groups: ShellNavGro
   };
 
   return (
-    <Sidebar collapsible="icon" className="border-0 p-0 md:py-3 md:pl-3 [&>div]:!bg-transparent">
+    <Sidebar collapsible="icon" className="!border-0 p-0 md:py-3 md:pl-3 [&>div]:!bg-transparent">
       <div className="glass flex h-full min-h-0 flex-col overflow-hidden rounded-xl">
       <SidebarHeader className={cn("h-16 shrink-0 justify-center px-3.5 py-0", collapsed && "items-center px-0")}>
         <Link to={homeTo} aria-label="Site 99, home" className="focus-ring inline-flex items-center rounded-lg">

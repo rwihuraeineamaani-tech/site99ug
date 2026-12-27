@@ -854,9 +854,7 @@ export default function Cashbook() {
                     setDirection(d);
                     setCategory(d === "in" ? "client_payment" : "general");
                   }}
-                  className={`press rounded-full border px-4 py-1.5 text-xs font-semibold focus-ring ${
-                    direction === d ? "border-signal bg-signal text-paper" : "border-rule bg-paper-raised text-ink-soft"
-                  }`}
+                  className={`tab-btn focus-ring ${direction === d ? "hero-ink" : ""}`}
                 >
                   {d === "in" ? "Money in" : "Money out"}
                 </button>

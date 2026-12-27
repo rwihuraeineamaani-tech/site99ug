@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { Ban, CheckCircle2, ChevronLeft, ChevronRight, XCircle } from "lucide-react";
 import { cutLabel } from "@/lib/postLinks";
 import { toast } from "sonner";
@@ -68,6 +68,16 @@ export default function ClientCalendar({ residentId, staff = false, isAdmin = fa
   const step = (n: number) => { const [y, m] = month.split("-").map(Number); setMonth(new Date(Date.UTC(y, m - 1 + n, 1)).toISOString().slice(0, 7)); };
   const label = new Intl.DateTimeFormat("en-GB", { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${month}-01T00:00:00Z`));
   const show = (id: string) => { setOpen(id); setTimeout(() => document.getElementById("post-review")?.scrollIntoView({ behavior: "smooth" }), 50); };
+
+  // The client's home page links straight to one post with ?post=.
+  const [params, setParams] = useSearchParams();
+  const asked = params.get("post");
+  useEffect(() => {
+    if (!asked || !items[asked]) return;
+    show(asked);
+    setParams((p) => { p.delete("post"); return p; }, { replace: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [asked, items]);
 
   const Icon = ({ s }: { s?: CalStatus }) =>
     s === "posted" ? <CheckCircle2 className="h-3 w-3 shrink-0 text-acc-lime" /> :

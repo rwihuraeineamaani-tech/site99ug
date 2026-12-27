@@ -43,7 +43,7 @@ type Summary = {
 };
 
 const LIVE = new Set(["Idea", "Approved", "Crewed", "Scheduled", "Shooting", "Editing", "Review", "Handover"]);
-const fmt = (d: string) => new Date(d).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
+const fmt = (d: string) => new Date(d).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
 const daysLeft = (d: string) => Math.ceil((new Date(d).getTime() - Date.now()) / 86400000);
 
 export default function ResidentsHub() {

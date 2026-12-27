@@ -258,7 +258,7 @@ ${rows
 
   return (
     <FinancePage
-      title="Filing"
+      title="Tax."
       lede="The VAT return and the income tax working, built from the cashbook and ready for the accountant."
       path="/app/finance/filing"
       actions={

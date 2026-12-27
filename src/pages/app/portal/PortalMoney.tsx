@@ -74,22 +74,22 @@ export default function PortalMoney() {
     <PortalPage title="Money" lede="What you have been billed, what you have paid, and your shoot fund." client={client} loading={loading}>
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <PortalCard title="Billed so far">
-          <div className="text-lg">
+          <div className="num text-xl font-extrabold">
             <Money amount={billed} />
           </div>
         </PortalCard>
         <PortalCard title="Paid">
-          <div className="text-lg">
+          <div className="num text-xl font-extrabold">
             <Money amount={paid} />
           </div>
         </PortalCard>
         <PortalCard title="Still owed">
-          <div className="text-lg">
+          <div className="num text-xl font-extrabold">
             <Money amount={outstanding} />
           </div>
         </PortalCard>
         <PortalCard title="Shoot fund left">
-          <div className="text-lg">
+          <div className="num text-xl font-extrabold">
             <Money amount={pot} />
           </div>
           <div className="text-xs text-ink-faint">Top-ups less what we spent for you.</div>

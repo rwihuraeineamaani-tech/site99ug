@@ -320,9 +320,9 @@ export default function ResidentRecordPage() {
                 role="tab"
                 aria-selected={tab === t}
                 onClick={() => setTab(t)}
-                className={`tab-btn focus-ring first-letter:uppercase ${tab === t ? "hero-ink" : ""}`}
+                className={`tab-btn focus-ring ${tab === t ? "hero-ink" : ""}`}
               >
-                {t}
+                {t[0].toUpperCase() + t.slice(1)}
               </button>
             ))}
           </div>

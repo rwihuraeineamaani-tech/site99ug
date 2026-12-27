@@ -886,9 +886,7 @@ export default function ContentPipeline() {
                     key={p}
                     type="button"
                     onClick={() => setPlatforms((cur) => (on ? cur.filter((x) => x !== p) : [...cur, p]))}
-                    className={`press rounded-full border px-3 py-1 text-xs focus-ring ${
-                      on ? "border-signal bg-signal text-paper" : "border-rule bg-paper-raised text-ink-soft"
-                    }`}
+                    className={`tab-btn focus-ring ${on ? "hero-ink" : ""}`}
                   >
                     {p}
                   </button>
@@ -1011,9 +1009,7 @@ export default function ContentPipeline() {
                                 [p]: on ? wins.filter((x) => x !== w.key) : [...wins, w.key],
                               })
                             }
-                            className={`press rounded-full border px-3 py-1 text-xs focus-ring ${
-                              on ? "border-signal bg-signal text-paper" : "border-rule bg-paper-raised text-ink-soft"
-                            }`}
+                            className={`tab-btn focus-ring ${on ? "hero-ink" : ""}`}
                           >
                             {w.label} · {w.range}
                           </button>
@@ -1083,7 +1079,7 @@ export default function ContentPipeline() {
                           role="tab"
                           aria-selected={on}
                           onClick={() => setMetricTab(p)}
-                          className={`press focus-ring rounded-full border px-3 py-1 text-xs font-semibold ${on ? "border-signal bg-signal text-paper" : "border-rule bg-paper-raised text-ink"}`}
+                          className={`tab-btn focus-ring ${on ? "hero-ink" : ""}`}
                         >
                           {p} <span className={on ? "opacity-80" : "text-ink-faint"}>{n}/{fields.length}</span>
                         </button>

@@ -487,9 +487,7 @@ export default function Shoots() {
             <button
               key={t}
               onClick={() => setTab(t)}
-              className={`press rounded-full border px-3 py-1 text-xs focus-ring ${
-                tab === t ? "border-signal bg-signal text-paper" : "border-rule bg-paper-raised text-ink-soft"
-              }`}
+              className={`tab-btn focus-ring ${tab === t ? "hero-ink" : ""}`}
             >
               {t === "planned" ? "Planned" : t === "wrapped" ? "Wrapped" : "All"}
             </button>
@@ -499,9 +497,7 @@ export default function Shoots() {
               <button
                 key={m}
                 onClick={() => setMode(m)}
-                className={`press rounded-full border px-3 py-1 text-xs focus-ring ${
-                  mode === m ? "border-signal bg-signal text-paper" : "border-rule bg-paper-raised text-ink-soft"
-                }`}
+                className={`tab-btn focus-ring ${mode === m ? "hero-ink" : ""}`}
               >
                 {m === "list" ? "List" : "Calendar"}
               </button>

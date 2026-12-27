@@ -42,9 +42,9 @@ export default function FinanceOldSheet() {
     <FinancePage gate={false} title="Old sheet archive." path="/app/finance/old-sheet"
       lede="The Google Sheet from March to November 2026, read only. Each row has its new system number beside the old one, and problems are flagged so nothing gets copied into the live books by mistake.">
       <div className="mb-4 flex gap-2">
-        <button className={`press rounded-full border px-4 py-2 text-xs font-semibold ${tab === "compare" ? "border-signal bg-signal text-paper" : "border-rule bg-paper-raised"}`} onClick={() => setTab("compare")}>Compare October and November with the app</button>
-        <button className={`press rounded-full border px-4 py-2 text-xs font-semibold ${tab === "sheet" ? "border-signal bg-signal text-paper" : "border-rule bg-paper-raised"}`} onClick={() => setTab("sheet")}>Whole sheet</button>
-        <button className={`press rounded-full border px-4 py-2 text-xs font-semibold ${tab === "payroll" ? "border-signal bg-signal text-paper" : "border-rule bg-paper-raised"}`} onClick={() => setTab("payroll")}>Payroll sheet</button>
+        <button className={`tab-btn focus-ring ${tab === "compare" ? "hero-ink" : ""}`} onClick={() => setTab("compare")}>Compare October and November with the app</button>
+        <button className={`tab-btn focus-ring ${tab === "sheet" ? "hero-ink" : ""}`} onClick={() => setTab("sheet")}>Whole sheet</button>
+        <button className={`tab-btn focus-ring ${tab === "payroll" ? "hero-ink" : ""}`} onClick={() => setTab("payroll")}>Payroll sheet</button>
       </div>
       {tab === "compare" && (
         <div className="grid gap-4">

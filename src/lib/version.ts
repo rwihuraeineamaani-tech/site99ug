@@ -3,6 +3,19 @@ export type Release = { version: string; date: string; title: string; notes: str
 
 export const RELEASES: Release[] = [
   {
+    version: "2.8.0",
+    date: "2026-12-27",
+    title: "A new look, and finished videos in the system",
+    notes: [
+      "Every page has the new look: sharper corners, bigger numbers, and a side menu with your sections grouped.",
+      "Find a page at the top right takes you to any page you have access to.",
+      "The dashboard starts with the most important jobs for your position.",
+      "Upload finished videos straight to a post. The client watches, comments at an exact second, and approves. Videos are deleted 30 days after posting, so keep originals in Google Drive.",
+      "Clients see their views first, then how the month is going, then what is waiting for them.",
+      "The content board, client list, to-do list and client record are easier to read on a phone.",
+    ],
+  },
+  {
     version: "2.7.0",
     date: "2026-12-27",
     title: "Scan contracts and receipts, and new phone screens",

@@ -63,7 +63,7 @@ export default function ProductionFund() {
     <FinancePage gate={false} title="Production fund." path="/app/finance/production-fund"
       lede="Day-to-day production money. The Head of Content Creation and Strategy sends a monthly estimate, a Co-founder sets the limit, and each request moves money into the fund until the limit is used up.">
       <div className="mb-4 flex flex-wrap gap-2">
-        {months.map((m) => <button key={m} className={m === month ? solid : pill} onClick={() => setMonth(m)}>{label(m)}</button>)}
+        {months.map((m) => <button key={m} className={`tab-btn focus-ring ${m === month ? "hero-ink" : ""}`} onClick={() => setMonth(m)}>{label(m)}</button>)}
       </div>
 
       <div className="grid gap-3 sm:grid-cols-4">

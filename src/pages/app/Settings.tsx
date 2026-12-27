@@ -289,7 +289,7 @@ export default function Settings() {
       <div className="max-w-5xl">
         {/* Header card */}
         <div className="surface flex items-center gap-4 rounded-2xl p-5">
-          <div className="grid h-14 w-14 shrink-0 place-items-center rounded-full bg-acc-violet-soft text-acc-violet display text-lg">
+          <div className="grid h-14 w-14 shrink-0 place-items-center round ball rounded-full text-white display text-lg">
             {initialsOf(shown) || "S9"}
           </div>
           <div className="min-w-0">
@@ -312,7 +312,7 @@ export default function Settings() {
                   className={cn(
                     "flex min-h-11 shrink-0 items-center gap-2.5 rounded-full border px-4 py-1.5 text-left focus-ring transition-colors md:rounded-xl md:px-3 md:py-2.5",
                     tab === t.id
-                      ? "border-signal/60 bg-acc-violet-soft text-signal"
+                      ? "border-signal/60 bg-signal/5 text-ink"
                       : "border-rule text-ink-soft hover:text-ink"
                   )}
                 >
@@ -402,7 +402,7 @@ export default function Settings() {
                         onClick={() => pickTheme(m)}
                         className={cn(
                           "rounded-xl border p-4 text-left focus-ring transition-colors",
-                          theme === m ? "border-signal bg-acc-violet-soft" : "border-rule hover:border-rule-strong"
+                          theme === m ? "border-signal bg-signal/5" : "border-rule hover:border-rule-strong"
                         )}
                       >
                         <div className="text-sm font-medium">{THEME_LABELS[m]}</div>
@@ -429,7 +429,7 @@ export default function Settings() {
                         onClick={() => pickDensity(m)}
                         className={cn(
                           "rounded-xl border p-4 text-left focus-ring transition-colors",
-                          density === m ? "border-signal bg-acc-violet-soft" : "border-rule hover:border-rule-strong"
+                          density === m ? "border-signal bg-signal/5" : "border-rule hover:border-rule-strong"
                         )}
                       >
                         <div className="text-sm font-medium capitalize">{m}</div>
@@ -446,7 +446,7 @@ export default function Settings() {
             {tab === "notifications" && (
               <Section title="Push notifications" hint="Work alerts on this phone or computer">
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-                  <div className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-acc-violet-soft text-acc-violet"><BellRing className="h-5 w-5" /></div>
+                  <div className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-paper-sunken text-ink"><BellRing className="h-5 w-5" /></div>
                   <div className="min-w-0 flex-1">
                     <div className="font-semibold">{push.status === "enabled" ? "Notifications are on" : "Stay ahead of your work"}</div>
                     <p className="mt-1 text-xs text-ink-soft">
@@ -509,7 +509,7 @@ export default function Settings() {
                       to="/app/kpi"
                       className="flex items-center gap-3 rounded-xl border border-rule p-4 transition-colors hover:border-signal/50 focus-ring"
                     >
-                      <Gauge className="h-5 w-5 shrink-0 text-acc-violet" />
+                      <Gauge className="h-5 w-5 shrink-0 text-signal" />
                       <span>
                         <span className="block text-sm font-medium">My KPI</span>
                         <span className="block text-xs text-ink-faint">Your targets, earnings and progress</span>
@@ -519,7 +519,7 @@ export default function Settings() {
                       to="/app/todo"
                       className="flex items-center gap-3 rounded-xl border border-rule p-4 transition-colors hover:border-signal/50 focus-ring"
                     >
-                      <ListChecks className="h-5 w-5 shrink-0 text-acc-violet" />
+                      <ListChecks className="h-5 w-5 shrink-0 text-signal" />
                       <span>
                         <span className="block text-sm font-medium">To-Do</span>
                         <span className="block text-xs text-ink-faint">Everything waiting on you</span>
@@ -621,7 +621,7 @@ export default function Settings() {
 
                 <Section title="Signed-in devices" hint="Where this account is currently logged in">
                   <div className="flex items-start gap-3">
-                    <Wallet className="mt-0.5 h-5 w-5 shrink-0 text-acc-violet" />
+                    <Wallet className="mt-0.5 h-5 w-5 shrink-0 text-signal" />
                     <p className="text-sm text-ink-soft">
                       If you have signed in on a shared or lost device, sign out everywhere else in one tap. This
                       device stays signed in; every other phone or computer is logged out and will need the password

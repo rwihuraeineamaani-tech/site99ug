@@ -89,7 +89,7 @@ export default function PortalAccessPanel({ residentId, index = "01", showOnboar
                   {mine.map((l) => (
                     <li key={l.id} className="flex flex-wrap items-center gap-2 text-sm">
                       <span className="text-ink-soft">{l.email}</span>
-                      {reset?.login.id === l.id ? (
+                      {reset && reset.login.id === l.id ? (
                         <>
                           <input className={`${field} w-48`} value={reset.password} placeholder="new password" onChange={(e) => setReset({ ...reset, password: e.target.value })} />
                           <button className={btn} onClick={() => setReset({ ...reset, password: suggestPassword() })}>suggest</button>

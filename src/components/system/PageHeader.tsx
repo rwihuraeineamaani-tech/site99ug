@@ -38,9 +38,9 @@ export function SectionHeading({
   className?: string;
 }) {
   return (
-    <div className={cn("mb-4 flex items-baseline gap-3", className)}>
+    <div className={cn("mb-4 flex flex-wrap items-baseline gap-x-3 gap-y-0.5", className)}>
       <h2 className="display text-lg md:text-xl">{title}</h2>
-      {hint && <span className="ml-auto text-xs text-ink-soft">{hint}</span>}
+      {hint && <span className="text-[13px] text-ink-soft sm:ml-auto">{hint}</span>}
     </div>
   );
 }
@@ -57,11 +57,11 @@ export function Metric({
   tone?: "default" | "signal";
 }) {
   return (
-    <div className="surface rise rounded-xl p-4 md:p-5">
-      <div className="eyebrow text-ink-soft">{label}</div>
+    <div className={cn("surface stat rise min-w-0 rounded-xl p-4 md:p-5", tone === "signal" && "!border-signal/50")}>
+      <div className="text-sm font-semibold text-ink-soft">{label}</div>
       <div
         className={cn(
-          "display text-2xl md:text-3xl mt-2 num",
+          "display num mt-1.5 break-words text-xl md:text-[28px]",
           tone === "signal" && "text-signal"
         )}
       >

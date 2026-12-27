@@ -60,17 +60,14 @@ export default function PortalPage({
 
       {client && <PushPromptBanner userId={userId} audience="client" />}
       {client && (
-        <nav className="no-scrollbar -mx-3 -mt-2 mb-6 flex overflow-x-auto px-3 pb-2 sm:mx-0 sm:-mt-4 sm:mb-8 sm:flex-wrap sm:px-0">
+        <nav className="no-scrollbar -mx-3 -mt-2 mb-5 hidden">
           {TABS.map((t) => (
             <NavLink
               key={t.to}
               to={t.to}
               end={t.end}
               className={({ isActive }) =>
-                cn(
-                  "min-h-11 shrink-0 rounded-full border border-rule px-4 py-2.5 text-sm transition-colors",
-                  isActive ? "bg-signal/15 text-signal border-signal/40" : "text-ink-soft hover:text-ink"
-                )
+                cn("tab-btn focus-ring", isActive && "hero-ink")
               }
             >
               {t.label}
@@ -104,7 +101,7 @@ export function PortalCard({
   return (
     <section className={cn("surface rounded-2xl p-5", className)}>
       <div className="flex items-baseline justify-between gap-3">
-        <div className="eyebrow text-ink-faint">{title}</div>
+        <h2 className="text-base font-bold text-ink">{title}</h2>
         {hint && <div className="text-xs text-ink-faint">{hint}</div>}
       </div>
       <div className="mt-3">{children}</div>

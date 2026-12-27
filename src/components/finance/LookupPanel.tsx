@@ -61,13 +61,13 @@ export default function LookupPanel() {
     <section>
       <SectionHeading index="01" title="Find a payment" hint="Name, reference, transaction ID or invoice" />
       <FilterBar>
-        <SearchInput value={q} onChange={setQ} placeholder="Search payments…" className="min-w-[18rem]" />
+        <SearchInput value={q} onChange={setQ} placeholder="Search payments…" className="min-w-0 flex-1 basis-48 sm:min-w-[18rem]" />
         <button className="ctl ctl-solid eyebrow px-4 py-2.5 focus-ring" disabled={busy} onClick={run}>
           Search
         </button>
         {!!hits?.length && (
           <button
-            className="press rounded-full border border-rule bg-paper-raised px-3 py-1.5 text-xs font-semibold focus-ring"
+            className="tab-btn focus-ring"
             onClick={exportCsv}
           >
             Export
