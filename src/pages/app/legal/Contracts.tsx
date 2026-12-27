@@ -1,3 +1,5 @@
+import ScanField from "@/components/system/ScanField";
+import AttachFile from "@/components/system/AttachFile";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
@@ -249,6 +251,21 @@ export default function Contracts() {
     load();
   };
 
+  /** Adds the signed copy to a contract already on file. An earlier copy stays in storage, so nothing signed is lost. */
+  const attach = async (r: Contract, f: File) => {
+    const client = r.source === "resident";
+    const clean = f.name.replace(/[^\w.\-]+/g, "-");
+    const path = client ? `${r.resident_id}/${crypto.randomUUID()}-${clean}` : `contracts/${crypto.randomUUID()}-${clean}`;
+    const up = await supabase.storage.from(client ? "resident-contracts" : "legal-files").upload(path, f);
+    if (up.error) return toast.error(up.error.message);
+    const { data, error } = client
+      ? await supabase.from("resident_contracts").update({ file_path: path }).eq("id", r.id).select("id")
+      : await supabase.from("contracts").update({ file_path: path }).eq("id", r.id).select("id");
+    if (error || !data?.length) return toast.error(error?.message ?? "The file was not saved. You may not have access to this contract.");
+    toast.success("Signed copy saved.");
+    load();
+  };
+
   const openFile = async (r: Contract) => {
     if (!r.file_path) return;
     const bucket = r.source === "resident" ? "resident-contracts" : "legal-files";
@@ -379,10 +396,14 @@ export default function Contracts() {
               Notes
               <input className={field} value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} />
             </label>
-            <label className="text-xs text-ink-soft">
-              Signed file
-              <input type="file" className={field} onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
-            </label>
+            <ScanField
+              label="Signed file"
+              labelClass="text-xs text-ink-soft"
+              kind="paper"
+              name={`contract ${isClientParty ? residents.find((r) => r.id === residentId)?.name ?? "" : form.party_name}`}
+              file={file}
+              onChange={setFile}
+            />
           </div>
           <div className="mt-5">
             <button className={solidBtn} disabled={busy} onClick={save}>
@@ -475,6 +496,15 @@ export default function Contracts() {
                 <button className={ghostBtn} onClick={() => openFile(r)}>
                   Open file
                 </button>
+              )}
+              {canWrite && (
+                <AttachFile
+                  text={r.file_path ? "Replace file" : "Add signed copy"}
+                  kind="paper"
+                  title="Scan the signed copy"
+                  name={`signed contract ${r.party_name}`}
+                  onFile={(f) => attach(r, f)}
+                />
               )}
               {canWrite && r.source === "resident" && RENEWABLE.has(r.status) && !renewedIds.has(r.id) && (
                 <button className={ghostBtn} onClick={() => renew(r)}>

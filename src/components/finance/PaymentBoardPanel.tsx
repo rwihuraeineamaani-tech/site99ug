@@ -1,3 +1,4 @@
+import ScanField from "@/components/system/ScanField";
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
@@ -279,10 +280,14 @@ export default function PaymentBoardPanel({ onChanged }: { onChanged?: () => voi
                 ))}
               </select>
             </label>
-            <label className="text-sm">
-              <span className="eyebrow text-ink-faint">Invoice or receipt</span>
-              <input className={field} type="file" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
-            </label>
+            <ScanField
+              label="Invoice or receipt"
+              labelClass="eyebrow text-ink-faint"
+              kind="receipt"
+              name={`receipt ${open?.payee ?? ""}`}
+              file={file}
+              onChange={setFile}
+            />
             <label className="text-sm sm:col-span-2">
               <span className="eyebrow text-ink-faint">Comment</span>
               <input className={field} value={comment} onChange={(e) => setComment(e.target.value)} placeholder="Anything the auditor should know" />

@@ -1,3 +1,4 @@
+import ScanField from "@/components/system/ScanField";
 import { useState } from "react";
 import { toast } from "sonner";
 import { History } from "lucide-react";
@@ -89,10 +90,14 @@ export default function AddPreviousContract({ residentId, onDone }: { residentId
               Contract value: {months ? <><Money amount={monthly} /> x {months} months = <Money amount={monthly * months} /></> : "set the dates"}
             </div>
             {input("notes", "Notes")}
-            <label className="text-xs text-ink-soft">
-              Signed copy (optional)
-              <input type="file" className={field} accept=".pdf,image/*,.doc,.docx" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
-            </label>
+            <ScanField
+              label="Signed copy (optional)"
+              labelClass="text-xs text-ink-soft"
+              kind="paper"
+              name={"signed contract"}
+              file={file}
+              onChange={setFile}
+            />
           </div>
           <button className={solidBtn} disabled={busy} onClick={save}>{busy ? "Saving…" : "Add to history"}</button>
         </DialogContent>

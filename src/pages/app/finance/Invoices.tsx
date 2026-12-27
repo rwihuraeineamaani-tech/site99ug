@@ -1,3 +1,4 @@
+import ScanField from "@/components/system/ScanField";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { downloadFinanceDoc, loadDocProfile } from "@/lib/financeDocs";
 import { emailInvoice } from "@/lib/docEmail";
@@ -517,10 +518,14 @@ export default function Invoices() {
                 <option value={0}>No VAT</option>
               </select>
             </label>
-            <label className="text-sm">
-              <span className="eyebrow text-ink-faint">Invoice file</span>
-              <input type="file" className={field} onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
-            </label>
+            <ScanField
+              label="Invoice file"
+              labelClass="eyebrow text-ink-faint"
+              kind="paper"
+              name={"invoice"}
+              file={file}
+              onChange={setFile}
+            />
           </div>
 
           <div className="mt-5">

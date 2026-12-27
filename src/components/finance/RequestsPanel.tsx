@@ -1,3 +1,4 @@
+import ScanField from "@/components/system/ScanField";
 import { useEffect, useMemo, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
@@ -192,10 +193,14 @@ export default function RequestsPanel({
                 ))}
               </select>
             </label>
-            <label className="text-sm">
-              <span className="eyebrow text-ink-faint">Quote or receipt (optional)</span>
-              <input className={field} type="file" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
-            </label>
+            <ScanField
+              label="Quote or receipt (optional)"
+              labelClass="eyebrow text-ink-faint"
+              kind="receipt"
+              name={"quote or receipt"}
+              file={file}
+              onChange={setFile}
+            />
             <div className="flex items-end">
               <button className="ctl ctl-solid eyebrow px-4 py-2.5 focus-ring w-full" disabled={busy} onClick={submit}>
                 Send request

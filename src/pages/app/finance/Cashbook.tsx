@@ -1,3 +1,6 @@
+import ScanField from "@/components/system/ScanField";
+import AttachFile from "@/components/system/AttachFile";
+import { missingReceipts } from "@/lib/receipts";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
@@ -60,6 +63,7 @@ type Txn = {
   method: string | null;
   method_reference: string | null;
   invoice_no: string | null;
+  invoice_path: string | null;
   paid_at: string;
 };
 type Resident = { id: string; name: string };
@@ -141,7 +145,7 @@ export default function Cashbook() {
       supabase.from("projects").select("id, title").order("title"),
       supabase
         .from("transactions")
-        .select("id, txn_ref, source_kind, payee_name, amount_ugx, method, method_reference, invoice_no, paid_at")
+        .select("id, txn_ref, source_kind, payee_name, amount_ugx, method, method_reference, invoice_no, invoice_path, paid_at")
         .gte("paid_at", `${from}T00:00:00`)
         .lt("paid_at", `${to}T00:00:00`),
       supabase.from("resident_contracts").select("id, resident_id, title, contract_type, status").order("created_at", { ascending: false }),
@@ -175,6 +179,7 @@ export default function Cashbook() {
   }, [load]);
 
 
+  const noReceipt = useMemo(() => missingReceipts(rows, txns), [rows, txns]);
   const filtered = useMemo(() => {
     const needle = q.trim().toLowerCase();
     return rows.filter((r) => {
@@ -186,13 +191,14 @@ export default function Cashbook() {
       }
       if (sourceFilter === "board" && !r.transaction_id) return false;
       if (sourceFilter === "manual" && r.transaction_id) return false;
+      if (sourceFilter === "norec" && !noReceipt.has(r.id)) return false;
       if (!needle) return true;
       const txn = r.transaction_id ? txns[r.transaction_id] : undefined;
       return [r.counterparty_name, r.note, r.reference, r.category, txn?.txn_ref]
         .filter(Boolean)
         .some((v) => String(v).toLowerCase().includes(needle));
     });
-  }, [rows, dirFilter, kindFilter, sourceFilter, q, txns]);
+  }, [rows, dirFilter, kindFilter, sourceFilter, q, txns, noReceipt]);
 
   /** Oldest first, with a running balance carried from the opening balance. */
   const ledger = useMemo(() => {
@@ -355,8 +361,19 @@ export default function Cashbook() {
   const invoiceById = useMemo(() => Object.fromEntries(invoices.map((i) => [i.id, i])), [invoices]);
   const canLink = canLog || has("managing_director");
 
-  const openReceipt = async (path: string) => {
-    const { data, error } = await supabase.storage.from("cashbook-receipts").createSignedUrl(path, 120);
+  /** Adds the receipt to a line already in the book. */
+  const addReceipt = async (r: Entry, f: File) => {
+    const path = `${crypto.randomUUID()}-${f.name.replace(/[^\w.\-]+/g, "-")}`;
+    const up = await supabase.storage.from("cashbook-receipts").upload(path, f);
+    if (up.error) return toast.error(up.error.message);
+    const { data, error } = await supabase.from("cashbook_entries").update({ attachment_path: path }).eq("id", r.id).select("id");
+    if (error || !data?.length) return toast.error(error?.message ?? "The receipt was not saved.");
+    toast.success("Receipt saved.");
+    load();
+  };
+
+  const openReceipt = async (path: string, bucket = "cashbook-receipts") => {
+    const { data, error } = await supabase.storage.from(bucket).createSignedUrl(path, 120);
     if (error || !data) return toast.error(error?.message ?? "Could not open that file.");
     window.open(data.signedUrl, "_blank");
   };
@@ -520,6 +537,7 @@ export default function Cashbook() {
               { value: "all", label: "Any source" },
               { value: "board", label: "From the payment board" },
               { value: "manual", label: "Logged by hand" },
+              { value: "norec", label: `No receipt (${noReceipt.size})` },
             ]}
           />
           <div className="min-w-[200px] flex-1">
@@ -625,6 +643,20 @@ export default function Cashbook() {
                         <button className={pill} onClick={() => openReceipt(r.attachment_path as string)}>
                           receipt
                         </button>
+                      )}
+                      {!r.attachment_path && txn?.invoice_path && (
+                        <button className={pill} onClick={() => openReceipt(txn.invoice_path as string, "finance-files")}>
+                          receipt
+                        </button>
+                      )}
+                      {canLog && noReceipt.has(r.id) && (
+                        <AttachFile
+                          text="add receipt"
+                          title="Scan the receipt"
+                          kind="receipt"
+                          name={`receipt ${r.counterparty_name} ${r.entry_date}`}
+                          onFile={(f) => addReceipt(r, f)}
+                        />
                       )}
                       {canLink && (
                         <button className={`${pill} ml-1`} onClick={() => openLink(r)}>
@@ -909,10 +941,14 @@ export default function Cashbook() {
                 <span className="eyebrow text-ink-faint">Bank or mobile money charge (UGX)</span>
                 <input className={field} inputMode="numeric" value={charge} onChange={(e) => setCharge(e.target.value.replace(/[^\d]/g, ""))} />
               </label>
-              <label className="text-xs">
-                <span className="eyebrow text-ink-faint">Receipt (optional)</span>
-                <input type="file" className={field} onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
-              </label>
+              <ScanField
+                label="Receipt (optional)"
+                labelClass="eyebrow text-ink-faint"
+                kind="receipt"
+                name={`receipt ${who}`}
+                file={file}
+                onChange={setFile}
+              />
               <label className="text-xs sm:col-span-2">
                 <span className="eyebrow text-ink-faint">Note</span>
                 <textarea className={field} rows={2} value={note} onChange={(e) => setNote(e.target.value)} />
