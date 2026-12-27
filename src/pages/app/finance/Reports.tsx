@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import FinancePage from "@/components/finance/FinancePage";
+import ReportCentre, { REPORTS, type ReportKey } from "@/components/finance/ReportCentre";
 import FinancialStatements from "@/components/finance/FinancialStatements";
 import { SectionHeading, Metric, Money } from "@/components/system";
 import { catLabel, csv, download, monthBounds, monthLabel, todayISO } from "@/lib/finance";
@@ -18,7 +19,10 @@ type Entry = {
 
 const pill = "press rounded-full border border-rule bg-paper-raised px-3 py-1.5 text-xs font-semibold focus-ring disabled:opacity-50";
 
+type Shown = "main" | ReportKey;
+
 export default function Reports() {
+  const [report, setReport] = useState<Shown>("main");
   const [month, setMonth] = useState(todayISO().slice(0, 7));
   const [rows, setRows] = useState<Entry[]>([]);
   const [residents, setResidents] = useState<Record<string, string>>({});
@@ -98,7 +102,7 @@ export default function Reports() {
   return (
     <FinancePage
       title="Reports."
-      lede="Profit and loss, cash flow and balance sheet, the Friday report pack, and what each client or project made."
+      lede="Profit, cash, who owes what, and the books your accountant asks for."
       path="/app/finance/reports"
       actions={
         <>
@@ -111,6 +115,11 @@ export default function Reports() {
         </>
       }
     >
+      <div className="no-scrollbar mb-5 flex max-w-full gap-2 overflow-x-auto p-0.5 print:hidden" role="tablist" aria-label="Reports">
+        {([["main", "Profit, cash and balance"], ...REPORTS] as [Shown, string][]).map(([k, l]) => <button key={k} type="button" role="tab" aria-selected={report === k} onClick={() => setReport(k)} className={`tab-btn focus-ring shrink-0 ${report === k ? "hero-ink" : ""}`}>{l}</button>)}
+      </div>
+      {report !== "main" && <ReportCentre key={report} report={report} />}
+      {report === "main" && <>
       <FinancialStatements />
 
       <section className="mb-8">
@@ -174,6 +183,7 @@ export default function Reports() {
           </button>
         )}
       </section>
+      </>}
     </FinancePage>
   );
 }

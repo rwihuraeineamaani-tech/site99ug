@@ -4,6 +4,7 @@ import { supabase } from "@/integrations/supabase/client";
 import FinancePage from "@/components/finance/FinancePage";
 import { SectionHeading, Metric, Money } from "@/components/system";
 import { catLabel, monthLabel, todayISO } from "@/lib/finance";
+import { balanceBefore, loadAccounts, loadMoves } from "@/lib/accounts";
 import { loadContractMoney, type ContractMoney } from "@/lib/contractLifecycle";
 
 type Balance = { wallet_id: string; wallet_name: string; balance: number };
@@ -27,7 +28,7 @@ export default function FinanceOverview() {
   useEffect(() => {
     (async () => {
       const [b, s, r, rec, inv] = await Promise.all([
-        supabase.rpc("wallet_balances"),
+        Promise.all([loadAccounts(), loadMoves()]),
         supabase.rpc("finance_month_summary", { _month: `${month}-01` }),
         supabase.from("cash_requests").select("amount_ugx, status").in("status", ["pending", "md_approved"]),
         supabase.from("recurring_payments").select("amount_ugx").eq("active", true),
@@ -35,7 +36,7 @@ export default function FinanceOverview() {
       ]);
       const due = ((inv.data as { total_ugx: number | null; amount_paid_ugx: number | null }[]) ?? []).map((x) => Math.max(0, (x.total_ugx ?? 0) - (x.amount_paid_ugx ?? 0))).filter(Boolean);
       setBills({ owed: due.reduce((a, x) => a + x, 0), count: due.length });
-      setBalances((b.data as Balance[]) ?? []);
+      setBalances(b[0].filter((a) => a.active).map((a) => ({ wallet_id: a.id, wallet_name: a.name, balance: balanceBefore(a, b[1]) })));
       setRows((s.data as Row[]) ?? []);
       const reqs = (r.data as { amount_ugx: number }[]) ?? [];
       setPending(reqs.length);
@@ -84,7 +85,7 @@ export default function FinanceOverview() {
         </div>
         <ul className="divide-y divide-rule border-t border-rule">
           {balances.filter((b) => b.wallet_name.toLowerCase().includes(find.trim().toLowerCase())).map((b) => (
-            <li key={b.wallet_id}><Link to="/app/finance/accounts" className="focus-ring flex min-h-14 items-center gap-4 px-4 py-3 hover:bg-paper-sunken md:px-5"><span className="min-w-0 flex-1 truncate text-[15px] font-bold">{b.wallet_name}</span><span className={`num font-bold ${Number(b.balance) < 0 ? "text-signal" : ""}`}>{money(Number(b.balance ?? 0))}</span></Link></li>
+            <li key={b.wallet_id}><Link to={`/app/finance/cashbook?account=${b.wallet_id}`} className="focus-ring flex min-h-14 items-center gap-4 px-4 py-3 hover:bg-paper-sunken md:px-5"><span className="min-w-0 flex-1 truncate text-[15px] font-bold">{b.wallet_name}</span><span className={`num font-bold ${Number(b.balance) < 0 ? "text-signal" : ""}`}>{money(Number(b.balance ?? 0))}</span></Link></li>
           ))}
           {!balances.length && <li className="px-5 py-4 text-sm text-ink-soft">No accounts to show.</li>}
         </ul>

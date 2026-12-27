@@ -83,6 +83,7 @@ import FinanceLookup from "./pages/app/finance/Lookup.tsx";
 import FinanceFiling from "./pages/app/finance/Filing.tsx";
 import FinanceInvoices from "./pages/app/finance/Invoices.tsx";
 import FinanceAccounts from "./pages/app/finance/Accounts.tsx";
+import FinanceMatch from "./pages/app/finance/Match.tsx";
 import FinanceOldSheet from "./pages/app/finance/OldSheet.tsx";
 import FinanceOffice from "./pages/app/finance/Office.tsx";
 import ProductionFund from "./pages/app/finance/ProductionFund.tsx";
@@ -449,6 +450,7 @@ const AnimatedRoutes = () => {
         />
         <Route path="/app/whats-new" element={<RequireRole gate="staff"><WhatsNew /></RequireRole>} />
         <Route path="/app/finance/accounts" element={<RequireRole gate="finance"><FinanceAccounts /></RequireRole>} />
+        <Route path="/app/finance/match" element={<RequireRole gate="finance"><FinanceMatch /></RequireRole>} />
         <Route path="/app/finance/old-sheet" element={<RequireRole gate="finance"><FinanceOldSheet /></RequireRole>} />
         <Route path="/app/finance/office" element={<RequireRole gate="finance"><FinanceOffice /></RequireRole>} />
         <Route path="/app/finance/production-fund" element={<RequireRole gate="staff"><ProductionFund /></RequireRole>} />

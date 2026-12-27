@@ -1,14 +1,13 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { Link } from "react-router-dom";
 import { toast } from "sonner";
+import { dayLabel } from "@/lib/finance";
 import { supabase } from "@/integrations/supabase/client";
+import { balancesNow, loadAccounts, loadMoves, type Account, type Move } from "@/lib/accounts";
 import FinancePage from "@/components/finance/FinancePage";
 import { useFinanceLock } from "@/components/finance/FinanceLock";
 import { Money, SectionHeading } from "@/components/system";
 
-type Account = {
-  id: string; name: string; kind: string; color: string; active: boolean;
-  opening_balance_ugx: number; opening_date: string; account_number: string | null; sort: number;
-};
 const KINDS: Record<string, string> = {
   bank: "Bank", mobile_money: "Mobile money", cash: "Cash", payroll: "Payroll", production_fund: "Production fund", other: "Other",
 };
@@ -20,31 +19,19 @@ const blank = { id: "", name: "", kind: "bank", color: "#2563eb", opening: "", o
 export default function FinanceAccounts() {
   const { require: requirePin } = useFinanceLock();
   const [accounts, setAccounts] = useState<Account[]>([]);
-  const [moves, setMoves] = useState<{ wallet_id: string; direction: string; amount_ugx: number; entry_date: string }[]>([]);
+  const [moves, setMoves] = useState<Move[]>([]);
   const [form, setForm] = useState<typeof blank | null>(null);
   const [tr, setTr] = useState<{ from: string; to: string; amount: string; date: string; tid: string; charge: string; note: string } | null>(null);
   const [busy, setBusy] = useState(false);
 
   const load = useCallback(async () => {
-    const [a, e] = await Promise.all([
-      supabase.from("wallets").select("*").order("sort"),
-      supabase.from("cashbook_entries").select("wallet_id, direction, amount_ugx, entry_date").limit(100000),
-    ]);
-    setAccounts((a.data as unknown as Account[]) ?? []);
-    setMoves((e.data as never) ?? []);
+    const [a, m] = await Promise.all([loadAccounts(), loadMoves()]);
+    setAccounts(a);
+    setMoves(m);
   }, []);
-  useEffect(() => { load(); }, [load]);
+  useEffect(() => { load().catch((x) => toast.error((x as Error).message)); }, [load]);
 
-  const balances = useMemo(() => {
-    const b: Record<string, number> = {};
-    for (const a of accounts) b[a.id] = Number(a.opening_balance_ugx || 0);
-    for (const m of moves) {
-      const a = accounts.find((x) => x.id === m.wallet_id);
-      if (!a || m.entry_date < a.opening_date) continue;
-      b[m.wallet_id] = (b[m.wallet_id] ?? 0) + (m.direction === "in" ? 1 : -1) * m.amount_ugx;
-    }
-    return b;
-  }, [accounts, moves]);
+  const balances = useMemo(() => balancesNow(accounts, moves), [accounts, moves]);
   const total = accounts.filter((a) => a.active).reduce((s, a) => s + (balances[a.id] ?? 0), 0);
 
   const save = async () => {
@@ -96,15 +83,13 @@ export default function FinanceAccounts() {
       </div>
       <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {accounts.map((a) => (
-          <button key={a.id} onClick={() => setForm({ id: a.id, name: a.name, kind: a.kind, color: a.color, opening: String(a.opening_balance_ugx ?? 0), openingDate: a.opening_date, number: a.account_number ?? "", active: a.active })}
-            className="press rounded-2xl border border-rule bg-paper-raised p-4 text-left shadow-sm" style={{ borderLeft: `6px solid ${a.color}` }}>
-            <div className="flex items-center justify-between">
-              <span className="font-semibold">{a.name}</span>
-              <span className="text-[11px] text-ink-faint">{KINDS[a.kind] ?? a.kind}{a.active ? "" : ", hidden"}</span>
-            </div>
-            <div className="mt-2 text-xl font-semibold"><Money amount={balances[a.id] ?? 0} /></div>
-            <div className="mt-1 text-[11px] text-ink-faint">Opening {Number(a.opening_balance_ugx).toLocaleString("en-UG")} on {a.opening_date}{a.account_number ? `, no. ${a.account_number}` : ""}</div>
-          </button>
+          <div key={a.id} className="surface relative p-4 pl-6">
+            <span className="absolute inset-y-3 left-2 w-1.5 rounded" style={{ background: a.color }} aria-hidden />
+            <div className="flex items-baseline justify-between gap-2"><h2 className="text-[15px] font-bold">{a.name}</h2><span className="text-sm text-ink-soft">{KINDS[a.kind] ?? a.kind}{a.active ? "" : ", hidden"}</span></div>
+            <p className={`display num mt-1.5 text-2xl ${(balances[a.id] ?? 0) < 0 ? "text-signal" : ""}`}>{(balances[a.id] ?? 0).toLocaleString("en-GB")}</p>
+            <p className="mt-1 text-sm text-ink-soft">Opened with {Number(a.opening_balance_ugx).toLocaleString("en-GB")} on {dayLabel(a.opening_date)}{a.account_number ? `, no. ${a.account_number}` : ""}</p>
+            <div className="mt-3 flex flex-wrap gap-2"><Link className="tab-btn focus-ring" to={`/app/finance/cashbook?account=${a.id}`}>See its entries</Link><button type="button" className="tab-btn focus-ring" onClick={() => setForm({ id: a.id, name: a.name, kind: a.kind, color: a.color, opening: String(a.opening_balance_ugx ?? 0), openingDate: a.opening_date, number: a.account_number ?? "", active: a.active })}>Edit</button></div>
+          </div>
         ))}
       </div>
       <p className="mt-4 text-xs text-ink-soft">Transfers move money between your own accounts. They never count as income or spending. Any bank or mobile money fee is saved as its own charge line.</p>

@@ -199,19 +199,7 @@ export default function FinanceOffice() {
                     <input type="checkbox" disabled={!canEdit} checked={!!p.vat_registered} onChange={(e) => setP({ ...p, vat_registered: e.target.checked })} />
                     <span>Site 99 is registered for VAT with URA</span>
                   </label>
-                  <label className="text-sm">
-                    <span className="text-xs text-ink-soft">Standard VAT rate</span>
-                    <select
-                      className={field}
-                      disabled={!canEdit}
-                      value={String(p.default_vat_rate ?? 0.18)}
-                      onChange={(e) => setP({ ...p, default_vat_rate: Number(e.target.value) })}
-                    >
-                      <option value="0.18">18%</option>
-                      <option value="0">0% (exempt)</option>
-                    </select>
-                    <span className="mt-1 block text-[11px] text-ink-faint">Used as the starting VAT on new invoices. Each contract still decides if VAT applies.</span>
-                  </label>
+                  <p className="self-center text-sm text-ink-soft">VAT is never added by itself. Choose it on an invoice when it applies. Ticking this turns on the VAT return under Tax.</p>
                 </>
               )}
             </div>

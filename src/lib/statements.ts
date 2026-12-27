@@ -27,6 +27,7 @@ export type Statements = {
   loanRepayments: number;
   moneyLent: number;
   drawings: number;
+  lentBack: number;
   operating: number;
   investing: number;
   financing: number;
@@ -44,7 +45,7 @@ export function liveEntries<T extends StatementEntry>(rows: T[]): T[] {
 export function buildStatements(rows: StatementEntry[]): Statements {
   const s: Statements = {
     revenue: 0, runningCosts: 0, taxPaid: 0, profit: 0, capitalSpend: 0, refunds: 0, loansIn: 0,
-    ownerCapital: 0, loanRepayments: 0, moneyLent: 0, drawings: 0, operating: 0, investing: 0,
+    ownerCapital: 0, loanRepayments: 0, moneyLent: 0, drawings: 0, lentBack: 0, operating: 0, investing: 0,
     financing: 0, netCash: 0, costsByCategory: {}, revenueByCategory: {},
   };
   for (const r of liveEntries(rows)) {
@@ -53,6 +54,8 @@ export function buildStatements(rows: StatementEntry[]): Statements {
       if (r.category === "loan_in") s.loansIn += a;
       else if (r.category === "owner_capital") s.ownerCapital += a;
       else if (r.category === "refund") s.refunds += a;
+      // Money we lent coming home is not income.
+      else if (r.category === "loan" || r.category === "loan_repayment") s.lentBack += a;
       else if (!NOT_REVENUE_IN.has(r.category)) {
         s.revenue += a;
         s.revenueByCategory[r.category] = (s.revenueByCategory[r.category] ?? 0) + a;
@@ -72,7 +75,7 @@ export function buildStatements(rows: StatementEntry[]): Statements {
   s.profit = s.revenue - s.runningCosts;
   s.operating = s.revenue + s.refunds - s.runningCosts - s.taxPaid;
   s.investing = -s.capitalSpend;
-  s.financing = s.loansIn + s.ownerCapital - s.loanRepayments - s.moneyLent - s.drawings;
+  s.financing = s.loansIn + s.ownerCapital + s.lentBack - s.loanRepayments - s.moneyLent - s.drawings;
   s.netCash = s.operating + s.investing + s.financing;
   return s;
 }

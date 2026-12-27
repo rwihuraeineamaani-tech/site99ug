@@ -83,7 +83,6 @@ export default function PaymentBoardPanel({ onChanged }: { onChanged?: () => voi
     const names: Record<string, string> = {};
     (team ?? []).forEach((t) => (names[t.user_id] = t.display_name || t.email || "Team member"));
     setWallets(((wl as Wallet[]) ?? []));
-    setWalletId((w) => w || (wl?.[0]?.id ?? ""));
     const seen = new Set<string>();
     setApprovers(
       ((roleRows as { user_id: string }[]) ?? [])
@@ -138,6 +137,7 @@ export default function PaymentBoardPanel({ onChanged }: { onChanged?: () => voi
 
   const pay = async () => {
     if (!open) return;
+    if (!walletId) return toast.error("Choose the account the money left.");
     if (!walletId) return toast.error("Say which account the money left.");
     if (!/^\d{6}$/.test(pin)) return toast.error("Enter your six-digit payment PIN.");
     if (!reference.trim()) return toast.error("A transaction ID is required as evidence.");

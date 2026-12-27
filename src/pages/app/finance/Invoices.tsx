@@ -71,7 +71,7 @@ const emptyDraft = (direction: InvoiceDirection): Draft => ({
   issue_date: todayISO(),
   due_date: "",
   period_label: "",
-  vatRate: 0.18,
+  vatRate: 0,
   note: "",
   recurring: false,
   recur_day: 1,
@@ -283,6 +283,7 @@ export default function Invoices() {
 
   const doSettle = async () => {
     if (!settle) return;
+    if (!settle?.wallet) return toast.error("Choose the account the money landed in.");
     if (!(await requirePin())) return;
     const amount = Math.round(Number(settle.amount));
     if (!settle.wallet) return toast.error("Which account did the money land in?");
@@ -396,7 +397,6 @@ export default function Invoices() {
                 const due = new Date(`${d.issue_date}T12:00:00`);
                 due.setDate(due.getDate() + (prof.invoice_due_days ?? 7));
                 d.due_date = due.toISOString().slice(0, 10);
-                d.vatRate = prof.default_vat_rate ?? d.vatRate;
               }
               setDraft(d);
             }}>
@@ -522,8 +522,8 @@ export default function Invoices() {
             <label className="text-sm">
               <span className="eyebrow text-ink-faint">VAT</span>
               <select className={field} value={draft.vatRate} onChange={(e) => setDraft({ ...draft, vatRate: Number(e.target.value) })}>
-                <option value={0.18}>18% standard</option>
                 <option value={0}>No VAT</option>
+                <option value={0.18}>Add 18% VAT</option>
               </select>
             </label>
             <ScanField
@@ -680,7 +680,7 @@ export default function Invoices() {
             action: (
               <>
                 {inv.direction === "out" && open && inv.status !== "draft" && (
-                  <button type="button" className="tab-btn focus-ring" onClick={() => setSettle({ inv, wallet: wallets[0]?.id ?? "", amount: String(outstanding(inv)), reference: "", note: "" })}>Record money in</button>
+                  <button type="button" className="tab-btn focus-ring" onClick={() => setSettle({ inv, wallet: "", amount: String(outstanding(inv)), reference: "", note: "" })}>Record money in</button>
                 )}
                 <button type="button" className="tab-btn focus-ring" aria-expanded={openId === inv.id} onClick={() => setOpenId(openId === inv.id ? null : inv.id)}>{openId === inv.id ? "Close" : "Open"}</button>
               </>
@@ -741,7 +741,7 @@ export default function Invoices() {
                       {inv.status !== "paid" && inv.status !== "void" && (
                         <button
                           className={pill}
-                          onClick={() => setSettle({ inv, wallet: wallets[0]?.id ?? "", amount: String(outstanding(inv)), reference: "", note: "" })}
+                          onClick={() => setSettle({ inv, wallet: "", amount: String(outstanding(inv)), reference: "", note: "" })}
                         >
                           Record money in
                         </button>

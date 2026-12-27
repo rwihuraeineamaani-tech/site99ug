@@ -1,3 +1,5 @@
+import { loadDocProfile } from "@/lib/financeDocs";
+import { liveEntries } from "@/lib/statements";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import FinancePage from "@/components/finance/FinancePage";
@@ -15,37 +17,44 @@ import {
   type CashRow,
 } from "@/lib/tax";
 
-type Tab = "vat" | "annual" | "guide";
+type Tab = "annual" | "withholding" | "vat" | "guide";
+
+/** The tax year runs July to June and is named by the year it starts in. */
+const taxYearOf = (iso: string) => String(Number(iso.slice(0, 4)) - (Number(iso.slice(5, 7)) < 7 ? 1 : 0));
+const taxYearLabel = (y: string) => `July ${y} to June ${Number(y) + 1}`;
 
 const pill = "press rounded-full border border-rule bg-paper-raised px-3 py-1.5 text-xs font-semibold focus-ring";
-const on = "border-transparent bg-ink text-paper";
 
 const ug = (n: number) => `UGX ${Math.round(n).toLocaleString("en-UG")}`;
 
 export default function Filing() {
-  const [tab, setTab] = useState<Tab>("vat");
+  const [tab, setTab] = useState<Tab>("annual");
   const [month, setMonth] = useState(todayISO().slice(0, 7));
-  const [year, setYear] = useState(todayISO().slice(0, 4));
+  const [year, setYear] = useState(() => taxYearOf(todayISO()));
+  const [registered, setRegistered] = useState(false);
   const [monthRows, setMonthRows] = useState<CashRow[]>([]);
   const [yearRows, setYearRows] = useState<CashRow[]>([]);
   const [openBucket, setOpenBucket] = useState<string | null>(null);
 
   const cols =
-    "id, direction, amount_ugx, entry_date, category, counterparty_name, counterparty_kind, reference, note, attachment_path";
+    "id, direction, amount_ugx, entry_date, category, counterparty_name, counterparty_kind, reference, note, attachment_path, reverses_id, transfer_group_id";
 
   const load = useCallback(async () => {
     const { from, to } = monthBounds(month);
-    const [m, y] = await Promise.all([
+    const [m, y, p] = await Promise.all([
       supabase.from("cashbook_entries").select(cols).gte("entry_date", from).lt("entry_date", to).order("entry_date"),
       supabase
         .from("cashbook_entries")
         .select(cols)
-        .gte("entry_date", `${year}-01-01`)
-        .lte("entry_date", `${year}-12-31`)
+        .gte("entry_date", `${year}-07-01`)
+        .lt("entry_date", `${Number(year) + 1}-07-01`)
         .order("entry_date"),
+      loadDocProfile(),
     ]);
-    setMonthRows((m.data as CashRow[]) ?? []);
-    setYearRows((y.data as CashRow[]) ?? []);
+    setRegistered(!!p.vat_registered);
+    // A reversed line and its reversal cancel out, so neither is income or a cost.
+    setMonthRows(liveEntries((m.data as unknown as CashRow[]) ?? []));
+    setYearRows(liveEntries((y.data as unknown as CashRow[]) ?? []));
   }, [month, year]);
 
   useEffect(() => {
@@ -61,7 +70,7 @@ export default function Filing() {
   const exportCsv = () => {
     if (tab === "annual") {
       const rows: (string | number)[][] = [
-        ["Site 99, income tax working", year],
+        ["Site 99, income tax working", taxYearLabel(year)],
         [],
         ["Section", "Category", "Amount UGX", "Rate", "Allowance UGX", "Note"],
         ...pack.income.map((l) => ["Business income", l.label, l.amount, "", "", "Taxable"]),
@@ -123,7 +132,7 @@ export default function Filing() {
 
   const exportPdf = () => {
     const esc = (s: unknown) => String(s ?? "").replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c] as string));
-    const period = tab === "annual" ? `Year ended 31 December ${year}` : monthLabel(`${month}-01`);
+    const period = tab === "annual" ? taxYearLabel(year) : monthLabel(`${month}-01`);
     const title = tab === "annual" ? "Income tax return working" : "VAT return working";
     const rows = tab === "annual" ? yearRows : monthRows;
 
@@ -259,11 +268,11 @@ ${rows
   return (
     <FinancePage
       title="Tax."
-      lede="The VAT return and the income tax working, built from the cashbook and ready for the accountant."
+      lede="The income tax working and withholding, built from the cashbook and ready for the accountant."
       path="/app/finance/filing"
       actions={
         <div className="flex flex-wrap gap-2">
-          {tab !== "guide" && (
+          {(tab === "annual" || tab === "vat") && (
             <>
               <button className={pill} onClick={exportCsv}>
                 Data file (CSV)
@@ -277,17 +286,11 @@ ${rows
       }
     >
       <div className="flex flex-wrap items-center gap-2 mb-8">
-        <button className={`${pill} ${tab === "vat" ? on : ""}`} onClick={() => setTab("vat")}>
-          Monthly VAT
-        </button>
-        <button className={`${pill} ${tab === "annual" ? on : ""}`} onClick={() => setTab("annual")}>
-          Annual income tax
-        </button>
-        <button className={`${pill} ${tab === "guide" ? on : ""}`} onClick={() => setTab("guide")}>
-          How tax works for us
-        </button>
+        {([["annual", "Income tax"], ["withholding", "Withholding"], ...(registered ? [["vat", "VAT return"]] : []), ["guide", "How tax works"]] as [Tab, string][]).map(([k, l]) => (
+          <button key={k} type="button" role="tab" aria-selected={tab === k} className={`tab-btn focus-ring ${tab === k ? "hero-ink" : ""}`} onClick={() => setTab(k)}>{l}</button>
+        ))}
         <span className="ml-auto" />
-        {tab === "vat" && (
+        {(tab === "vat" || tab === "withholding") && (
           <input
             type="month"
             value={month}
@@ -296,14 +299,9 @@ ${rows
           />
         )}
         {tab === "annual" && (
-          <input
-            type="number"
-            value={year}
-            min={2020}
-            max={2100}
-            onChange={(e) => setYear(e.target.value)}
-            className="w-28 rounded-lg border border-rule bg-paper-raised px-3 py-1.5 text-sm focus-ring"
-          />
+          <select aria-label="Tax year" value={year} onChange={(e) => setYear(e.target.value)} className="field min-h-11 !w-auto text-sm">
+            {Array.from({ length: 4 }, (_, i) => String(Number(taxYearOf(todayISO())) - i)).map((y) => <option key={y} value={y}>{taxYearLabel(y)}</option>)}
+          </select>
         )}
       </div>
 
@@ -333,6 +331,12 @@ ${rows
             </div>
           </div>
 
+          <p className="surface rounded-sm p-5 text-sm text-ink-soft">{FILING_DISCLAIMER}</p>
+        </div>
+      )}
+
+      {tab === "withholding" && (
+        <div className="space-y-6">
           <div>
             <SectionHeading index="03" title="Withholding tax to check" hint="Payments of UGX 1,000,000 or more" />
             <ul className="surface rounded-2xl overflow-hidden divide-y divide-rule">
@@ -348,7 +352,6 @@ ${rows
               {!wht.length && <li className="px-4 py-3 text-sm text-ink-soft">Nothing crossed the threshold this month.</li>}
             </ul>
           </div>
-
           <p className="surface rounded-sm p-5 text-sm text-ink-soft">{FILING_DISCLAIMER}</p>
         </div>
       )}
@@ -356,7 +359,7 @@ ${rows
       {tab === "annual" && (
         <div className="space-y-10">
           <div>
-            <SectionHeading index="01" title={`Year ${year}`} hint="Profit and the tax on it" />
+            <SectionHeading index="01" title={taxYearLabel(year)} hint="Profit and the tax on it" />
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
               {[
                 { label: "Business income", value: pack.incomeTotal },
@@ -382,7 +385,7 @@ ${rows
               {pack.income.map((l) => (
                 <li key={l.category} className="px-4 py-3 flex items-center gap-3">
                   <span>{l.label}</span>
-                  <span className="text-xs text-ink-faint">{l.rows.length} entries</span>
+                  <span className="text-xs text-ink-faint">{l.rows.length} {l.rows.length === 1 ? "entry" : "entries"}</span>
                   <Money amount={l.amount} className="ml-auto font-semibold" />
                 </li>
               ))}
@@ -396,7 +399,7 @@ ${rows
               {pack.deductible.map((l) => (
                 <li key={l.category} className="px-4 py-3 flex items-center gap-3">
                   <span>{l.label}</span>
-                  <span className="text-xs text-ink-faint">{l.rows.length} entries</span>
+                  <span className="text-xs text-ink-faint">{l.rows.length} {l.rows.length === 1 ? "entry" : "entries"}</span>
                   <Money amount={l.amount} className="ml-auto font-semibold" />
                 </li>
               ))}

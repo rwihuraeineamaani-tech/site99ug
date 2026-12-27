@@ -1,5 +1,8 @@
-import ScanField from "@/components/system/ScanField";
 import AttachFile from "@/components/system/AttachFile";
+import EntryForm, { type EntryStart } from "@/components/finance/EntryForm";
+import { EditEntry, SortAccountsLoader } from "@/components/finance/EntryFix";
+import { accountHint, balanceBefore, balancesNow, everyRow, loadAccounts, type Account, type Move } from "@/lib/accounts";
+import type { PastEntry } from "@/lib/entries";
 import CashbookSheet, { type SheetLine } from "@/components/finance/CashbookSheet";
 import { missingReceipts } from "@/lib/receipts";
 import PhoneCashbook, { type PhoneBookFilter } from "@/components/phone/PhoneCashbook";
@@ -14,11 +17,6 @@ import ContractDetail from "@/components/legal/ContractDetail";
 import { SectionHeading, Money, SearchInput, SelectFilter, StatusChip } from "@/components/system";
 import { useMyRoles } from "@/hooks/useMyRoles";
 import {
-  CAPEX_CATEGORIES,
-  COUNTERPARTY_KINDS,
-  INCOME_CATEGORIES,
-  NON_COST_CATEGORIES,
-  OPEX_CATEGORIES,
   SOURCE_LABEL,
   SPEND_LABEL,
   TAX_DISCLAIMER,
@@ -33,7 +31,6 @@ import {
   todayISO,
 } from "@/lib/finance";
 
-type Wallet = { id: string; name: string; kind: string; active: boolean; sort: number };
 type Entry = {
   id: string;
   wallet_id: string;
@@ -52,6 +49,11 @@ type Entry = {
   reverses_id: string | null;
   resident_contract_id: string | null;
   invoice_id: string | null;
+  tid?: string | null;
+  doc_number?: string | null;
+  reconciled_at?: string | null;
+  transfer_group_id?: string | null;
+  charge_for_id?: string | null;
 };
 type Contract = { id: string; resident_id: string; title: string | null; contract_type: string | null; status: string | null };
 type Inv = { id: string; number: string | null; resident_id: string | null; resident_contract_id: string | null; total_ugx: number; amount_paid_ugx: number; status: string };
@@ -85,8 +87,12 @@ export default function Cashbook() {
   const { canSeeFinance, has } = useMyRoles();
   const canLog = canSeeFinance || has("admin", "founder");
 
-  const [wallets, setWallets] = useState<Wallet[]>([]);
-  const [opening, setOpening] = useState(0);
+  const [wallets, setWallets] = useState<Account[]>([]);
+  const [moves, setMoves] = useState<(Move & PastEntry & { note: string | null })[]>([]);
+  const [accountId, setAccountId] = useState(() => new URLSearchParams(window.location.search).get("account") ?? "");
+  const [entry, setEntry] = useState<EntryStart | null>(null);
+  const [editing, setEditing] = useState<Entry | null>(null);
+  const [sorting, setSorting] = useState(false);
   const [showHelp, setShowHelp] = useState(false);
   const [rows, setRows] = useState<Entry[]>([]);
   const [txns, setTxns] = useState<Record<string, Txn>>({});
@@ -95,8 +101,6 @@ export default function Cashbook() {
   const [loading, setLoading] = useState(true);
   const [contracts, setContracts] = useState<Contract[]>([]);
   const [invoices, setInvoices] = useState<Inv[]>([]);
-  const [contractId, setContractId] = useState("");
-  const [invoiceId, setInvoiceId] = useState("");
   const [linking, setLinking] = useState<Entry | null>(null);
   const [viewContract, setViewContract] = useState<string | null>(null);
   const [linkResident, setLinkResident] = useState("");
@@ -109,33 +113,11 @@ export default function Cashbook() {
   const [sourceFilter, setSourceFilter] = useState("all");
   const [q, setQ] = useState("");
 
-  const [open, setOpen] = useState<"entry" | null>(null);
-  const [busy, setBusy] = useState(false);
-
-  // entry form
-  const [direction, setDirection] = useState<"in" | "out">("out");
-  const [walletId, setWalletId] = useState("");
-  const [amount, setAmount] = useState("");
-  const [date, setDate] = useState(todayISO());
-  const [category, setCategory] = useState("general");
-  const [who, setWho] = useState("");
-  const [whoKind, setWhoKind] = useState("supplier");
-  const [tagged, setTagged] = useState("");
-  const [note, setNote] = useState("");
-  const [reference, setReference] = useState("");
-  const [tid, setTid] = useState("");
-  const [charge, setCharge] = useState("");
-  const [file, setFile] = useState<File | null>(null);
-
   const load = useCallback(async () => {
     const { from, to } = monthBounds(month);
     const [w, b, e, r, p, t, rc, inv] = await Promise.all([
-      supabase.from("wallets").select("id, name, kind, active, sort").order("sort"),
-      supabase
-        .from("cashbook_entries")
-        .select("direction, amount_ugx, category")
-        .lt("entry_date", from)
-        .limit(100000),
+      loadAccounts(),
+      everyRow<Move & PastEntry & { note: string | null }>((a, z) => supabase.from("cashbook_entries").select("id, wallet_id, direction, amount_ugx, entry_date, category, counterparty_name, counterparty_kind, tid, reference, reverses_id, resident_id, charge_for_id, note").order("id").range(a, z)),
       supabase
         .from("cashbook_entries")
         .select("*")
@@ -160,32 +142,34 @@ export default function Cashbook() {
     ]);
     setContracts((rc.data as Contract[]) ?? []);
     setInvoices((inv.data as Inv[]) ?? []);
-    setWallets((w.data as Wallet[]) ?? []);
-    setOpening(
-      ((b.data as { direction: string; amount_ugx: number; category: string }[]) ?? [])
-        .filter((x) => x.category !== "transfer")
-        .reduce((sum, x) => sum + (x.direction === "in" ? 1 : -1) * Number(x.amount_ugx), 0)
-    );
+    setWallets(w);
+    setMoves(b);
     setRows((e.data as Entry[]) ?? []);
     setResidents(((r.data as Resident[]) ?? []).map((x) => ({ id: x.id, name: x.name })));
     setProjects((p.data as Project[]) ?? []);
     const map: Record<string, Txn> = {};
     ((t.data as Txn[]) ?? []).forEach((x) => (map[x.id] = x));
     setTxns(map);
-    if (!walletId && w.data?.length) setWalletId((w.data as Wallet[])[0].id);
     setLoading(false);
-  }, [month, walletId]);
+  }, [month]);
 
   useEffect(() => {
-    load();
+    load().catch((x) => toast.error((x as Error).message));
   }, [load]);
+
+  const balances = useMemo(() => balancesNow(wallets, moves), [wallets, moves]);
+  /** What the chosen account, or all of them, held when this month began. */
+  const opening = useMemo(() => wallets.filter((w) => !accountId || w.id === accountId).reduce((s, w) => s + balanceBefore(w, moves, monthBounds(month).from), 0), [wallets, moves, month, accountId]);
+  /** Moves between our own accounts only show when one account is open; across all of them they cancel out. */
+  const shown = useCallback((x: { wallet_id: string; category: string }) => (accountId ? x.wallet_id === accountId : x.category !== "transfer"), [accountId]);
+  const account = wallets.find((w) => w.id === accountId);
 
 
   const noReceipt = useMemo(() => missingReceipts(rows, txns), [rows, txns]);
   const filtered = useMemo(() => {
     const needle = q.trim().toLowerCase();
     return rows.filter((r) => {
-      if (r.category === "transfer") return false;
+      if (!shown(r)) return false;
       if (dirFilter !== "all" && r.direction !== dirFilter) return false;
       if (kindFilter !== "all") {
         if (r.direction !== "out") return false;
@@ -200,7 +184,7 @@ export default function Cashbook() {
         .filter(Boolean)
         .some((v) => String(v).toLowerCase().includes(needle));
     });
-  }, [rows, dirFilter, kindFilter, sourceFilter, q, txns, noReceipt]);
+  }, [rows, dirFilter, kindFilter, sourceFilter, q, txns, noReceipt, shown]);
 
   /** Oldest first, with a running balance carried from the opening balance. */
   const ledger = useMemo(() => {
@@ -254,79 +238,10 @@ export default function Cashbook() {
   const fromBoard = filtered.filter((r) => r.transaction_id);
   const unlinkedTxns = Object.values(txns).filter((t) => !rows.some((r) => r.transaction_id === t.id));
 
-  const resetEntry = () => {
-    setAmount("");
-    setWho("");
-    setNote("");
-    setReference("");
-    setTid("");
-    setCharge("");
-    setTagged("");
-    setContractId("");
-    setInvoiceId("");
-    setFile(null);
-  };
-
   const toggleMatched = async (id: string, on: boolean) => {
     if (!(await requirePin())) return;
     const { error } = await supabase.rpc("set_entry_reconciled", { _id: id, _on: on });
     if (error) return toast.error(error.message);
-    load();
-  };
-
-  const saveEntry = async () => {
-    if (!(await requirePin())) return;
-    const amt = Math.round(Number(amount));
-    if (!walletId || !amt || amt <= 0) return toast.error("Enter a real amount.");
-    if (!who.trim()) return toast.error(direction === "in" ? "Who sent the money?" : "Who was paid?");
-    const isMomo = wallets.find((w) => w.id === walletId)?.kind === "mobile_money";
-    if (isMomo && !tid.trim()) return toast.error("Mobile money needs a transaction ID (TID).");
-    setBusy(true);
-    let path: string | null = null;
-    if (file) {
-      const clean = file.name.replace(/[^\w.\-]+/g, "-");
-      path = `${new Date().getFullYear()}/${crypto.randomUUID()}-${clean}`;
-      const up = await supabase.storage.from("cashbook-receipts").upload(path, file);
-      if (up.error) {
-        setBusy(false);
-        return toast.error(up.error.message);
-      }
-    }
-    const { data: newId, error } = await supabase.rpc("log_cashbook_entry", {
-      _wallet_id: walletId,
-      _direction: direction,
-      _amount: amt,
-      _entry_date: date,
-      _category: category,
-      _counterparty_name: who,
-      _counterparty_kind: whoKind,
-      _resident_id: tagged.startsWith("r:") ? tagged.slice(2) : undefined,
-      _project_id: tagged.startsWith("p:") ? tagged.slice(2) : undefined,
-      _note: note || undefined,
-      _reference: reference || undefined,
-      _attachment_path: path ?? undefined,
-    });
-    if (!error && newId && (tid.trim() || Number(charge) > 0)) {
-      const d = await supabase.rpc("set_entry_payment_details", {
-        _id: newId as string,
-        _tid: tid.trim(),
-        _charge: Math.round(Number(charge) || 0),
-      });
-      if (d.error) toast.error(`Logged, but TID/charge not saved: ${d.error.message}`);
-    }
-    if (!error && newId && (contractId || invoiceId)) {
-      const l = await supabase.rpc("link_cashbook_entry", {
-        _entry_id: newId as string,
-        _contract_id: contractId || null,
-        _invoice_id: invoiceId || null,
-      } as never);
-      if (l.error) toast.error(`Logged, but not linked: ${l.error.message}`);
-    }
-    setBusy(false);
-    if (error) return toast.error(error.message);
-    toast.success("Logged in the cashbook.");
-    resetEntry();
-    setOpen(null);
     load();
   };
 
@@ -367,7 +282,7 @@ export default function Cashbook() {
   const phone = useMemo(() => {
     let bal = opening, inn = 0, out = 0;
     const lines = rows
-      .filter((r) => r.category !== "transfer")
+      .filter(shown)
       .reverse()
       .map((r) => {
         const isIn = r.direction === "in";
@@ -377,12 +292,12 @@ export default function Cashbook() {
         return {
           id: r.id, name: r.counterparty_name || "Not recorded", detail: r.note || catLabel(r.category), date: dayLabel(r.entry_date), dir: r.direction,
           amount: r.amount_ugx, balance: bal, matched: !!(r as { reconciled_at?: string | null }).reconciled_at,
-          hasReceipt: !!(r.attachment_path || (r.transaction_id && txns[r.transaction_id]?.invoice_path)), needsReceipt: noReceipt.has(r.id), reversal: !!r.reverses_id,
+          hasReceipt: !!(r.attachment_path || (r.transaction_id && txns[r.transaction_id]?.invoice_path)), needsReceipt: noReceipt.has(r.id), reversal: !!r.reverses_id, account: accountId ? undefined : wallets.find((w) => w.id === r.wallet_id)?.name,
         };
       })
       .reverse();
     return { lines, inn, out, closing: bal };
-  }, [rows, opening, txns, noReceipt]);
+  }, [rows, opening, txns, noReceipt, shown, accountId, wallets]);
   /* ---- the sheet on a computer: every line, oldest first, with the true running balance ---- */
   const [showTotals, setShowTotals] = useState(false);
   const sheet = useMemo<SheetLine[]>(() => {
@@ -404,6 +319,7 @@ export default function Cashbook() {
     phoneFilter === "all" ? true : phoneFilter === "open" ? !l.matched : phoneFilter === "norec" ? l.needsReceipt : l.dir === phoneFilter,
   );
 
+  const wrong = useMemo(() => { const by = Object.fromEntries(wallets.map((w) => [w.id, w])); return moves.filter((m) => !m.charge_for_id && accountHint(m.note, by[m.wallet_id], wallets)); }, [moves, wallets]);
   const contractById = useMemo(() => Object.fromEntries(contracts.map((c) => [c.id, c])), [contracts]);
   const invoiceById = useMemo(() => Object.fromEntries(invoices.map((i) => [i.id, i])), [invoices]);
   const canLink = canLog || has("managing_director");
@@ -468,9 +384,6 @@ export default function Cashbook() {
     );
   };
 
-  const activeRule = taxRule(category);
-  const tagResident = tagged.startsWith("r:") ? tagged.slice(2) : "";
-
   return (
     <FinancePage
       title="Cashbook."
@@ -480,13 +393,26 @@ export default function Cashbook() {
       actions={
         canLog ? (
           <>
-            <button className={solid} onClick={() => setOpen("entry")}>
-              Log an entry
-            </button>
+            <button className="tab-btn focus-ring" onClick={() => setEntry({ mode: "move", accountId })}>Move money</button>
+            <button className="ctl ctl-solid focus-ring min-h-11 px-5 text-sm font-bold" onClick={() => setEntry({ mode: "out", accountId })}>Log an entry</button>
           </>
         ) : null
       }
     >
+      <div className="no-scrollbar mb-3.5 flex max-w-full gap-2 overflow-x-auto p-0.5" role="tablist" aria-label="Accounts">
+        {[{ id: "", name: "All accounts", color: "" }, ...wallets.filter((w) => w.active || balances[w.id])].map((w) => (
+          <button key={w.id} type="button" role="tab" aria-selected={accountId === w.id} onClick={() => setAccountId(w.id)} className={`tab-btn focus-ring shrink-0 !justify-start !text-left ${accountId === w.id ? "hero-ink" : ""}`}>
+            {w.color && <span className="mr-2 h-7 w-1 shrink-0 rounded" style={{ background: w.color }} aria-hidden />}
+            <span><span className="block text-sm font-bold leading-tight">{w.name}</span><span className="num block text-xs font-medium">{(w.id ? balances[w.id] ?? 0 : Object.values(balances).reduce((a, b) => a + b, 0)).toLocaleString("en-GB")}</span></span>
+          </button>
+        ))}
+      </div>
+      {canLog && wrong.length > 0 && (
+        <div className="surface mb-3.5 flex flex-wrap items-center gap-3 !border-signal/50 p-4">
+          <p className="min-w-0 flex-1 basis-60 text-[15px]"><strong>{wrong.length} {wrong.length === 1 ? "line looks" : "lines look"} like the wrong account.</strong> Their notes mention another one.</p>
+          <button type="button" className="ctl ctl-solid focus-ring min-h-11 px-5 text-sm font-bold" onClick={() => setSorting(true)}>Check the accounts</button>
+        </div>
+      )}
       <div className="md:hidden">
         <PhoneCashbook
           month={month}
@@ -499,7 +425,10 @@ export default function Cashbook() {
           onFilter={setPhoneFilter}
           counts={{ open: phone.lines.filter((l) => !l.matched).length, norec: noReceipt.size }}
           canLog={canLog}
-          onLog={() => setOpen("entry")}
+          onLog={() => setEntry({ mode: "out", accountId })}
+          onMove={() => setEntry({ mode: "move", accountId })}
+          onEdit={(id) => setEditing(byId(id) ?? null)}
+          account={account?.name}
           onMatch={toggleMatched}
           onReceipt={(id) => {
             const r = rows.find((x) => x.id === id);
@@ -519,7 +448,7 @@ export default function Cashbook() {
         <CashbookSheet
           month={month} onMonth={setMonth} lines={sheet} opening={opening} canLog={canLog} canLink={canLink}
           showTotals={showTotals} showHelp={showHelp} onTotals={() => setShowTotals((v) => !v)} onHelp={() => setShowHelp((v) => !v)}
-          onNew={() => setOpen("entry")} onMatch={toggleMatched} onExport={exportCsv}
+          title={account ? account.name : "All accounts"} onNew={() => setEntry({ mode: "out", accountId })} onMove={() => setEntry({ mode: "move", accountId })} onEdit={(id) => setEditing(byId(id) ?? null)} onSort={() => setSorting(true)} onMatch={toggleMatched} onExport={exportCsv}
           onLink={(id) => { const r = byId(id); if (r) openLink(r); }}
           onReverse={(id) => { const r = byId(id); if (r) reverse(r); }}
           onReceipt={(id) => { const r = byId(id); if (r?.attachment_path) openReceipt(r.attachment_path); else if (r?.transaction_id && txns[r.transaction_id]?.invoice_path) openReceipt(txns[r.transaction_id].invoice_path as string, "finance-files"); }}
@@ -547,7 +476,7 @@ export default function Cashbook() {
             </div>
             <div>
               <h3 className="mb-1 font-semibold text-ink">Transfers</h3>
-              <p>Moving money between our own accounts goes through Finance, Accounts, Transfer. It shows on both accounts and never counts as income or spending.</p>
+              <p>Moving money between our own accounts goes through Move money. It shows on both accounts and never counts as income or spending.</p>
             </div>
             <div>
               <h3 className="mb-1 font-semibold text-ink">Mistakes</h3>
@@ -870,195 +799,15 @@ export default function Cashbook() {
 
       </div>
 
-      {open === "entry" && (
-        <div className="fixed inset-0 z-50 grid place-items-center bg-ink/40 p-4" onClick={() => setOpen(null)}>
-          <div
-            className="surface w-full max-w-lg rounded-sm p-6 max-h-[90vh] overflow-y-auto"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <SectionHeading index="—" title="Log an entry" />
-            <div className="flex gap-2 mb-4">
-              {(["out", "in"] as const).map((d) => (
-                <button
-                  key={d}
-                  onClick={() => {
-                    setDirection(d);
-                    setCategory(d === "in" ? "client_payment" : "general");
-                  }}
-                  className={`tab-btn focus-ring ${direction === d ? "hero-ink" : ""}`}
-                >
-                  {d === "in" ? "Money in" : "Money out"}
-                </button>
-              ))}
-            </div>
-            <div className="grid gap-3 sm:grid-cols-2">
-              <label className="text-xs">
-                <span className="eyebrow text-ink-faint">Amount (UGX)</span>
-                <input className={field} inputMode="numeric" value={amount} onChange={(e) => setAmount(e.target.value)} />
-              </label>
-              <label className="text-xs">
-                <span className="eyebrow text-ink-faint">Date</span>
-                <input type="date" className={field} value={date} onChange={(e) => setDate(e.target.value)} />
-              </label>
-              <label className="text-xs">
-                <span className="eyebrow text-ink-faint">Category</span>
-                <select className={field} value={category} onChange={(e) => setCategory(e.target.value)}>
-                  {direction === "in" ? (
-                    INCOME_CATEGORIES.map((c) => (
-                      <option key={c} value={c}>
-                        {catLabel(c)}
-                      </option>
-                    ))
-                  ) : (
-                    <>
-                      <optgroup label="Running costs (opex)">
-                        {OPEX_CATEGORIES.map((c) => (
-                          <option key={c} value={c}>
-                            {catLabel(c)}
-                          </option>
-                        ))}
-                      </optgroup>
-                      <optgroup label="Capital spend (capex)">
-                        {CAPEX_CATEGORIES.map((c) => (
-                          <option key={c} value={c}>
-                            {catLabel(c)}
-                          </option>
-                        ))}
-                      </optgroup>
-                      <optgroup label="Not a cost">
-                        {NON_COST_CATEGORIES.map((c) => (
-                          <option key={c} value={c}>
-                            {catLabel(c)}
-                          </option>
-                        ))}
-                      </optgroup>
-                    </>
-                  )}
-                </select>
-              </label>
-              <div className="sm:col-span-2 rounded-sm border border-rule bg-paper-sunken p-3">
-                <div className="flex flex-wrap items-center gap-2">
-                  {direction === "out" ? (
-                    <StatusChip tone={spendTone(activeRule.spend)} value={SPEND_LABEL[activeRule.spend]} />
-                  ) : (
-                    <StatusChip
-                      tone={activeRule.income === "taxable" ? "violet" : "neutral"}
-                      value={activeRule.income === "taxable" ? "Taxable income" : "Not taxable income"}
-                    />
-                  )}
-                </div>
-                <p className="mt-2 text-[11px] text-ink-soft leading-relaxed">{activeRule.treatment}</p>
-                <p className="mt-1 text-[11px] text-ink-faint">
-                  VAT: {activeRule.vat} · Withholding: {activeRule.wht}
-                </p>
-              </div>
-              <label className="text-xs">
-                <span className="eyebrow text-ink-faint">{direction === "in" ? "Received from" : "Paid to"}</span>
-                <input className={field} value={who} onChange={(e) => setWho(e.target.value)} />
-              </label>
-              <label className="text-xs">
-                <span className="eyebrow text-ink-faint">They are a</span>
-                <select className={field} value={whoKind} onChange={(e) => setWhoKind(e.target.value)}>
-                  {COUNTERPARTY_KINDS.map((k) => (
-                    <option key={k} value={k}>
-                      {catLabel(k)}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label className="text-xs sm:col-span-2">
-                <span className="eyebrow text-ink-faint">Belongs to (optional)</span>
-                <select className={field} value={tagged} onChange={(e) => { setTagged(e.target.value); setContractId(""); setInvoiceId(""); }}>
-                  <option value="">Not tagged</option>
-                  <optgroup label="Residents">
-                    {residents.map((r) => (
-                      <option key={r.id} value={`r:${r.id}`}>
-                        {r.name}
-                      </option>
-                    ))}
-                  </optgroup>
-                  <optgroup label="Projects">
-                    {projects.map((p) => (
-                      <option key={p.id} value={`p:${p.id}`}>
-                        {p.title}
-                      </option>
-                    ))}
-                  </optgroup>
-                </select>
-              </label>
-
-              {tagResident && (
-                <>
-                  <label className="text-xs">
-                    <span className="eyebrow text-ink-faint">Contract (optional)</span>
-                    <select className={field} value={contractId} onChange={(e) => { setContractId(e.target.value); setInvoiceId(""); }}>
-                      <option value="">No contract</option>
-                      {contracts.filter((c) => c.resident_id === tagResident).map((c) => (
-                        <option key={c.id} value={c.id}>{contractLabel(c)}{c.status ? ` · ${c.status}` : ""}</option>
-                      ))}
-                    </select>
-                  </label>
-                  <label className="text-xs">
-                    <span className="eyebrow text-ink-faint">Invoice (optional)</span>
-                    <select className={field} value={invoiceId} onChange={(e) => {
-                      setInvoiceId(e.target.value);
-                      const i = invoices.find((x) => x.id === e.target.value);
-                      if (i?.resident_contract_id) setContractId(i.resident_contract_id);
-                    }}>
-                      <option value="">No invoice</option>
-                      {invoices
-                        .filter((i) => i.resident_id === tagResident && (!contractId || i.resident_contract_id === contractId))
-                        .map((i) => (
-                          <option key={i.id} value={i.id}>
-                            {i.number ?? "Draft"} · {i.total_ugx.toLocaleString("en-UG")} · {i.status.replace("_", " ")}
-                          </option>
-                        ))}
-                    </select>
-                  </label>
-                </>
-              )}
-              <label className="text-xs">
-                <span className="eyebrow text-ink-faint">Reference, invoice or EFRIS number</span>
-                <input className={field} value={reference} onChange={(e) => setReference(e.target.value)} />
-              </label>
-              <label className="text-xs">
-                <span className="eyebrow text-ink-faint">
-                  Transaction ID (TID){wallets.find((w) => w.id === walletId)?.kind === "mobile_money" ? ", required" : ""}
-                </span>
-                <input className={field} value={tid} onChange={(e) => setTid(e.target.value)} />
-              </label>
-              <label className="text-xs">
-                <span className="eyebrow text-ink-faint">Bank or mobile money charge (UGX)</span>
-                <input className={field} inputMode="numeric" value={charge} onChange={(e) => setCharge(e.target.value.replace(/[^\d]/g, ""))} />
-              </label>
-              <ScanField
-                label="Receipt (optional)"
-                labelClass="eyebrow text-ink-faint"
-                kind="receipt"
-                name={`receipt ${who}`}
-                file={file}
-                onChange={setFile}
-              />
-              <label className="text-xs sm:col-span-2">
-                <span className="eyebrow text-ink-faint">Note</span>
-                <textarea className={field} rows={2} value={note} onChange={(e) => setNote(e.target.value)} />
-              </label>
-            </div>
-            <p className="mt-3 text-[11px] text-ink-faint">
-              Paying an approved request, a monthly run line or a loan? Record it on the payment board instead, it
-              writes itself into the cashbook with its reference.
-            </p>
-            <div className="mt-5 flex justify-end gap-2">
-              <button className={pill} onClick={() => setOpen(null)}>
-                Cancel
-              </button>
-              <button className={solid} onClick={saveEntry} disabled={busy}>
-                {busy ? "Saving…" : "Log it"}
-              </button>
-            </div>
-          </div>
-        </div>
+      {entry && (
+        <EntryForm
+          start={entry} accounts={wallets} balances={balances} past={moves} residents={residents.map((x) => ({ id: x.id, label: x.name }))} projects={projects.map((x) => ({ id: x.id, label: x.title }))}
+          contracts={contracts.map((c) => ({ id: c.id, resident_id: c.resident_id, label: contractLabel(c) }))} invoices={invoices}
+          onClose={() => setEntry(null)} onSaved={() => { setEntry(null); load(); }}
+        />
       )}
+      {editing && <EditEntry entry={editing} accounts={wallets} balances={balances} residents={residents.map((x) => ({ id: x.id, label: x.name }))} projects={projects.map((x) => ({ id: x.id, label: x.title }))} onClose={() => setEditing(null)} onSaved={() => { setEditing(null); load(); }} />}
+      {sorting && <SortAccountsLoader accounts={wallets} onClose={() => setSorting(false)} onSaved={() => { setSorting(false); load(); }} />}
 
       <ContractDetail contractId={viewContract} onClose={() => setViewContract(null)} />
       {linking && (

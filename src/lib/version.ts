@@ -3,6 +3,21 @@ export type Release = { version: string; date: string; title: string; notes: str
 
 export const RELEASES: Release[] = [
   {
+    version: "2.9.0",
+    date: "2026-12-27",
+    title: "Every entry asks for its account, and proper accounting tools",
+    notes: [
+      "Logging an entry now starts with the account the money touched. Nothing is chosen for you, and it cannot be saved without one. The same goes for payments, money in on an invoice and loan repayments.",
+      "Open one account in the cashbook to see its own lines and its true balance. Every page now works out balances the same way.",
+      "Check the accounts lists old lines so you can put each one on the right account. It spots notes like paid in cash.",
+      "Split one payment into several lines, move money between accounts, edit what a line says, and get a warning when it may already be in the book.",
+      "Match a statement reads a bank or mobile money CSV, pairs it with the book, and shows what is missing and whether the balance agrees.",
+      "New reports: profit compared, who owes us and how late, who we owe, client statements, by client, by supplier, general ledger and trial balance. Each one downloads.",
+      "VAT is never added by itself any more, on offers, on invoices or under Tax.",
+      "Tax follows our July to June year and leaves out lines that were reversed.",
+    ],
+  },
+  {
     version: "2.8.0",
     date: "2026-12-27",
     title: "A new look, and finished videos in the system",

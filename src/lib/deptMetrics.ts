@@ -140,7 +140,7 @@ async function finance(): Promise<DeptBoard> {
       { title: "Money in vs money out", kind: "bar", money: true, xKey: "week", series: [{ key: "in", label: "In" }, { key: "out", label: "Out" }], data: weeks,
         explain: { what: "Cash received and cash paid out each week.", how: "Totals of cashbook credits and debits per week (Monday start).", good: "Most weeks the 'In' bar should be taller than 'Out'." } },
       { title: "Unpaid client invoices by age", kind: "hbar", money: true, xKey: "age", series: [{ key: "owed", label: "Owed" }], data: age, to: "/app/finance/invoices",
-        explain: { what: "Money clients still owe us, grouped by how late it is.", how: `Sent client invoices minus what has been paid, compared to the due date. VAT charged so far: UGX ${vat.toLocaleString()}.`, good: "Almost everything in 'Not due'. Anything 31+ days late needs a call today." } },
+        explain: { what: "Money clients still owe us, grouped by how late it is.", how: `Sent client invoices minus what has been paid, compared to the due date.${vat ? ` VAT charged so far: UGX ${vat.toLocaleString()}.` : ""}`, good: "Almost everything in 'Not due'. Anything 31+ days late needs a call today." } },
     ],
   };
 }

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { Link } from "react-router-dom";
-import { AlertTriangle, BarChart3, Check, CheckCheck, Copy, Download, FileText, HelpCircle, Link2, PanelRight, Plus, Printer, Receipt, Sigma, Undo2, type LucideIcon } from "lucide-react";
+import { AlertTriangle, ArrowLeftRight, BarChart3, Check, CheckCheck, Copy, Download, FileText, HelpCircle, Landmark, Link2, PanelRight, Pencil, Plus, Printer, Receipt, Sigma, Undo2, Upload, type LucideIcon } from "lucide-react";
 import { toast } from "sonner";
 import { calculate } from "@/lib/sheetFormula";
 import { cn } from "@/lib/utils";
@@ -12,6 +12,7 @@ export type SheetLine = {
 };
 type Props = {
   month: string; onMonth: (m: string) => void; lines: SheetLine[]; opening: number; canLog: boolean; canLink: boolean; showTotals: boolean; showHelp: boolean;
+  title: string; onMove: () => void; onEdit: (id: string) => void; onSort: () => void;
   onNew: () => void; onMatch: (id: string, on: boolean) => void; onLink: (id: string) => void; onReverse: (id: string) => void; onReceipt: (id: string) => void;
   attach: (id: string) => ReactNode; onExport: () => void; onTotals: () => void; onHelp: () => void;
 };
@@ -93,19 +94,19 @@ export default function CashbookSheet(p: Props) {
   return (
     <section aria-label="Cashbook sheet" className="surface mb-6 overflow-hidden !p-0 print:hidden">
       <div className="flex items-center gap-1 border-b border-rule px-3" role="tablist" aria-label="Cashbook menu">
-        <span className="pr-3 text-sm font-extrabold tracking-tight">Cashbook</span>
+        <span className="pr-3 text-sm font-extrabold tracking-tight">{p.title}</span>
         {TABS.map((t) => <button key={t} type="button" role="tab" aria-selected={tab === t} onClick={() => setTab(t)} className={cn("focus-ring min-h-11 border-b-2 px-3 text-sm font-semibold", tab === t ? "border-signal text-signal" : "border-transparent text-ink")}>{t}</button>)}
       </div>
       <div className="flex min-h-[78px] items-stretch overflow-x-auto border-b border-rule bg-paper-sunken/40" role="tabpanel" aria-label={tab}>
         {tab === "File" && <Group name="Take it out"><Btn icon={Download} label="Download" run={p.onExport} off={!p.lines.length} /><Btn icon={Printer} label="Print" run={() => printSheet(p.month, rows, inn, out, closing)} off={!rows.length} /></Group>}
         {tab === "Home" && <>
-          {p.canLog && <Group name="Entries"><Btn icon={Plus} label="New entry" run={p.onNew} /><Btn icon={Check} label={sel?.matched ? "Unmatch" : "Match"} run={() => sel && p.onMatch(sel.id, !sel.matched)} off={!sel} /><Btn icon={Undo2} label="Reverse" run={() => sel && p.onReverse(sel.id)} off={!sel || sel.reversal} /></Group>}
+          {p.canLog && <Group name="Entries"><Btn icon={Plus} label="New entry" run={p.onNew} /><Btn icon={ArrowLeftRight} label="Move money" run={p.onMove} /><Btn icon={Pencil} label="Edit" run={() => sel && p.onEdit(sel.id)} off={!sel} /><Btn icon={Check} label={sel?.matched ? "Unmatch" : "Match"} run={() => sel && p.onMatch(sel.id, !sel.matched)} off={!sel} /><Btn icon={Undo2} label="Reverse" run={() => sel && p.onReverse(sel.id)} off={!sel || sel.reversal} /></Group>}
           <Group name="This row">{p.canLink && <Btn icon={Link2} label="Link invoice" run={() => sel && p.onLink(sel.id)} off={!sel} />}<Btn icon={Receipt} label="Open receipt" run={() => sel && p.onReceipt(sel.id)} off={sel?.receipt !== "yes"} /><Btn icon={Copy} label="Copy" run={copy} off={!sel} /></Group>
           <Group name="Panel"><Btn icon={PanelRight} label="Details" run={() => setPanel((v) => !v)} on={panel} /><Btn icon={BarChart3} label="Totals" run={p.onTotals} on={p.showTotals} /></Group>
         </>}
         {tab === "Formulas" && <><Group name="Work out the column you are in"><Btn icon={Sigma} label="Sum" run={() => quick("SUM")} off={!rows.length} /><Btn icon={Sigma} label="Average" run={() => quick("AVERAGE")} off={!rows.length} /><Btn icon={Sigma} label="Largest" run={() => quick("MAX")} off={!rows.length} /><Btn icon={Sigma} label="Smallest" run={() => quick("MIN")} off={!rows.length} /><Btn icon={Sigma} label="Count" run={() => quick("COUNTA")} off={!rows.length} /></Group><p className="max-w-md self-center px-4 text-sm text-ink-soft">Or type your own below, like =SUM(G2:G9)-SUM(H2:H9). Answers are for you to read and are never saved in the book.</p></>}
-        {tab === "Data" && <div className="flex items-center px-2">{filters}</div>}
-        {tab === "Review" && <><Group name="Things to fix"><Btn icon={CheckCheck} label={`${open} not matched`} run={() => setShow(show === "open" ? "all" : "open")} on={show === "open"} /><Btn icon={AlertTriangle} label={`${norec} no receipt`} run={() => setShow(show === "norec" ? "all" : "norec")} on={show === "norec"} /></Group><Group name="Month end"><Btn icon={CheckCheck} label="Sign off" run={() => document.getElementById("month-close")?.scrollIntoView({ behavior: "smooth", block: "center" })} /></Group></>}
+        {tab === "Data" && <><Group name="Bring in"><Link to="/app/finance/match" className="focus-ring flex min-w-16 flex-col items-center gap-1 rounded-md px-2.5 py-2 text-xs font-semibold hover:bg-paper-sunken"><Upload className="h-4 w-4" aria-hidden />Bank statement</Link></Group><div className="flex items-center px-2">{filters}</div></>}
+        {tab === "Review" && <><Group name="Things to fix"><Btn icon={CheckCheck} label={`${open} not matched`} run={() => setShow(show === "open" ? "all" : "open")} on={show === "open"} /><Btn icon={AlertTriangle} label={`${norec} no receipt`} run={() => setShow(show === "norec" ? "all" : "norec")} on={show === "norec"} />{p.canLog && <Btn icon={Landmark} label="Check accounts" run={p.onSort} />}</Group><Group name="Month end"><Btn icon={CheckCheck} label="Sign off" run={() => document.getElementById("month-close")?.scrollIntoView({ behavior: "smooth", block: "center" })} /></Group></>}
         {tab === "View" && <Group name="Show"><Btn icon={PanelRight} label="Details" run={() => setPanel((v) => !v)} on={panel} /><Btn icon={BarChart3} label="Totals" run={p.onTotals} on={p.showTotals} /><Btn icon={HelpCircle} label="How it works" run={p.onHelp} on={p.showHelp} /></Group>}
       </div>
       <form className="flex items-center gap-2 border-b border-rule px-3 py-2" onSubmit={(e) => { e.preventDefault(); if (sum.trim()) work(sum); }}>
@@ -145,6 +146,7 @@ export default function CashbookSheet(p: Props) {
               {[["Date", sel.date], ["Account", sel.account], ["Category", sel.category], ["Number", sel.number], ["Transaction ID", sel.tid], ["Reference", sel.reference], ["Invoice", sel.invoice], ["Contract", sel.contract], ["Receipt", sel.receipt === "yes" ? "On file" : sel.receipt === "missing" ? "Missing" : "Not needed"], ["Statement", sel.matched ? "Matched" : "Not matched yet"], ["Came from", sel.fromBoard ? "Payment board" : "Logged by hand"]].filter(([, v]) => v).map(([k, v]) => <div key={k} className="py-2"><dt className="text-xs text-ink-soft">{k}</dt><dd className="break-words font-semibold">{v}</dd></div>)}
             </dl>
             <div className="mt-4 flex flex-wrap gap-2">
+              {p.canLog && <button type="button" className="tab-btn focus-ring" onClick={() => p.onEdit(sel.id)}>Edit</button>}
               {p.canLog && <button type="button" className="ctl ctl-solid focus-ring min-h-10 px-3 text-sm font-bold" onClick={() => p.onMatch(sel.id, !sel.matched)}>{sel.matched ? "Unmatch" : "Match"}</button>}
               {sel.receipt === "yes" && <button type="button" className="tab-btn focus-ring" onClick={() => p.onReceipt(sel.id)}><FileText className="h-4 w-4" aria-hidden /> Receipt</button>}
               {sel.receipt === "missing" && p.canLog && p.attach(sel.id)}

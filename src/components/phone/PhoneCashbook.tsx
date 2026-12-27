@@ -2,12 +2,12 @@ import AttachFile from "@/components/system/AttachFile";
 import { cn } from "@/lib/utils";
 import { PhoneButton, PhoneChips, PhoneEmpty, PhoneHeading, PhoneHero, PhoneTag, ugx } from "./kit";
 
-export type PhoneEntry = { id: string; name: string; detail: string; date: string; dir: string; amount: number; balance: number; matched: boolean; hasReceipt: boolean; needsReceipt: boolean; reversal: boolean };
+export type PhoneEntry = { id: string; name: string; detail: string; date: string; dir: string; amount: number; balance: number; matched: boolean; hasReceipt: boolean; needsReceipt: boolean; reversal: boolean; account?: string };
 export type PhoneBookFilter = "all" | "in" | "out" | "open" | "norec";
 
 /** The cashbook on a phone: money today, one card for each line, tick to match, add a receipt. */
 export default function PhoneCashbook({
-  month, onMonth, closing, inn, out, entries, filter, onFilter, counts, canLog, onLog, onMatch, onReceipt, onAttach,
+  month, onMonth, closing, inn, out, entries, filter, onFilter, counts, canLog, onLog, onMove, onEdit, account, onMatch, onReceipt, onAttach,
 }: {
   month: string;
   onMonth: (m: string) => void;
@@ -20,14 +20,17 @@ export default function PhoneCashbook({
   counts: { open: number; norec: number };
   canLog: boolean;
   onLog: () => void;
+  onMove: () => void;
+  onEdit: (id: string) => void;
+  account?: string;
   onMatch: (id: string, on: boolean) => void;
   onReceipt: (id: string) => void;
   onAttach: (id: string, f: File) => Promise<unknown>;
 }) {
   return (
     <div>
-      <PhoneHero label="Balance at the end of this month's lines" value={`UGX ${ugx(closing)}`} facts={[{ label: "Money in", value: ugx(inn) }, { label: "Money out", value: ugx(out) }]} />
-      {canLog && <PhoneButton look="red" className="mt-3 w-full" onClick={onLog}>Log an entry</PhoneButton>}
+      <PhoneHero label={account ? `${account}, end of this month` : "All accounts, end of this month"} value={`UGX ${ugx(closing)}`} facts={[{ label: "Money in", value: ugx(inn) }, { label: "Money out", value: ugx(out) }]} />
+      {canLog && <div className="mt-3 grid grid-cols-2 gap-2"><PhoneButton look="red" onClick={onLog}>Log an entry</PhoneButton><PhoneButton onClick={onMove}>Move money</PhoneButton></div>}
       <div className="mt-3">
         <PhoneChips<PhoneBookFilter> label="Show" value={filter} onChange={onFilter} options={[{ value: "all", label: "All" }, { value: "in", label: "In" }, { value: "out", label: "Out" }, { value: "open", label: `Not matched ${counts.open}` }, { value: "norec", label: `No receipt ${counts.norec}` }]} />
       </div>
@@ -46,8 +49,10 @@ export default function PhoneCashbook({
               <div className="min-w-0 flex-1">
                 <p className="text-base font-bold leading-snug text-ink">{e.name}</p>
                 <p className="text-sm leading-snug text-ink-soft">{e.date}, {e.detail}</p>
+                {e.account && <p className="text-sm font-semibold text-ink">{e.account}</p>}
                 <div className="mt-2 flex flex-wrap items-center gap-2">
                   {e.reversal && <PhoneTag>Reversal</PhoneTag>}
+                  {canLog && <button type="button" onClick={() => onEdit(e.id)} className="focus-ring min-h-11 rounded-md bg-paper-sunken px-3 text-sm font-semibold text-ink" aria-label={`Edit ${e.name}`}>Edit</button>}
                   {e.hasReceipt && <button type="button" onClick={() => onReceipt(e.id)} className="focus-ring min-h-11 rounded-md tag-ok px-3 text-sm font-semibold">See receipt</button>}
                   {canLog && e.needsReceipt && <AttachFile text="Add receipt" title="Scan the receipt" kind="receipt" name={`receipt ${e.name} ${e.date}`} onFile={(f) => onAttach(e.id, f)} className="min-h-11 rounded-md border-0 !bg-signal/10 text-sm text-signal !shadow-none" />}
                 </div>

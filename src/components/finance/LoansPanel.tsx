@@ -1,10 +1,14 @@
 import { useCallback, useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
+import AccountPicker from "@/components/finance/AccountPicker";
+import { balancesNow, loadAccounts, loadMoves, type Account } from "@/lib/accounts";
+import { today, wholeNumber } from "@/lib/entries";
 import { useFinanceLock } from "@/components/finance/FinanceLock";
 import { toast } from "sonner";
 import { SectionHeading, StatusChip, Money } from "@/components/system";
 import { useMyRoles } from "@/hooks/useMyRoles";
-import { LOAN_STATUS_LABEL, PAY_METHODS, dayLabel } from "@/lib/finance";
+import { LOAN_STATUS_LABEL, dayLabel } from "@/lib/finance";
 
 type Loan = {
   id: string;
@@ -42,10 +46,13 @@ const TONE: Record<string, "amber" | "teal" | "neutral" | "stop"> = {
 
 export default function LoansPanel({ onChanged }: { onChanged?: () => void }) {
   const { require: requirePin } = useFinanceLock();
-  const { canSeeFinance, isLeadership } = useMyRoles();
+  const { userId, canSeeFinance, isLeadership } = useMyRoles();
   const [loans, setLoans] = useState<Loan[]>([]);
   const [repayments, setRepayments] = useState<Repayment[]>([]);
   const [busy, setBusy] = useState(false);
+  const [accounts, setAccounts] = useState<Account[]>([]);
+  const [balances, setBalances] = useState<Record<string, number>>({});
+  const [paying, setPaying] = useState<{ loan: Loan; account: string; amount: string; date: string; tid: string } | null>(null);
 
   const [direction, setDirection] = useState("out");
   const [name, setName] = useState("");
@@ -63,10 +70,13 @@ export default function LoansPanel({ onChanged }: { onChanged?: () => void }) {
     ]);
     setLoans((ls as Loan[]) ?? []);
     setRepayments((rs as Repayment[]) ?? []);
+    const [a, m] = await Promise.all([loadAccounts(), loadMoves()]);
+    setAccounts(a);
+    setBalances(balancesNow(a, m));
   }, []);
 
   useEffect(() => {
-    load();
+    load().catch((x) => toast.error((x as Error).message));
   }, [load]);
 
   const add = async () => {
@@ -101,29 +111,35 @@ export default function LoansPanel({ onChanged }: { onChanged?: () => void }) {
     else load();
   };
 
-  const repay = async (loan: Loan) => {
-    if (!(await requirePin())) return;
-    const value = Number((window.prompt("How much was repaid (UGX)?") ?? "").replace(/[^\d]/g, ""));
-    if (!value) return;
-    const ref = window.prompt("Transaction ID (optional)") ?? "";
+  const paidFor = (id: string) =>
+    repayments.filter((r) => r.loan_id === id && r.paid_on).reduce((s, r) => s + r.amount_ugx, 0);
+
+  const repay = async () => {
+    if (!paying) return;
+    const value = wholeNumber(paying.amount), a = accounts.find((x) => x.id === paying.account), lent = paying.loan.direction === "out";
+    if (!a) return toast.error(lent ? "Choose the account the money came into." : "Choose the account the money left.");
+    if (!value) return toast.error("Enter the amount.");
+    if (a.kind === "mobile_money" && !paying.tid.trim()) return toast.error("Mobile money needs the transaction ID (TID) from the SMS.");
+    if (!userId || !(await requirePin())) return;
     setBusy(true);
-    const { error } = await supabase.rpc("record_loan_repayment", {
-      _loan_id: loan.id,
-      _amount: value,
-      _method: PAY_METHODS[0],
-      _method_reference: ref || undefined,
-    });
+    // The repayment is saved first because it can be taken back if the cashbook line fails.
+    const rep = await supabase.from("loan_repayments").insert({ loan_id: paying.loan.id, amount_ugx: value, paid_on: paying.date, note: paying.tid.trim() ? `TID ${paying.tid.trim()}` : null }).select("id").single();
+    if (rep.error || !rep.data) { setBusy(false); return toast.error(rep.error?.message ?? "The repayment was not saved."); }
+    const line = await supabase.from("cashbook_entries").insert({ wallet_id: a.id, direction: lent ? "in" : "out", amount_ugx: value, entry_date: paying.date, category: "loan_repayment", counterparty_name: paying.loan.counterparty_name, counterparty_kind: "other", tid: paying.tid.trim() || null, note: paying.loan.purpose ? `Loan: ${paying.loan.purpose}` : "Loan repayment", created_by: userId }).select("id");
+    if (line.error || !line.data?.length) {
+      await supabase.from("loan_repayments").delete().eq("id", rep.data.id);
+      setBusy(false);
+      return toast.error(line.error?.message ?? "The cashbook line was not saved, so nothing was recorded.");
+    }
+    if (paidFor(paying.loan.id) + value >= (paying.loan.agreed_total_ugx ?? paying.loan.principal_ugx)) await supabase.from("loans").update({ status: "settled" }).eq("id", paying.loan.id);
     setBusy(false);
-    if (error) return toast.error(error.message);
-    toast.success("Repayment recorded.");
+    setPaying(null);
+    toast.success(`Repayment saved on ${a.name}.`);
     load();
     onChanged?.();
   };
 
   if (!canSeeFinance && !isLeadership) return null;
-
-  const paidFor = (id: string) =>
-    repayments.filter((r) => r.loan_id === id && r.paid_on).reduce((s, r) => s + r.amount_ugx, 0);
 
   return (
     <section className="space-y-10">
@@ -195,7 +211,7 @@ export default function LoansPanel({ onChanged }: { onChanged?: () => void }) {
                 <StatusChip value={LOAN_STATUS_LABEL[l.status] ?? l.status} tone={TONE[l.status] ?? "neutral"} />
                 <div className="ml-auto flex items-center gap-2">
                   {l.status === "active" && (
-                    <button className={pill} disabled={busy} onClick={() => repay(l)}>
+                    <button className={pill} disabled={busy} onClick={() => setPaying({ loan: l, account: "", amount: "", date: today(), tid: "" })}>
                       Record repayment
                     </button>
                   )}
@@ -211,6 +227,21 @@ export default function LoansPanel({ onChanged }: { onChanged?: () => void }) {
           {loans.length === 0 && <li className="px-4 py-3 text-sm text-ink-soft">No loans on the books.</li>}
         </ul>
       </div>
+      {paying && (
+        <Dialog open onOpenChange={(o) => { if (!o && !busy) setPaying(null); }}>
+          <DialogContent className="max-h-[94dvh] overflow-y-auto !bg-paper-raised sm:max-w-xl md:p-7">
+            <DialogTitle className="display text-2xl">{paying.loan.direction === "out" ? `${paying.loan.counterparty_name} paid us back` : `Pay back ${paying.loan.counterparty_name}`}</DialogTitle>
+            <DialogDescription>UGX {Math.max(0, (paying.loan.agreed_total_ugx ?? paying.loan.principal_ugx) - paidFor(paying.loan.id)).toLocaleString("en-GB")} left on this loan.</DialogDescription>
+            <AccountPicker label={paying.loan.direction === "out" ? "Which account did it come into?" : "Which account did it leave?"} accounts={accounts} balances={balances} value={paying.account} onChange={(account) => setPaying({ ...paying, account })} />
+            <div className="grid gap-4 sm:grid-cols-2">
+              <label className="text-sm font-semibold text-ink-soft">Amount (UGX)<input className="field num mt-1.5 min-h-12 w-full text-base font-bold" inputMode="numeric" value={paying.amount} onChange={(e) => setPaying({ ...paying, amount: e.target.value ? wholeNumber(e.target.value).toLocaleString("en-GB") : "" })} /></label>
+              <label className="text-sm font-semibold text-ink-soft">Date<input type="date" max={today()} className="field mt-1.5 min-h-12 w-full text-base" value={paying.date} onChange={(e) => setPaying({ ...paying, date: e.target.value })} /></label>
+              <label className="text-sm font-semibold text-ink-soft sm:col-span-2">Transaction ID (TID)<input className="field mt-1.5 min-h-12 w-full text-base" value={paying.tid} onChange={(e) => setPaying({ ...paying, tid: e.target.value })} /></label>
+            </div>
+            <div className="flex justify-end gap-2"><button type="button" className="tab-btn focus-ring" disabled={busy} onClick={() => setPaying(null)}>Cancel</button><button type="button" className="ctl ctl-solid focus-ring min-h-12 px-6 text-[15px] font-bold" disabled={busy} onClick={repay}>{busy ? "Saving…" : "Save repayment"}</button></div>
+          </DialogContent>
+        </Dialog>
+      )}
     </section>
   );
 }
