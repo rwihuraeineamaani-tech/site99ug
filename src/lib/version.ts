@@ -12,6 +12,8 @@ export const RELEASES: Release[] = [
       "Add the signed copy to a contract already on file, and a receipt to a payment already logged.",
       "The cashbook can list every payment this month that has no receipt.",
       "On phones, Deals, Contracts, Cashbook and Payments have their own screens. Log a call, call or WhatsApp a contact, and see what could lose a deal.",
+      "Sales now has its own section in the menu: Sales today, Leads, Deals, Pipeline board, Follow-ups, Offers, Renewals, Partnerships and Sales reports.",
+      "Website leads show who is still waiting, and one press turns a lead into a deal. Contracts that are ending show in Renewals.",
       "Your phone bar now follows your job, even if you are also an administrator.",
     ],
   },

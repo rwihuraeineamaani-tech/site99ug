@@ -782,6 +782,8 @@ html.festive-on .public-shell :is(a, button)[class*="rounded-full"][class*="bg-"
 :root { --festive-lift: 0px; }
 @media (max-width: 767.98px) { html.mobile-nav { --festive-lift: 60px; } }
 .festive-toggle { bottom: calc(1rem + var(--festive-lift) + env(safe-area-inset-bottom)); }
+/* In the signed-in system on a computer it sits beside the gifts, clear of the side menu. */
+@media (min-width: 768px) { html.in-system .festive-toggle { left: auto; right: 9rem; } }
 .festive-gifts { bottom: calc(0.75rem + var(--festive-lift) + env(safe-area-inset-bottom)); }
 
 /* Signed-in system on phones: the snow button and gifts move into the Menu, so nothing floats over controls. */

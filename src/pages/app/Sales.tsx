@@ -7,17 +7,15 @@ import AdminShell from "@/components/admin/AdminShell";
 import { Button } from "@/components/ui/button";
 import { Money, SectionHeading, StatusChip } from "@/components/system";
 import { useMyRoles } from "@/hooks/useMyRoles";
+import { FollowupsPage, LeadsPage, RenewalsPage } from "@/components/sales/SalesPages";
+import { SALES_PAGES, followList, whenGroup, type SalesPageKey } from "@/lib/salesPages";
+import { daysLate } from "@/lib/phoneDeals";
 import PhoneDeals from "@/components/phone/PhoneDeals";
 import { SALES_STAGES, STAGE_LABEL, csvDownload, isFollowupLate, moveOpportunity, onboardOpportunity, weightedValue, type Opportunity, type SalesActivity, type SalesAssignment, type SalesFollowup, type SalesOffer, type SalesPackage, type SalesStage } from "@/lib/sales";
 
-type Tab = "overview" | "pipeline" | "opportunities" | "offers" | "partnerships" | "reports";
+type Tab = SalesPageKey;
 type Resident = { id: string; name: string };
 type Person = { user_id: string; display_name: string | null; email: string };
-const tabs: { key: Tab; label: string }[] = [
-  { key: "overview", label: "Overview" }, { key: "pipeline", label: "Pipeline" },
-  { key: "opportunities", label: "Opportunities" }, { key: "offers", label: "Offers" },
-  { key: "partnerships", label: "Partnerships" }, { key: "reports", label: "Forecast & reports" },
-];
 const field = "field text-sm";
 const blank = { journey: "new_client", organisation_name: "", contact_name: "", contact_email: "", contact_phone: "", source: "", service: "", resident_id: "", value_ugx: "", probability: "10", expected_close: "", next_action: "", next_action_at: "" };
 
@@ -25,7 +23,12 @@ export default function SalesPage() {
   const [params, setParams] = useSearchParams();
   const { userId, roles } = useMyRoles();
   const canDelete = roles.some((r) => ["admin", "founder", "managing_director"].includes(r));
-  const tab = (params.get("tab") as Tab) || "overview";
+  const asked = params.get("tab");
+  const tab: Tab = SALES_PAGES.find((x) => x.key === asked)?.key ?? "overview";
+  // Always name the page in the address, so the side menu can mark it.
+  useEffect(() => {
+    if (!SALES_PAGES.some((x) => x.key === asked)) setParams((p) => { const n = new URLSearchParams(p); n.set("tab", "overview"); return n; }, { replace: true });
+  }, [asked, setParams]);
   const selectedId = params.get("opportunity");
   const [rows, setRows] = useState<Opportunity[]>([]);
   const [offers, setOffers] = useState<SalesOffer[]>([]);
@@ -66,7 +69,7 @@ export default function SalesPage() {
   const weighted = open.reduce((n, o) => n + weightedValue(o), 0);
   const won = rows.filter((o) => o.status === "won");
   const closed = rows.filter((o) => o.status !== "open");
-  const late = followups.filter((f) => f.status === "open" && isFollowupLate(f.due_at));
+  const lateSteps = followList(rows, followups).filter((x) => whenGroup(x.at) === "Late");
   const ownerName = (id: string) => people.find((p) => p.user_id === id)?.display_name || people.find((p) => p.user_id === id)?.email || "Unassigned";
 
   const createOpportunity = async () => {
@@ -145,6 +148,8 @@ export default function SalesPage() {
     await load();
     return true;
   };
+  const openDeal = (id: string) => { setParams({ tab: "opportunities", opportunity: id }); window.scrollTo({ top: 0 }); };
+  const pageProps = { userId, deals: rows, openDeal, reload: load };
   const phoneDeals = ["overview", "pipeline", "opportunities"].includes(tab);
 
   const card = (o: Opportunity) => <button key={o.id} onClick={() => setParams({ tab: "opportunities", opportunity: o.id })} className="w-full text-left surface rounded-lg p-4 press focus-ring hover:bg-paper-raised">
@@ -154,7 +159,7 @@ export default function SalesPage() {
     <div className={`mt-3 text-xs ${new Date(o.next_action_at).getTime() < Date.now() ? "text-signal" : "text-ink-soft"}`}>{o.next_action} · {new Date(o.next_action_at).toLocaleDateString()}</div>
   </button>;
 
-  return <AdminShell title="Sales." eyebrow="Commercial" nav={tabs.map((t) => ({ ...t, onClick: () => setTab(t.key) }))} active={tab} phoneBare actions={<Button size="sm" onClick={() => setShowNew(true)}><Plus className="h-4 w-4" /> New opportunity</Button>}>
+  return <AdminShell title={`${SALES_PAGES.find((x) => x.key === tab)?.label}.`} eyebrow="Sales" phoneBare actions={<Button size="sm" onClick={() => setShowNew(true)}><Plus className="h-4 w-4" /> New opportunity</Button>}>
     {showNew && <div className="surface rounded-lg p-5 mb-8"><div className="flex items-center"><h2 className="display text-xl">Capture an opportunity</h2><Button variant="ghost" size="icon" className="ml-auto" onClick={() => setShowNew(false)}><X className="h-4 w-4" /></Button></div><div className="grid gap-4 md:grid-cols-3 mt-5">
       <label className="text-xs">Journey<select className={field} value={draft.journey} onChange={(e) => setDraft({ ...draft, journey: e.target.value })}><option value="new_client">New client</option><option value="existing_growth">Existing Resident growth</option><option value="partnership">Partnership</option></select></label>
       <label className="text-xs md:col-span-2">Organisation<input className={field} value={draft.organisation_name} onChange={(e) => setDraft({ ...draft, organisation_name: e.target.value })} /></label>
@@ -171,15 +176,18 @@ export default function SalesPage() {
           onAdd={() => { setShowNew(true); window.scrollTo({ top: 0 }); }}
           onLog={logCall} onStage={moveTo} onOffer={createOffer} onContact={saveContact} onOnboard={onboard}
           more={[
+            { label: "Leads", hint: "People who wrote through the website", go: () => setTab("leads") },
+            { label: "Follow-ups", hint: `${lateSteps.length} late`, go: () => setTab("followups") },
             { label: "Offers", hint: `${offers.length} so far`, go: () => setTab("offers") },
+            { label: "Renewals", hint: "Contracts that are ending", go: () => setTab("renewals") },
             { label: "Partnerships", hint: "Partner deals", go: () => setTab("partnerships") },
-            { label: "Forecast and reports", hint: "What may come in, by stage", go: () => setTab("reports") },
+            { label: "Sales reports", hint: "What may come in, by stage", go: () => setTab("reports") },
           ]}
         />
-      )) : <button type="button" className="focus-ring mb-3 min-h-11 text-base font-semibold" onClick={() => setTab("opportunities")}>← All deals</button>}
+      )) : <><button type="button" className="focus-ring mb-1 min-h-11 text-base font-semibold" onClick={() => setTab("opportunities")}>← All deals</button><h1 className="display mb-3 text-2xl">{SALES_PAGES.find((x) => x.key === tab)?.label}</h1></>}
     </div>
     <div className={phoneDeals ? "max-md:hidden" : undefined}>
-    {loading ? <p className="text-sm text-ink-soft">Loading…</p> : tab === "overview" ? <><div className="grid gap-4 md:grid-cols-4"><Metric label="Open pipeline" value={pipeline} money /><Metric label="Weighted forecast" value={weighted} money /><Metric label="Win rate" value={closed.length ? Math.round(won.length / closed.length * 100) : 0} suffix="%" /><Metric label="Late follow-ups" value={late.length} alert={late.length > 0} /></div><div className="grid gap-8 lg:grid-cols-2 mt-12"><section><SectionHeading index="01" title="Needs attention" hint={`${late.length} overdue`} />{late.length ? <div className="grid gap-3">{late.map((f) => { const o=rows.find((x)=>x.id===f.opportunity_id); return o ? <button key={f.id} onClick={()=>setParams({tab:"opportunities",opportunity:o.id})} className="surface rounded-lg p-4 text-left"><div className="text-sm font-semibold">{f.title}</div><div className="text-xs text-signal mt-1">{o.organisation_name} · {new Date(f.due_at).toLocaleString()}</div></button>:null; })}</div>:<p className="text-sm text-ink-soft">Nothing overdue.</p>}</section><section><SectionHeading index="02" title="Closest to closing" hint="weighted by probability" /><div className="grid gap-3">{open.sort((a,b)=>weightedValue(b)-weightedValue(a)).slice(0,5).map(card)}</div></section></div></> : tab === "pipeline" ? <><div className="flex justify-end mb-4 gap-2"><Button size="sm" variant={view==="board"?"default":"outline"} onClick={()=>setView("board")}>Board</Button><Button size="sm" variant={view==="list"?"default":"outline"} onClick={()=>setView("list")}>List</Button></div>{view==="board"?<div className="grid gap-4 xl:grid-cols-4">{SALES_STAGES.filter((s)=>!['won','lost'].includes(s)).map((stage)=><section key={stage} className="min-w-0"><div className="eyebrow mb-3">{STAGE_LABEL[stage]} · {rows.filter((o)=>o.stage===stage).length}</div><div className="grid gap-3">{rows.filter((o)=>o.stage===stage).map(card)}</div></section>)}</div>:<OpportunityList rows={rows} open={(id)=>setParams({tab:"opportunities",opportunity:id})} />}</> : tab === "opportunities" ? selected ? <OpportunityDetail opportunity={selected} offers={offers.filter((o)=>o.opportunity_id===selected.id)} followups={followups.filter((f)=>f.opportunity_id===selected.id)} activities={activities.filter((a)=>a.opportunity_id===selected.id)} assignments={assignments.filter((a)=>a.opportunity_id===selected.id)} residents={residents} people={people} ownerName={ownerName} changeStage={changeStage} addFollowup={addFollowup} addToCalendar={addToCalendar} createOffer={createOffer} onboard={onboard} reload={load} back={()=>setParams({tab:"opportunities"})} canDelete={canDelete} onDelete={deleteOpportunity} /> : <OpportunityList rows={rows} open={(id)=>setParams({tab:"opportunities",opportunity:id})} /> : tab === "offers" ? <Offers offers={offers} rows={rows} submit={submitOffer} /> : tab === "partnerships" ? <OpportunityList rows={rows.filter((o)=>o.journey==="partnership")} open={(id)=>setParams({tab:"opportunities",opportunity:id})} /> : <Reports rows={rows} packages={packages} exportCsv={()=>csvDownload(rows)} />}
+    {loading ? <p className="text-sm text-ink-soft">Loading…</p> : tab === "overview" ? <><div className="grid gap-4 md:grid-cols-4"><Metric label="Open pipeline" value={pipeline} money /><Metric label="Weighted forecast" value={weighted} money /><Metric label="Win rate" value={closed.length ? Math.round(won.length / closed.length * 100) : 0} suffix="%" /><Metric label="Late next steps" value={lateSteps.length} alert={lateSteps.length > 0} /></div><div className="grid gap-8 lg:grid-cols-2 mt-12"><section><SectionHeading index="01" title="Needs attention" hint={`${lateSteps.length} late`} />{lateSteps.length ? <div className="grid gap-3">{lateSteps.slice(0,6).map((x) => <button key={x.key} onClick={()=>openDeal(x.dealId)} className="surface focus-ring rounded-lg p-4 text-left"><div className="text-sm font-semibold">{x.what}</div><div className="text-xs text-signal mt-1">{x.who} · {daysLate(x.at)} days late</div></button>)}{lateSteps.length > 6 && <button className="focus-ring text-left text-sm font-semibold text-signal" onClick={()=>setTab("followups")}>See all {lateSteps.length}</button>}</div>:<p className="text-sm text-ink-soft">Nothing overdue.</p>}</section><section><SectionHeading index="02" title="Closest to closing" hint="weighted by probability" /><div className="grid gap-3">{open.sort((a,b)=>weightedValue(b)-weightedValue(a)).slice(0,5).map(card)}</div></section></div></> : tab === "pipeline" ? <><div className="flex justify-end mb-4 gap-2"><Button size="sm" variant={view==="board"?"default":"outline"} onClick={()=>setView("board")}>Board</Button><Button size="sm" variant={view==="list"?"default":"outline"} onClick={()=>setView("list")}>List</Button></div>{view==="board"?<div className="grid gap-4 xl:grid-cols-4">{SALES_STAGES.filter((s)=>!['won','lost'].includes(s)).map((stage)=><section key={stage} className="min-w-0"><div className="eyebrow mb-3">{STAGE_LABEL[stage]} · {rows.filter((o)=>o.stage===stage).length}</div><div className="grid gap-3">{rows.filter((o)=>o.stage===stage).map(card)}</div></section>)}</div>:<OpportunityList rows={rows} open={(id)=>setParams({tab:"opportunities",opportunity:id})} />}</> : tab === "opportunities" ? selected ? <OpportunityDetail opportunity={selected} offers={offers.filter((o)=>o.opportunity_id===selected.id)} followups={followups.filter((f)=>f.opportunity_id===selected.id)} activities={activities.filter((a)=>a.opportunity_id===selected.id)} assignments={assignments.filter((a)=>a.opportunity_id===selected.id)} residents={residents} people={people} ownerName={ownerName} changeStage={changeStage} addFollowup={addFollowup} addToCalendar={addToCalendar} createOffer={createOffer} onboard={onboard} reload={load} back={()=>setParams({tab:"opportunities"})} canDelete={canDelete} onDelete={deleteOpportunity} /> : <OpportunityList rows={rows} open={(id)=>setParams({tab:"opportunities",opportunity:id})} /> : tab === "offers" ? <Offers offers={offers} rows={rows} submit={submitOffer} /> : tab === "leads" ? <LeadsPage {...pageProps} /> : tab === "followups" ? <FollowupsPage {...pageProps} followups={followups} ownerName={ownerName} /> : tab === "renewals" ? <RenewalsPage {...pageProps} clientName={(id) => residents.find((r) => r.id === id)?.name ?? "Client"} /> : tab === "partnerships" ? <OpportunityList rows={rows.filter((o)=>o.journey==="partnership")} open={(id)=>setParams({tab:"opportunities",opportunity:id})} /> : <Reports rows={rows} packages={packages} exportCsv={()=>csvDownload(rows)} />}
     </div>
   </AdminShell>;
 }

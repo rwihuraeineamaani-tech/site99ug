@@ -13,6 +13,7 @@ import {
   Scale,
   Clapperboard,
   TrendingUp,
+  Inbox,
   Wallet,
   Settings2,
   Camera,
@@ -52,6 +53,7 @@ import {
   Calculator,
   ChevronDown,
   Plus,
+  type LucideIcon,
 } from "lucide-react";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { supabase } from "@/integrations/supabase/client";
@@ -69,6 +71,7 @@ import {
   resolveTheme,
   savedTheme,
 } from "@/lib/theme";
+import { SALES_PAGES, type SalesPageKey } from "@/lib/salesPages";
 import { createChoices, currentItem, itemIsActive, menuAllows, pickPhoneTabs, type PhoneTab, type ShellNavGroup, type ShellNavItem } from "@/lib/shellNav";
 import { CreateSheet, HomeIcon, PhoneMenuSheet, PhoneTabBar, type PhoneTabItem } from "@/components/system/PhoneShell";
 import mark from "@/assets/site99-mark.png";
@@ -178,9 +181,11 @@ function useNavGroups(nav?: ShellNavItem[]): ShellNavGroup[] {
   if (departments.content) dept.push({ to: "/app/content", label: "Content Pipeline", icon: Clapperboard });
   if (departments.content && has("admin", "founder", "managing_director", "operations_manager", "creative", "talent", "communications", "designer", "creative_director")) dept.push({ to: "/app/shoots", label: "Shoot days", icon: Camera });
   if (departments.clients) dept.push({ to: "/app/residents", label: "Residents", icon: Handshake });
-  if (departments.sales) dept.push({ to: "/app/sales", label: "Sales", icon: TrendingUp });
+  // Sales reads the same requests on its Leads page.
+  if (!departments.sales && has("operations_manager", "site_editor")) dept.push({ to: "/app/website-requests", label: "Website requests", icon: Inbox });
   if (departments.site) dept.push({ to: "/app/site", label: "Site editing", icon: PenSquare });
   if (dept.length) groups.push({ label: "Departments", items: dept });
+  if (departments.sales) groups.push({ label: "Sales", items: SALES_PAGES.map((x) => ({ to: `/app/sales?tab=${x.key}`, label: x.label, icon: SALES_ICONS[x.key] })) });
 
   if (has("admin")) {
     groups.push({
@@ -289,6 +294,10 @@ function useNavGroups(nav?: ShellNavItem[]): ShellNavGroup[] {
   return groups;
 }
 
+
+const SALES_ICONS: Record<SalesPageKey, LucideIcon> = {
+  overview: TrendingUp, leads: UserPlus, opportunities: Target, pipeline: Network, followups: PhoneCall, offers: FileText, renewals: RefreshCw, partnerships: Handshake, reports: BarChart3,
+};
 
 const SIDEBAR_SCROLL_KEY = "site99:sidebar-scroll";
 const SIDEBAR_GROUPS_KEY = "site99:sidebar-groups";
