@@ -10,6 +10,7 @@ export default function SectionPage({
   lede,
   path,
   actions,
+  phoneBare,
   children,
 }: {
   eyebrow: string;
@@ -17,12 +18,14 @@ export default function SectionPage({
   lede: string;
   path: string;
   actions?: ReactNode;
+  /** The page draws its own phone screen, so the big heading is for desktop only. */
+  phoneBare?: boolean;
   children: ReactNode;
 }) {
   return (
     <AppShell eyebrow={eyebrow}>
       <Seo title={`${title.replace(/\.$/, "")}, ${eyebrow} · Site 99`} description={lede} path={path} noindex />
-      <PageHeader eyebrow={eyebrow} title={title} lede={lede} actions={actions} />
+      <PageHeader eyebrow={eyebrow} title={title} lede={lede} actions={actions} className={phoneBare ? "max-md:hidden" : undefined} />
       {children}
     </AppShell>
   );

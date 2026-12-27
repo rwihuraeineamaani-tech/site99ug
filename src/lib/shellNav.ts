@@ -38,15 +38,17 @@ const CONTENT: PhoneTab = { to: "/app/content", label: "Content" };
 
 /** The two middle tabs for each position, first match wins. */
 const TABS_BY_ROLE: { roles: string[]; tabs: [PhoneTab, PhoneTab] }[] = [
-  { roles: ["founder", "managing_director", "admin"], tabs: [CONTENT, { to: "/app/finance", label: "Finance" }] },
+  { roles: ["founder", "managing_director"], tabs: [CONTENT, { to: "/app/finance", label: "Finance" }] },
   { roles: ["operations_manager"], tabs: [CONTENT, { to: "/app/finance/requests", label: "Requests" }] },
   { roles: ["finance_ops"], tabs: [{ to: "/app/finance/cashbook", label: "Cashbook" }, { to: "/app/finance/payments", label: "Payments" }] },
-  { roles: ["sales_head"], tabs: [{ to: "/app/sales?tab=opportunities", label: "Opportunities" }, TODO] },
+  { roles: ["sales_head"], tabs: [{ to: "/app/sales?tab=opportunities", label: "Deals" }, { to: "/app/legal/contracts", label: "Contracts" }] },
   { roles: ["strategist"], tabs: [{ to: "/app/strategy", label: "Strategy" }, TODO] },
   { roles: ["talent_director"], tabs: [{ to: "/app/talent", label: "Talent" }, TODO] },
   { roles: ["creative_director", "creative", "designer", "communications", "talent"], tabs: [CONTENT, TODO] },
   { roles: ["client_relations"], tabs: [{ to: "/app/relations", label: "Clients" }, TODO] },
-  { roles: ["legal"], tabs: [{ to: "/app/legal", label: "Legal" }, TODO] },
+  { roles: ["legal"], tabs: [{ to: "/app/legal/contracts", label: "Contracts" }, TODO] },
+  // Last on purpose: someone who is also an administrator keeps the bar for their own job.
+  { roles: ["admin"], tabs: [CONTENT, { to: "/app/finance", label: "Finance" }] },
 ];
 
 /**
@@ -72,7 +74,9 @@ const STAFF_CREATE: CreateChoice[] = [
   { to: "/app/finance/requests", label: "Ask for money", hint: "Opens Requests" },
   { to: "/app/content", label: "Add a content idea", hint: "Opens the Content pipeline" },
   { to: "/app/shoots", label: "Plan a shoot day", hint: "Opens Shoot days" },
-  { to: "/app/sales?tab=opportunities", label: "Add an opportunity", hint: "Opens Sales" },
+  { to: "/app/sales?tab=opportunities", label: "Add a deal", hint: "Opens Sales" },
+  { to: "/app/legal/contracts?scan=1", label: "Scan a contract", hint: "Take a photo, it becomes a PDF" },
+  { to: "/app/finance/cashbook?show=norec", label: "Scan a receipt", hint: "Pick the payment it belongs to" },
   { to: "/app/finance/cashbook", label: "Log a cashbook entry", hint: "Opens the Cashbook" },
   { to: "/app/finance/invoices", label: "Raise an invoice or bill", hint: "Opens Invoices" },
   { to: "/app/calendar", label: "Add to the calendar", hint: "Opens the Calendar" },

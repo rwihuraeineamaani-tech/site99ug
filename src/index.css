@@ -607,6 +607,14 @@ body.deck { background-color: hsl(var(--paper)); color: hsl(var(--ink)); }
 }
 .deck :is(.hero-red, .hero-ink) .focus-ring:focus-visible { outline-color: hsl(0 0% 100%); }
 
+/* --- Phone tags and money in ------------------------------------------ */
+.deck .tag-ok { background: hsl(150 45% 30% / 0.35); color: hsl(148 60% 78%); }
+.deck .tag-warn { background: hsl(38 80% 40% / 0.28); color: hsl(42 90% 76%); }
+.deck .money-in { color: hsl(148 55% 70%); }
+.deck.deck-light .tag-ok { background: hsl(105 45% 92%); color: hsl(105 60% 18%); }
+.deck.deck-light .tag-warn { background: hsl(42 85% 88%); color: hsl(38 100% 19%); }
+.deck.deck-light .money-in { color: hsl(105 65% 24%); }
+
 /* --- Fields and drop-downs ------------------------------------------- */
 .deck input:not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="file"]):not([type="range"]),
 .deck select,

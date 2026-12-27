@@ -1,6 +1,7 @@
 import ScanField from "@/components/system/ScanField";
 import AttachFile from "@/components/system/AttachFile";
 import { missingReceipts } from "@/lib/receipts";
+import PhoneCashbook, { type PhoneBookFilter } from "@/components/phone/PhoneCashbook";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
@@ -357,6 +358,34 @@ export default function Cashbook() {
     setLinking(null);
     load();
   };
+  /* ---- the phone cashbook: its own filter, and a balance that never changes with it ---- */
+  const [phoneFilter, setPhoneFilter] = useState<PhoneBookFilter>(() =>
+    new URLSearchParams(window.location.search).get("show") === "norec" ? "norec" : "all",
+  );
+  const [fullBook, setFullBook] = useState(false);
+  const phone = useMemo(() => {
+    let bal = opening, inn = 0, out = 0;
+    const lines = rows
+      .filter((r) => r.category !== "transfer")
+      .reverse()
+      .map((r) => {
+        const isIn = r.direction === "in";
+        bal += isIn ? r.amount_ugx : -r.amount_ugx;
+        if (isIn) inn += r.amount_ugx;
+        else out += r.amount_ugx;
+        return {
+          id: r.id, name: r.counterparty_name || "Not recorded", detail: r.note || catLabel(r.category), date: dayLabel(r.entry_date), dir: r.direction,
+          amount: r.amount_ugx, balance: bal, matched: !!(r as { reconciled_at?: string | null }).reconciled_at,
+          hasReceipt: !!(r.attachment_path || (r.transaction_id && txns[r.transaction_id]?.invoice_path)), needsReceipt: noReceipt.has(r.id), reversal: !!r.reverses_id,
+        };
+      })
+      .reverse();
+    return { lines, inn, out, closing: bal };
+  }, [rows, opening, txns, noReceipt]);
+  const phoneShown = phone.lines.filter((l) =>
+    phoneFilter === "all" ? true : phoneFilter === "open" ? !l.matched : phoneFilter === "norec" ? l.needsReceipt : l.dir === phoneFilter,
+  );
+
   const contractById = useMemo(() => Object.fromEntries(contracts.map((c) => [c.id, c])), [contracts]);
   const invoiceById = useMemo(() => Object.fromEntries(invoices.map((i) => [i.id, i])), [invoices]);
   const canLink = canLog || has("managing_director");
@@ -429,6 +458,7 @@ export default function Cashbook() {
       title="Cashbook."
       lede="Every shilling in and out, dated, categorised, tied to the payment board and read against Ugandan tax."
       path="/app/finance/cashbook"
+      phoneBare
       actions={
         canLog ? (
           <>
@@ -439,6 +469,35 @@ export default function Cashbook() {
         ) : null
       }
     >
+      <div className="md:hidden">
+        <PhoneCashbook
+          month={month}
+          onMonth={setMonth}
+          closing={phone.closing}
+          inn={phone.inn}
+          out={phone.out}
+          entries={phoneShown}
+          filter={phoneFilter}
+          onFilter={setPhoneFilter}
+          counts={{ open: phone.lines.filter((l) => !l.matched).length, norec: noReceipt.size }}
+          canLog={canLog}
+          onLog={() => setOpen("entry")}
+          onMatch={toggleMatched}
+          onReceipt={(id) => {
+            const r = rows.find((x) => x.id === id);
+            if (r?.attachment_path) openReceipt(r.attachment_path);
+            else if (r?.transaction_id && txns[r.transaction_id]?.invoice_path) openReceipt(txns[r.transaction_id].invoice_path as string, "finance-files");
+          }}
+          onAttach={async (id, f) => {
+            const r = rows.find((x) => x.id === id);
+            if (r) await addReceipt(r, f);
+          }}
+        />
+        <button className={`${pill} my-5 min-h-12 w-full text-sm`} onClick={() => setFullBook((v) => !v)} aria-expanded={fullBook}>
+          {fullBook ? "Hide the full cashbook" : "Open the full cashbook"}
+        </button>
+      </div>
+      <div className={fullBook ? undefined : "max-md:hidden"}>
       <section className="mb-6 rounded-2xl border border-rule bg-paper-raised p-4">
         <button className={pill} onClick={() => setShowHelp((v) => !v)} data-finance-allow>
           {showHelp ? "Hide how the cashbook works" : "How the cashbook works"}
@@ -777,6 +836,8 @@ export default function Cashbook() {
         </div>
         <p className="mt-4 text-[11px] text-ink-faint">{TAX_DISCLAIMER}</p>
       </section>
+
+      </div>
 
       {open === "entry" && (
         <div className="fixed inset-0 z-50 grid place-items-center bg-ink/40 p-4" onClick={() => setOpen(null)}>

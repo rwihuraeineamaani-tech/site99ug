@@ -17,9 +17,15 @@ describe("phone tabs by position", () => {
     const tabs = pickPhoneTabs(["finance_ops"], menu(...base, "/app/finance/cashbook", "/app/finance/payments"));
     expect(tabs.map((t) => t.label)).toEqual(["Cashbook", "Payments"]);
   });
-  it("sales get Opportunities and To-Do", () => {
-    const tabs = pickPhoneTabs(["sales_head"], menu(...base, "/app/sales"));
-    expect(tabs.map((t) => t.label)).toEqual(["Opportunities", "To-Do"]);
+  it("sales get Deals and Contracts, or To-Do when Contracts is not theirs", () => {
+    expect(pickPhoneTabs(["sales_head"], menu(...base, "/app/sales", "/app/legal/contracts")).map((t) => t.label)).toEqual(["Deals", "Contracts"]);
+    expect(pickPhoneTabs(["sales_head"], menu(...base, "/app/sales")).map((t) => t.label)).toEqual(["Deals", "To-Do"]);
+  });
+  it("an administrator with a job keeps the bar for that job", () => {
+    const all = menu(...base, "/app/sales", "/app/legal/contracts", "/app/content", "/app/finance");
+    expect(pickPhoneTabs(["admin", "sales_head", "legal"], all).map((t) => t.label)).toEqual(["Deals", "Contracts"]);
+    expect(pickPhoneTabs(["admin", "operations_manager"], all).map((t) => t.label)).toEqual(["Content", "Requests"]);
+    expect(pickPhoneTabs(["admin"], all).map((t) => t.label)).toEqual(["Content", "Finance"]);
   });
   it("falls back to To-Do and Chat when the menu does not show the page", () => {
     expect(pickPhoneTabs(["founder"], menu(...base)).map((t) => t.label)).toEqual(["To-Do", "Chat"]);

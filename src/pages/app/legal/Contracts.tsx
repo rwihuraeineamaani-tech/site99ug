@@ -1,7 +1,9 @@
 import ScanField from "@/components/system/ScanField";
 import AttachFile from "@/components/system/AttachFile";
+import { scanFile } from "@/components/system/ScanField";
+import PhoneContracts from "@/components/phone/PhoneContracts";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import SectionPage from "@/components/system/SectionPage";
@@ -169,6 +171,21 @@ export default function Contracts() {
   }, [rows, q, status, kind]);
 
 
+  const [params, setParams] = useSearchParams();
+  const startForm = () => {
+    setOpen(true);
+    setTimeout(() => document.getElementById("new-contract")?.scrollIntoView({ behavior: "smooth", block: "start" }), 50);
+  };
+  const scanNew = () =>
+    scanFile({ title: "Scan the contract", kind: "paper", name: "contract", done: (f) => { setFile(f); startForm(); } });
+  // The + button on the phone lands here with ?scan=1.
+  useEffect(() => {
+    if (params.get("scan") !== "1" || !canWrite) return;
+    setParams({}, { replace: true });
+    scanNew();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [params, canWrite]);
+
   const isClientParty = form.party_kind === "resident" || form.party_kind === "client";
 
   const save = async () => {
@@ -279,6 +296,7 @@ export default function Contracts() {
       eyebrow="Legal"
       title="Contracts."
       lede="Every agreement in one register, residents, clients, suppliers, partners, freelancers and staff."
+      phoneBare
       path="/app/legal/contracts"
       actions={
         canWrite ? (
@@ -289,8 +307,9 @@ export default function Contracts() {
       }
     >
       {open && canWrite && (
-        <section className="mb-10 surface rounded-2xl p-5 md:p-6">
+        <section id="new-contract" className="mb-10 scroll-mt-20 surface rounded-2xl p-5 md:p-6">
           <SectionHeading index="00" title="Add a contract" hint="Details and the signed file" />
+          <button type="button" className={`${ghostBtn} mb-3 min-h-11 md:hidden`} onClick={() => setOpen(false)}>Close this form</button>
           <div className="grid gap-4 md:grid-cols-3">
             <label className="text-xs text-ink-soft">
               Title
@@ -413,6 +432,27 @@ export default function Contracts() {
         </section>
       )}
 
+      <div className="md:hidden">
+        {loading ? (
+          <div className="surface rounded-xl h-40 animate-pulse" />
+        ) : (
+          <PhoneContracts
+            rows={rows}
+            owed={(c) => (c.source === "resident" ? money[c.id]?.outstanding_ugx ?? 0 : 0)}
+            renewed={renewedIds}
+            today={new Date().toLocaleDateString("en-CA", { timeZone: "Africa/Kampala" })}
+            canWrite={canWrite}
+            canSeeMoney={canSeeMoney}
+            onScan={scanNew}
+            onNew={startForm}
+            onOpen={(c) => setDetailId(c.id)}
+            onFile={openFile}
+            onAttach={attach}
+            onRenew={(c) => RENEWABLE.has(c.status) && renew(c)}
+          />
+        )}
+      </div>
+      <div className="max-md:hidden">
       <FilterBar>
         <SearchInput value={q} onChange={setQ} placeholder="Search contracts…" />
         <SelectFilter
@@ -538,6 +578,7 @@ export default function Contracts() {
           ))}
         </ul>
       )}
+      </div>
       <ContractDetail contractId={detailId} onClose={() => setDetailId(null)} onChanged={load} />
     </SectionPage>
   );

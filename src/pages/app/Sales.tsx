@@ -7,6 +7,7 @@ import AdminShell from "@/components/admin/AdminShell";
 import { Button } from "@/components/ui/button";
 import { Money, SectionHeading, StatusChip } from "@/components/system";
 import { useMyRoles } from "@/hooks/useMyRoles";
+import PhoneDeals from "@/components/phone/PhoneDeals";
 import { SALES_STAGES, STAGE_LABEL, csvDownload, isFollowupLate, moveOpportunity, onboardOpportunity, weightedValue, type Opportunity, type SalesActivity, type SalesAssignment, type SalesFollowup, type SalesOffer, type SalesPackage, type SalesStage } from "@/lib/sales";
 
 type Tab = "overview" | "pipeline" | "opportunities" | "offers" | "partnerships" | "reports";
@@ -120,6 +121,32 @@ export default function SalesPage() {
   const onboard = async (id: string) => { const { data, error } = await onboardOpportunity(id); if (error) return toast.error(error.message); toast.success("Resident onboarding started."); window.location.assign(`/app/residents/${data}`); };
   const setTab = (key: string) => setParams({ tab: key });
 
+  /* ---- what the phone screens save ---- */
+  const logCall = async (o: Opportunity, log: { what: string; next: string; at: string }) => {
+    const act = await supabase.from("sales_activities").insert({ opportunity_id: o.id, kind: "call", summary: log.what, detail: `Next: ${log.next}`, actor_id: userId });
+    if (act.error) { toast.error(act.error.message); return false; }
+    const up = await supabase.from("sales_opportunities").update({ next_action: log.next, next_action_at: new Date(`${log.at}:00+03:00`).toISOString() }).eq("id", o.id).select("id");
+    if (up.error || !up.data?.length) toast.error("The call is saved, but only Sales can change the next step.");
+    else toast.success("Call saved.");
+    await load();
+    return true;
+  };
+  const moveTo = async (o: Opportunity, stage: SalesStage, reason?: string) => {
+    const { error } = await moveOpportunity(o.id, stage, reason);
+    if (error) { toast.error(error.message); return false; }
+    toast.success(`Moved to ${STAGE_LABEL[stage]}.`);
+    await load();
+    return true;
+  };
+  const saveContact = async (o: Opportunity, c: { contact_name: string; contact_phone: string; contact_email: string }) => {
+    const { data, error } = await supabase.from("sales_opportunities").update({ contact_name: c.contact_name || null, contact_phone: c.contact_phone || null, contact_email: c.contact_email || null }).eq("id", o.id).select("id");
+    if (error || !data?.length) { toast.error(error?.message ?? "Only Sales can change contact details."); return false; }
+    toast.success("Contact saved.");
+    await load();
+    return true;
+  };
+  const phoneDeals = ["overview", "pipeline", "opportunities"].includes(tab);
+
   const card = (o: Opportunity) => <button key={o.id} onClick={() => setParams({ tab: "opportunities", opportunity: o.id })} className="w-full text-left surface rounded-lg p-4 press focus-ring hover:bg-paper-raised">
     <div className="flex gap-2 items-start"><div className="font-semibold flex-1">{o.organisation_name}</div>{o.resident_id && <StatusChip value="Resident" tone="violet" />}</div>
     <div className="mt-2 text-xs text-ink-soft">{o.service || o.journey.replace("_", " ")}</div>
@@ -127,7 +154,7 @@ export default function SalesPage() {
     <div className={`mt-3 text-xs ${new Date(o.next_action_at).getTime() < Date.now() ? "text-signal" : "text-ink-soft"}`}>{o.next_action} · {new Date(o.next_action_at).toLocaleDateString()}</div>
   </button>;
 
-  return <AdminShell title="Sales." eyebrow="Commercial" nav={tabs.map((t) => ({ ...t, onClick: () => setTab(t.key) }))} active={tab} actions={<Button size="sm" onClick={() => setShowNew(true)}><Plus className="h-4 w-4" /> New opportunity</Button>}>
+  return <AdminShell title="Sales." eyebrow="Commercial" nav={tabs.map((t) => ({ ...t, onClick: () => setTab(t.key) }))} active={tab} phoneBare actions={<Button size="sm" onClick={() => setShowNew(true)}><Plus className="h-4 w-4" /> New opportunity</Button>}>
     {showNew && <div className="surface rounded-lg p-5 mb-8"><div className="flex items-center"><h2 className="display text-xl">Capture an opportunity</h2><Button variant="ghost" size="icon" className="ml-auto" onClick={() => setShowNew(false)}><X className="h-4 w-4" /></Button></div><div className="grid gap-4 md:grid-cols-3 mt-5">
       <label className="text-xs">Journey<select className={field} value={draft.journey} onChange={(e) => setDraft({ ...draft, journey: e.target.value })}><option value="new_client">New client</option><option value="existing_growth">Existing Resident growth</option><option value="partnership">Partnership</option></select></label>
       <label className="text-xs md:col-span-2">Organisation<input className={field} value={draft.organisation_name} onChange={(e) => setDraft({ ...draft, organisation_name: e.target.value })} /></label>
@@ -136,7 +163,24 @@ export default function SalesPage() {
       <label className="text-xs">Service<input className={field} value={draft.service} onChange={(e) => setDraft({ ...draft, service: e.target.value })} /></label><label className="text-xs">Value (UGX)<input className={field} type="number" value={draft.value_ugx} onChange={(e) => setDraft({ ...draft, value_ugx: e.target.value })} /></label><label className="text-xs">Probability<input className={field} type="number" min="0" max="100" value={draft.probability} onChange={(e) => setDraft({ ...draft, probability: e.target.value })} /></label>
       <label className="text-xs md:col-span-2">Next action<input className={field} value={draft.next_action} onChange={(e) => setDraft({ ...draft, next_action: e.target.value })} /></label><label className="text-xs">Due<input className={field} type="datetime-local" value={draft.next_action_at} onChange={(e) => setDraft({ ...draft, next_action_at: e.target.value })} /></label>
     </div><Button className="mt-5" disabled={busy} onClick={createOpportunity}>Add to pipeline</Button></div>}
+    <div className="md:hidden">
+      {phoneDeals ? (loading ? <div className="surface h-40 animate-pulse" /> : (
+        <PhoneDeals
+          rows={rows} offers={offers} activities={activities} selected={selected} ownerName={ownerName}
+          onSelect={(id) => { setParams(id ? { tab: "opportunities", opportunity: id } : { tab: "opportunities" }); window.scrollTo({ top: 0 }); }}
+          onAdd={() => { setShowNew(true); window.scrollTo({ top: 0 }); }}
+          onLog={logCall} onStage={moveTo} onOffer={createOffer} onContact={saveContact} onOnboard={onboard}
+          more={[
+            { label: "Offers", hint: `${offers.length} so far`, go: () => setTab("offers") },
+            { label: "Partnerships", hint: "Partner deals", go: () => setTab("partnerships") },
+            { label: "Forecast and reports", hint: "What may come in, by stage", go: () => setTab("reports") },
+          ]}
+        />
+      )) : <button type="button" className="focus-ring mb-3 min-h-11 text-base font-semibold" onClick={() => setTab("opportunities")}>← All deals</button>}
+    </div>
+    <div className={phoneDeals ? "max-md:hidden" : undefined}>
     {loading ? <p className="text-sm text-ink-soft">Loading…</p> : tab === "overview" ? <><div className="grid gap-4 md:grid-cols-4"><Metric label="Open pipeline" value={pipeline} money /><Metric label="Weighted forecast" value={weighted} money /><Metric label="Win rate" value={closed.length ? Math.round(won.length / closed.length * 100) : 0} suffix="%" /><Metric label="Late follow-ups" value={late.length} alert={late.length > 0} /></div><div className="grid gap-8 lg:grid-cols-2 mt-12"><section><SectionHeading index="01" title="Needs attention" hint={`${late.length} overdue`} />{late.length ? <div className="grid gap-3">{late.map((f) => { const o=rows.find((x)=>x.id===f.opportunity_id); return o ? <button key={f.id} onClick={()=>setParams({tab:"opportunities",opportunity:o.id})} className="surface rounded-lg p-4 text-left"><div className="text-sm font-semibold">{f.title}</div><div className="text-xs text-signal mt-1">{o.organisation_name} · {new Date(f.due_at).toLocaleString()}</div></button>:null; })}</div>:<p className="text-sm text-ink-soft">Nothing overdue.</p>}</section><section><SectionHeading index="02" title="Closest to closing" hint="weighted by probability" /><div className="grid gap-3">{open.sort((a,b)=>weightedValue(b)-weightedValue(a)).slice(0,5).map(card)}</div></section></div></> : tab === "pipeline" ? <><div className="flex justify-end mb-4 gap-2"><Button size="sm" variant={view==="board"?"default":"outline"} onClick={()=>setView("board")}>Board</Button><Button size="sm" variant={view==="list"?"default":"outline"} onClick={()=>setView("list")}>List</Button></div>{view==="board"?<div className="grid gap-4 xl:grid-cols-4">{SALES_STAGES.filter((s)=>!['won','lost'].includes(s)).map((stage)=><section key={stage} className="min-w-0"><div className="eyebrow mb-3">{STAGE_LABEL[stage]} · {rows.filter((o)=>o.stage===stage).length}</div><div className="grid gap-3">{rows.filter((o)=>o.stage===stage).map(card)}</div></section>)}</div>:<OpportunityList rows={rows} open={(id)=>setParams({tab:"opportunities",opportunity:id})} />}</> : tab === "opportunities" ? selected ? <OpportunityDetail opportunity={selected} offers={offers.filter((o)=>o.opportunity_id===selected.id)} followups={followups.filter((f)=>f.opportunity_id===selected.id)} activities={activities.filter((a)=>a.opportunity_id===selected.id)} assignments={assignments.filter((a)=>a.opportunity_id===selected.id)} residents={residents} people={people} ownerName={ownerName} changeStage={changeStage} addFollowup={addFollowup} addToCalendar={addToCalendar} createOffer={createOffer} onboard={onboard} reload={load} back={()=>setParams({tab:"opportunities"})} canDelete={canDelete} onDelete={deleteOpportunity} /> : <OpportunityList rows={rows} open={(id)=>setParams({tab:"opportunities",opportunity:id})} /> : tab === "offers" ? <Offers offers={offers} rows={rows} submit={submitOffer} /> : tab === "partnerships" ? <OpportunityList rows={rows.filter((o)=>o.journey==="partnership")} open={(id)=>setParams({tab:"opportunities",opportunity:id})} /> : <Reports rows={rows} packages={packages} exportCsv={()=>csvDownload(rows)} />}
+    </div>
   </AdminShell>;
 }
 

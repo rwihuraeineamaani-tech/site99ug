@@ -3,6 +3,19 @@ export type Release = { version: string; date: string; title: string; notes: str
 
 export const RELEASES: Release[] = [
   {
+    version: "2.7.0",
+    date: "2026-12-27",
+    title: "Scan contracts and receipts, and new phone screens",
+    notes: [
+      "Take a photo of a contract or receipt and it becomes a straight, clean PDF. Add as many pages as you need.",
+      "Scan or choose a file when you add a contract, pay a bill, log money, raise an invoice or ask for cash.",
+      "Add the signed copy to a contract already on file, and a receipt to a payment already logged.",
+      "The cashbook can list every payment this month that has no receipt.",
+      "On phones, Deals, Contracts, Cashbook and Payments have their own screens. Log a call, call or WhatsApp a contact, and see what could lose a deal.",
+      "Your phone bar now follows your job, even if you are also an administrator.",
+    ],
+  },
+  {
     version: "2.6.0",
     date: "2026-12-27",
     title: "A lighter, sharper Site 99",

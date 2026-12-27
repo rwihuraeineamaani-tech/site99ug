@@ -1,4 +1,5 @@
 import ScanField from "@/components/system/ScanField";
+import { PhoneButton, PhoneEmpty, PhoneHeading, PhoneHero, ugx } from "@/components/phone/kit";
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
@@ -193,13 +194,36 @@ export default function PaymentBoardPanel({ onChanged }: { onChanged?: () => voi
     load();
   };
 
+  // On a phone the form sits under the list, so bring it into view when it opens.
+  const showForm = useCallback((el: HTMLDivElement | null) => el?.scrollIntoView({ behavior: "smooth", block: "start" }), []);
+
   if (!canSeeFinance) return null;
 
   const total = due.reduce((s, d) => s + d.amount, 0);
 
   return (
     <section className="space-y-10">
-      <div>
+      <div className="md:hidden">
+        <PhoneHero label="To pay out" value={`UGX ${ugx(total)}`} facts={[{ label: "Payments waiting", value: String(due.length) }, { label: "Two PINs from", value: ugx(threshold) }]} />
+        <PhoneHeading>To pay</PhoneHeading>
+        {due.length ? (
+          <ul className="surface divide-y divide-rule px-4">
+            {due.map((d) => (
+              <li key={d.key} className="flex items-center gap-3 py-3.5">
+                <div className="min-w-0 flex-1">
+                  <p className="text-base font-bold leading-snug text-ink">{d.payee}</p>
+                  <p className="text-sm leading-snug text-ink-soft">{d.what}</p>
+                  <p className="num mt-0.5 text-base font-semibold text-ink">UGX {ugx(d.amount)}</p>
+                </div>
+                <PhoneButton look="ink" aria-label={`Pay ${d.payee}`} onClick={() => setOpen(d)}>Pay</PhoneButton>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <PhoneEmpty>Nothing waiting to be paid.</PhoneEmpty>
+        )}
+      </div>
+      <div className="max-md:hidden">
         <SectionHeading index="01" title="Cleared for payment" hint={`${due.length} waiting`} />
         <p className="text-sm text-ink-soft mb-4 flex flex-wrap items-center gap-3">
           <span>
@@ -244,7 +268,7 @@ export default function PaymentBoardPanel({ onChanged }: { onChanged?: () => voi
       </div>
 
       {open && (
-        <div className="surface rounded-2xl p-4">
+        <div ref={showForm} className="surface scroll-mt-20 rounded-2xl p-4">
           <SectionHeading index="—" title={`Pay ${open.payee}`} hint={open.what} />
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             <label className="text-sm">

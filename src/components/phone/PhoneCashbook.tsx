@@ -1,0 +1,67 @@
+import AttachFile from "@/components/system/AttachFile";
+import { cn } from "@/lib/utils";
+import { PhoneButton, PhoneChips, PhoneEmpty, PhoneHeading, PhoneHero, PhoneTag, ugx } from "./kit";
+
+export type PhoneEntry = { id: string; name: string; detail: string; date: string; dir: string; amount: number; balance: number; matched: boolean; hasReceipt: boolean; needsReceipt: boolean; reversal: boolean };
+export type PhoneBookFilter = "all" | "in" | "out" | "open" | "norec";
+
+/** The cashbook on a phone: money today, one card for each line, tick to match, add a receipt. */
+export default function PhoneCashbook({
+  month, onMonth, closing, inn, out, entries, filter, onFilter, counts, canLog, onLog, onMatch, onReceipt, onAttach,
+}: {
+  month: string;
+  onMonth: (m: string) => void;
+  closing: number;
+  inn: number;
+  out: number;
+  entries: PhoneEntry[];
+  filter: PhoneBookFilter;
+  onFilter: (f: PhoneBookFilter) => void;
+  counts: { open: number; norec: number };
+  canLog: boolean;
+  onLog: () => void;
+  onMatch: (id: string, on: boolean) => void;
+  onReceipt: (id: string) => void;
+  onAttach: (id: string, f: File) => Promise<unknown>;
+}) {
+  return (
+    <div>
+      <PhoneHero label="Balance at the end of this month's lines" value={`UGX ${ugx(closing)}`} facts={[{ label: "Money in", value: ugx(inn) }, { label: "Money out", value: ugx(out) }]} />
+      {canLog && <PhoneButton look="red" className="mt-3 w-full" onClick={onLog}>Log an entry</PhoneButton>}
+      <div className="mt-3">
+        <PhoneChips<PhoneBookFilter> label="Show" value={filter} onChange={onFilter} options={[{ value: "all", label: "All" }, { value: "in", label: "In" }, { value: "out", label: "Out" }, { value: "open", label: `Not matched ${counts.open}` }, { value: "norec", label: `No receipt ${counts.norec}` }]} />
+      </div>
+      <label className="mt-2 block text-sm font-semibold text-ink-soft">Month<input type="month" value={month} onChange={(e) => e.target.value && onMonth(e.target.value)} className="field mt-1 min-h-12 text-base" /></label>
+      <PhoneHeading hint={canLog ? "Tick what is on the statement" : undefined}>Entries</PhoneHeading>
+      {entries.length ? (
+        <ul className="surface divide-y divide-rule px-4">
+          {entries.map((e) => (
+            <li key={e.id} className="flex items-start gap-3 py-3.5">
+              {canLog && (
+                <label className="-ml-2 grid h-11 w-11 shrink-0 cursor-pointer place-items-center">
+                  <span className="sr-only">Seen on the statement: {e.name}, {ugx(e.amount)}</span>
+                  <input type="checkbox" checked={e.matched} onChange={(x) => onMatch(e.id, x.target.checked)} className="h-6 w-6 accent-[hsl(var(--signal))]" />
+                </label>
+              )}
+              <div className="min-w-0 flex-1">
+                <p className="text-base font-bold leading-snug text-ink">{e.name}</p>
+                <p className="text-sm leading-snug text-ink-soft">{e.date}, {e.detail}</p>
+                <div className="mt-2 flex flex-wrap items-center gap-2">
+                  {e.reversal && <PhoneTag>Reversal</PhoneTag>}
+                  {e.hasReceipt && <button type="button" onClick={() => onReceipt(e.id)} className="focus-ring min-h-11 rounded-md tag-ok px-3 text-sm font-semibold">See receipt</button>}
+                  {canLog && e.needsReceipt && <AttachFile text="Add receipt" title="Scan the receipt" kind="receipt" name={`receipt ${e.name} ${e.date}`} onFile={(f) => onAttach(e.id, f)} className="min-h-11 rounded-md border-0 !bg-signal/10 text-sm text-signal !shadow-none" />}
+                </div>
+              </div>
+              <div className="shrink-0 text-right">
+                <p className={cn("num text-base font-bold", e.dir === "in" ? "money-in" : "text-ink")}>{e.dir === "in" ? "+" : "-"}{ugx(e.amount)}</p>
+                {filter === "all" && <p className="num text-sm text-ink-soft">Balance {ugx(e.balance)}</p>}
+              </div>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <PhoneEmpty>No entries here.</PhoneEmpty>
+      )}
+    </div>
+  );
+}

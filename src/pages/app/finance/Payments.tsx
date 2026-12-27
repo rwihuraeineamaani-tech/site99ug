@@ -9,6 +9,7 @@ export default function FinancePayments() {
       title="Payments."
       lede="What's approved and waiting to be paid, and what has already gone out."
       path="/app/finance/payments"
+      phoneBare
     >
       <PaymentBoardPanel onChanged={() => setTick((t) => t + 1)} />
     </FinancePage>
