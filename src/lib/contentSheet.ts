@@ -44,9 +44,9 @@ export function value(i: Item, c: Col): string {
     case "ready": return (i as Loose).ready_by?.slice(0, 10) ?? "";
     case "status": return sheetStatus(i);
     case "title": return i.title;
-    case "window": return postTime(i) ?? "";
+    case "window": return postTime(i) ?? postTime({ scheduled_post_at: i.posted_from }) ?? "";
     case "type": return i.content_type;
-    case "caption": return i.client_caption ?? i.caption_suggestions ?? "";
+    case "caption": return i.client_caption || i.caption_suggestions || "";
     case "drive": return i.edit_file_url ?? "";
     case "notes": return i.notes ?? "";
   }
@@ -126,7 +126,7 @@ export function toSave(i: Item, c: Col, text: string, month: string): Record<str
     return { planned_at: d, scheduled_post_at: d ? `${d}T${h}:00+03:00` : null };
   }
   if (c.id === "ready") { const d = t ? readDay(t, month) : null; if (t && !d) throw new Error("That is not a date. Try 30 Oct."); return { ready_by: d }; }
-  if (c.id === "caption") return i.client_caption !== null ? { client_caption: t || null } : { caption_suggestions: t || null };
+  if (c.id === "caption") return i.client_caption ? { client_caption: t || null } : { caption_suggestions: t || null };
   if (c.id === "notes") return { notes: t || null };
   if (c.kind === "link") {
     const u = t ? webLink(t) : null;

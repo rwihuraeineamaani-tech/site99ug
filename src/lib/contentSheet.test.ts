@@ -25,6 +25,7 @@ describe("content calendar sheet", () => {
     expect(toSave(post({ client_caption: "Theirs" }), col("caption"), "New", "2026-11")).toEqual({ client_caption: "New" });
     expect(toSave(post(), col("link:TikTok"), "https://vt.tiktok.com/x", "2026-11")).toMatchObject({ posted_links: ["TikTok: https://vt.tiktok.com/x"], platforms: ["Instagram", "TikTok"] });
   });
+  it("shows our caption when the client's box is empty", () => { expect(value(post({ client_caption: "", caption_suggestions: "Ours" }), col("caption"))).toBe("Ours"); });
   it("goes through every step, and never backwards by surprise", () => {
     expect(pathTo("Approved", "Ready")).toEqual(["Crewed", "Scheduled", "Editing", "Review", "Handover"]);
     expect(pathTo("Shooting", "Editing")).toEqual(["Editing"]); expect(pathTo("Review", "Editing")).toEqual(["Editing"]);
