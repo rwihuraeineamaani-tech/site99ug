@@ -7,11 +7,6 @@ export type Json =
   | Json[]
 
 export type Database = {
-  // Allows to automatically instantiate createClient with right options
-  // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
-  __InternalSupabase: {
-    PostgrestVersion: "14.5"
-  }
   public: {
     Tables: {
       access_change_history: {
@@ -4442,6 +4437,60 @@ export type Database = {
         }
         Relationships: []
       }
+      personal_todos: {
+        Row: {
+          created_at: string
+          done_at: string | null
+          due_date: string | null
+          due_time: string | null
+          id: string
+          note: string | null
+          owner_user_id: string
+          remind_minutes: number | null
+          repeat: string
+          repeat_dom: number | null
+          snoozed_until: string | null
+          source_ref: string | null
+          timezone: string
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          done_at?: string | null
+          due_date?: string | null
+          due_time?: string | null
+          id?: string
+          note?: string | null
+          owner_user_id?: string
+          remind_minutes?: number | null
+          repeat?: string
+          repeat_dom?: number | null
+          snoozed_until?: string | null
+          source_ref?: string | null
+          timezone?: string
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          done_at?: string | null
+          due_date?: string | null
+          due_time?: string | null
+          id?: string
+          note?: string | null
+          owner_user_id?: string
+          remind_minutes?: number | null
+          repeat?: string
+          repeat_dom?: number | null
+          snoozed_until?: string | null
+          source_ref?: string | null
+          timezone?: string
+          title?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       production_fund_budgets: {
         Row: {
           approved_limit_ugx: number | null
@@ -4747,6 +4796,7 @@ export type Database = {
           communications_enabled: boolean
           created_at: string
           finance_enabled: boolean
+          morning_list_enabled: boolean
           tasks_enabled: boolean
           updated_at: string
           user_id: string
@@ -4756,6 +4806,7 @@ export type Database = {
           communications_enabled?: boolean
           created_at?: string
           finance_enabled?: boolean
+          morning_list_enabled?: boolean
           tasks_enabled?: boolean
           updated_at?: string
           user_id: string
@@ -4765,6 +4816,7 @@ export type Database = {
           communications_enabled?: boolean
           created_at?: string
           finance_enabled?: boolean
+          morning_list_enabled?: boolean
           tasks_enabled?: boolean
           updated_at?: string
           user_id?: string
@@ -7636,6 +7688,32 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      complete_personal_todo: {
+        Args: { _id: string }
+        Returns: {
+          created_at: string
+          done_at: string | null
+          due_date: string | null
+          due_time: string | null
+          id: string
+          note: string | null
+          owner_user_id: string
+          remind_minutes: number | null
+          repeat: string
+          repeat_dom: number | null
+          snoozed_until: string | null
+          source_ref: string | null
+          timezone: string
+          title: string
+          updated_at: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "personal_todos"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       confirm_shoot_day: { Args: { _day_id: string }; Returns: undefined }
       content_approvals_enabled: { Args: never; Returns: boolean }
       content_handler: { Args: { _resident: string }; Returns: string }
@@ -7995,7 +8073,15 @@ export type Database = {
       }
       open_direct_chat: { Args: { _target_user: string }; Returns: string }
       ops_overview: { Args: never; Returns: Json }
+      personal_todo_next_date: {
+        Args: { _after: string; _dom: number; _due: string; _repeat: string }
+        Returns: string
+      }
       prepare_due_push_reminders: { Args: { _now?: string }; Returns: number }
+      prepare_personal_todo_reminders: {
+        Args: { _now?: string }
+        Returns: number
+      }
       preview_client_lifecycle: {
         Args: never
         Returns: {
@@ -8256,6 +8342,32 @@ export type Database = {
       sign_period_close: {
         Args: { _month: string; _note?: string }
         Returns: undefined
+      }
+      snooze_personal_todo: {
+        Args: { _id: string; _until: string }
+        Returns: {
+          created_at: string
+          done_at: string | null
+          due_date: string | null
+          due_time: string | null
+          id: string
+          note: string | null
+          owner_user_id: string
+          remind_minutes: number | null
+          repeat: string
+          repeat_dom: number | null
+          snoozed_until: string | null
+          source_ref: string | null
+          timezone: string
+          title: string
+          updated_at: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "personal_todos"
+          isOneToOne: true
+          isSetofReturn: false
+        }
       }
       staff_notify: {
         Args: {
@@ -8533,3 +8645,4 @@ export const Constants = {
     },
   },
 } as const
+

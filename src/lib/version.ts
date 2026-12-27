@@ -3,6 +3,18 @@ export type Release = { version: string; date: string; title: string; notes: str
 
 export const RELEASES: Release[] = [
   {
+    version: "2.5.0",
+    date: "2026-12-27",
+    title: "Your own to-dos and reminders",
+    notes: [
+      "The To-Do page is now one list: your Site 99 work and your own to-dos together, grouped by Late, Today, Coming up and No date.",
+      "Add your own to-dos with a day, a time, a reminder and a repeat. Only you can see them.",
+      "Filter by Site 99 or Mine, when, kind of work and client. Every choice shows how many you would see.",
+      "Reminders ring on your phone and show at the top of the To-Do page, where you can finish or snooze them.",
+      "The public residents page no longer shows a client status, and new website requests now alert the founders, sales and operations.",
+    ],
+  },
+  {
     version: "2.4.2",
     date: "2026-11-18",
     title: "Client notification prompt",

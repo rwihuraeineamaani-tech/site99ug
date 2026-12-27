@@ -106,6 +106,7 @@ import BriefDetailPage from "./pages/app/BriefDetail.tsx";
 import AnnouncementsPage from "./pages/app/Announcements.tsx";
 import AnnouncementDetailPage from "./pages/app/AnnouncementDetail.tsx";
 import SystemAdmin from "./pages/app/SystemAdmin.tsx";
+import WebsiteRequests from "./pages/app/WebsiteRequests.tsx";
 
 import Shoots from "./pages/app/Shoots.tsx";
 import ShootDayRun from "./pages/app/ShootDay.tsx";
@@ -209,6 +210,7 @@ const AnimatedRoutes = () => {
         />
         <Route path="/app/sops" element={<RequireRole gate="staff"><SopsPage /></RequireRole>} />
         <Route path="/app/todo" element={<RequireRole gate="staff"><TodoPage /></RequireRole>} />
+        <Route path="/app/website-requests" element={<RequireRole gate="staff"><WebsiteRequests /></RequireRole>} />
         <Route path="/app/kpi" element={<RequireRole gate="staff"><KpiPage /></RequireRole>} />
         <Route path="/app/kpi/desk" element={<RequireRole gate="staff"><KpiDesk /></RequireRole>} />
         <Route path="/app/work" element={<RequireRole gate="staff"><WorkPage /></RequireRole>} />

@@ -26,6 +26,7 @@ import { AssignedWorkPanel, SignOffPanel, TeamLoadPanel, useAssignedWork } from 
 import { RolePanel } from "@/components/dashboard/RolePanels";
 import DeptDashboard from "@/components/dashboard/DeptDashboard";
 import ClockInCard from "@/components/dashboard/ClockInCard";
+import MyTodosCard from "@/components/dashboard/MyTodosCard";
 import PushPromptBanner from "@/components/dashboard/PushPromptBanner";
 import { deptFor } from "@/lib/deptMetrics";
 
@@ -294,6 +295,7 @@ export default function Dashboard() {
 
       <PushPromptBanner userId={userId} />
       <ClockInCard userId={userId} />
+      <MyTodosCard userId={userId} />
       <DeptDashboard dept={deptFor(viewRole, positions)} userId={userId} canSeeFinance={canSeeFinance} />
 
       {(() => {

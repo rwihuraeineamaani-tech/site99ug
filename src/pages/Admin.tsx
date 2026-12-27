@@ -589,7 +589,7 @@ function MessagesAdmin() {
 }
 
 /* ---------- Access Requests ---------- */
-function AccessRequests() {
+export function AccessRequests() {
   const { data: requests = [], isLoading } = useQuery({
     queryKey: ["access_requests"],
     queryFn: async () => {

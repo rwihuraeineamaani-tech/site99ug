@@ -6,6 +6,7 @@ export function useTodo() {
   const roles = useMyRoles();
   const [items, setItems] = useState<TodoItem[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(false);
   const [tick, setTick] = useState(0);
   const reload = useCallback(() => setTick((v) => v + 1), []);
   useEffect(() => {
@@ -20,8 +21,8 @@ export function useTodo() {
       canSeeFinance: roles.canSeeFinance,
       isLeadership: roles.isLeadership,
       roles: roles.roles,
-    }).then((rows) => { if (live) setItems(rows); }).finally(() => { if (live) setLoading(false); });
+    }).then((rows) => { if (live) { setItems(rows); setError(false); } }).catch(() => { if (live) setError(true); }).finally(() => { if (live) setLoading(false); });
     return () => { live = false; };
   }, [roles.loading, roles.userId, roles.canApproveStrategy, roles.canSeeFinance, roles.isLeadership, roles.roles.join(","), tick]);
-  return { items, loading, reload };
+  return { items, loading, error, reload };
 }

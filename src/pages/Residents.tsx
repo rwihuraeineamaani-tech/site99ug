@@ -27,10 +27,9 @@ export default function Residents() {
       <section className="border-t border-border">
         <div className="grid grid-cols-12 mono text-[10px] uppercase tracking-[0.3em] text-muted-foreground border-b border-border px-8 md:px-16 py-4">
           <div className="col-span-1">N°</div>
-          <div className="col-span-5 md:col-span-4">Resident</div>
-          <div className="col-span-3">Territory</div>
-          <div className="col-span-2 hidden md:block">Since</div>
-          <div className="col-span-3 md:col-span-2 text-right">Status</div>
+          <div className="col-span-6 md:col-span-5">Resident</div>
+          <div className="col-span-5 md:col-span-4">Territory</div>
+          <div className="col-span-2 hidden md:block text-right">Since</div>
         </div>
         {residents.map((r, i) => (
           <motion.a
@@ -44,16 +43,11 @@ export default function Residents() {
             className="grid grid-cols-12 items-center border-b border-border px-8 md:px-16 py-6 md:py-8 group hover:bg-site-red transition-colors duration-300"
           >
             <div className="col-span-1 mono text-xs text-muted-foreground group-hover:text-site-white">{String(i + 1).padStart(2, "0")}</div>
-            <div className="col-span-5 md:col-span-4 display text-2xl md:text-5xl group-hover:translate-x-3 transition-transform duration-500">
+            <div className="col-span-6 md:col-span-5 display text-2xl md:text-5xl group-hover:translate-x-3 transition-transform duration-500">
               {r.name}
             </div>
-            <div className="col-span-3 mono text-xs uppercase tracking-widest group-hover:text-site-white">{r.territory}</div>
-            <div className="col-span-2 mono text-xs hidden md:block group-hover:text-site-white">{r.since}</div>
-            <div className="col-span-3 md:col-span-2 text-right mono text-[10px] uppercase tracking-[0.3em]">
-              <span className={`inline-flex items-center gap-2 ${r.status === "New" ? "text-site-red group-hover:text-site-white" : "text-muted-foreground group-hover:text-site-white"}`}>
-                <span className="w-1.5 h-1.5 rounded-full bg-current" /> {r.status}
-              </span>
-            </div>
+            <div className="col-span-5 md:col-span-4 mono text-xs uppercase tracking-widest group-hover:text-site-white">{r.territory}</div>
+            <div className="col-span-2 mono text-xs hidden md:block text-right group-hover:text-site-white">{r.since}</div>
           </motion.a>
         ))}
       </section>

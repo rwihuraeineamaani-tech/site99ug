@@ -30,6 +30,9 @@ Deno.serve(async (req) => {
     }
 
     await admin.rpc('prepare_due_push_reminders', { _now: new Date().toISOString() })
+    // Personal to-do reminders and the morning list. A failure here must not stop other alerts.
+    const personal = await admin.rpc('prepare_personal_todo_reminders', { _now: new Date().toISOString() })
+    if (personal.error) console.error('Personal to-do reminders failed', personal.error.message)
     // Piggyback on the existing per-minute run instead of separate polling jobs.
     const minute = new Date().getUTCMinutes()
     if (minute % 5 === 0) await admin.rpc('run_attendance_reminders')

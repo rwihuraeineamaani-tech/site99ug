@@ -3,8 +3,8 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { disablePushForDevice, listenForForegroundPush, pushEnvironmentStatus, registerPush, type PushStatus } from "@/lib/push";
 
-export type PushPreferences = { tasks_enabled: boolean; approvals_enabled: boolean; communications_enabled: boolean; finance_enabled: boolean };
-const defaults: PushPreferences = { tasks_enabled: true, approvals_enabled: true, communications_enabled: true, finance_enabled: true };
+export type PushPreferences = { tasks_enabled: boolean; approvals_enabled: boolean; communications_enabled: boolean; finance_enabled: boolean; morning_list_enabled: boolean };
+const defaults: PushPreferences = { tasks_enabled: true, approvals_enabled: true, communications_enabled: true, finance_enabled: true, morning_list_enabled: true };
 
 export function usePushNotifications(userId?: string | null) {
   const [status, setStatus] = useState<PushStatus>("checking");
@@ -15,10 +15,10 @@ export function usePushNotifications(userId?: string | null) {
   const reload = useCallback(async () => {
     if (!userId) return;
     const [pref, deviceRows] = await Promise.all([
-      supabase.from("push_preferences").select("tasks_enabled,approvals_enabled,communications_enabled,finance_enabled").eq("user_id", userId).maybeSingle(),
+      supabase.from("push_preferences").select("tasks_enabled,approvals_enabled,communications_enabled,finance_enabled,morning_list_enabled").eq("user_id", userId).maybeSingle(),
       supabase.from("push_devices").select("id,device_label,last_seen_at,active").eq("user_id", userId).eq("active", true).order("last_seen_at", { ascending: false }),
     ]);
-    if (pref.data) setPreferences(pref.data as PushPreferences);
+    if (pref.data) setPreferences({ ...defaults, ...(pref.data as unknown as Partial<PushPreferences>) });
     setDevices((deviceRows.data ?? []) as typeof devices);
     const unavailable = await pushEnvironmentStatus();
     setStatus(unavailable ?? (Notification.permission === "granted" && (deviceRows.data?.length ?? 0) > 0 ? "enabled" : Notification.permission === "denied" ? "denied" : "disabled"));

@@ -190,6 +190,27 @@
       "when": 1795021017193,
       "tag": "0026_portal_read_approved_strategy_map",
       "breakpoints": true
+    },
+    {
+      "idx": 27,
+      "version": "7",
+      "when": 1798351017854,
+      "tag": "0027_personal_todos",
+      "breakpoints": true
+    },
+    {
+      "idx": 28,
+      "version": "7",
+      "when": 1798351027442,
+      "tag": "0028_public_residents_hide_status",
+      "breakpoints": true
+    },
+    {
+      "idx": 29,
+      "version": "7",
+      "when": 1798351040229,
+      "tag": "0029_website_request_and_cash_request_alerts",
+      "breakpoints": true
     }
   ]
 }

@@ -35,7 +35,8 @@ export type PublicResident = {
   name: string;
   territory: string;
   since: string;
-  status: string;
+  /** Always empty for the public: client status never leaves the database. */
+  status: string | null;
   display_order: number;
   avatar_url: string | null;
   visible: boolean;

@@ -23,10 +23,7 @@ export default function Access() {
       const id = crypto.randomUUID();
       const { error } = await supabase.from("access_requests").insert({ id, ...form });
       if (error) throw error;
-      // Fire-and-forget email notification (will succeed once email infra is live)
-      supabase.functions.invoke("send-access-notification", {
-        body: { ...form, id, idempotencyKey: `access-${id}` },
-      }).catch(() => {});
+      // The database alerts the team when the request is saved.
       setSent(true);
     } catch (err: any) {
       toast.error(err.message || "Could not submit. Try again.");
