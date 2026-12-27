@@ -8,7 +8,7 @@ export type PhoneBookFilter = "all" | "in" | "out" | "open" | "norec";
 
 /** The cashbook on a phone: money today, one card for each line, tick to match, add a receipt. */
 export default function PhoneCashbook({
-  month, onMonth, closing, inn, out, entries, filter, onFilter, counts, canLog, onLog, onMove, onEdit, account, onMatch, onReceipt, onAttach, calendar,
+  month, onMonth, closing, inn, out, entries, filter, onFilter, counts, canLog, onLog, onMove, onEdit, onDelete, account, onMatch, onReceipt, onAttach, calendar,
 }: {
   month: string;
   onMonth: (m: string) => void;
@@ -23,6 +23,8 @@ export default function PhoneCashbook({
   onLog: () => void;
   onMove: () => void;
   onEdit: (id: string) => void;
+  /** Missing when lines cannot be deleted. */
+  onDelete?: (id: string) => void;
   account?: string;
   onMatch: (id: string, on: boolean) => void;
   onReceipt: (id: string) => void;
@@ -59,6 +61,7 @@ export default function PhoneCashbook({
                 <div className="mt-2 flex flex-wrap items-center gap-2">
                   {e.reversal && <PhoneTag>Reversal</PhoneTag>}
                   {canLog && <button type="button" onClick={() => onEdit(e.id)} className="focus-ring min-h-11 rounded-md bg-paper-sunken px-3 text-sm font-semibold text-ink" aria-label={`Edit ${e.name}`}>Edit</button>}
+                  {onDelete && <button type="button" onClick={() => onDelete(e.id)} className="focus-ring min-h-11 rounded-md bg-paper-sunken px-3 text-sm font-semibold text-signal" aria-label={`Delete ${e.name}, ${ugx(e.amount)}`}>Delete</button>}
                   {e.hasReceipt && <button type="button" onClick={() => onReceipt(e.id)} className="focus-ring min-h-11 rounded-md tag-ok px-3 text-sm font-semibold">See receipt</button>}
                   {canLog && e.needsReceipt && <AttachFile text="Add receipt" title="Scan the receipt" kind="receipt" name={`receipt ${e.name} ${e.date}`} onFile={(f) => onAttach(e.id, f)} className="min-h-11 rounded-md border-0 !bg-signal/10 text-sm text-signal !shadow-none" />}
                 </div>

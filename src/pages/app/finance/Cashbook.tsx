@@ -1,5 +1,6 @@
 import AttachFile from "@/components/system/AttachFile";
 import EntryForm, { type EntryStart } from "@/components/finance/EntryForm";
+import { DeletedLines, DeleteLines, useCanDelete } from "@/components/finance/DeleteLines";
 import { EditEntry, moveLines, SortAccountsLoader } from "@/components/finance/EntryFix";
 import { accountHint, balanceBefore, balancesNow, everyRow, loadAccounts, type Account, type Move } from "@/lib/accounts";
 import type { PastEntry } from "@/lib/entries";
@@ -98,6 +99,7 @@ export default function Cashbook() {
   const [full, setFull] = useState(false);
   const [editing, setEditing] = useState<Entry | null>(null);
   const [sorting, setSorting] = useState(false);
+  const canDelete = useCanDelete(canSeeFinance), [deleting, setDeleting] = useState<string[] | null>(null), [bin, setBin] = useState(false);
   const [showHelp, setShowHelp] = useState(false);
   const [rows, setRows] = useState<Entry[]>([]);
   const [txns, setTxns] = useState<Record<string, Txn>>({});
@@ -455,6 +457,7 @@ export default function Cashbook() {
           onLog={() => setEntry({ mode: "out", accountId })}
           onMove={() => setEntry({ mode: "move", accountId })}
           onEdit={(id) => setEditing(byId(id) ?? null)}
+          onDelete={canDelete ? (id) => setDeleting([id]) : undefined}
           account={account?.name}
           onMatch={toggleMatched}
           onReceipt={(id) => {
@@ -468,6 +471,7 @@ export default function Cashbook() {
           }}
         />
         <button type="button" className="tab-btn focus-ring mt-2 w-full" onClick={() => setFull(true)}><Maximize2 className="h-4 w-4" aria-hidden /> Open the sheet full screen</button>
+        {canDelete && <button type="button" className="tab-btn focus-ring mt-2 w-full" onClick={() => setBin(true)}>Deleted lines</button>}
         <button className="tab-btn focus-ring mb-5 mt-2 w-full" onClick={() => setFullBook((v) => !v)} aria-expanded={fullBook}>
           {fullBook ? "Hide totals and tax" : "Totals, tax and month end"}
         </button>
@@ -480,6 +484,7 @@ export default function Cashbook() {
           showTotals={showTotals} showHelp={showHelp} onTotals={() => setShowTotals((v) => !v)} onHelp={() => setShowHelp((v) => !v)}
           title={account ? account.name : "All accounts"} onNew={() => setEntry({ mode: "out", accountId })} onMove={() => setEntry({ mode: "move", accountId })} onEdit={(id) => setEditing(byId(id) ?? null)} onSort={() => setSorting(true)} onMatch={toggleMatched} onExport={exportCsv}
           onLink={(id) => { const r = byId(id); if (r) openLink(r); }}
+          onDelete={canDelete ? setDeleting : undefined} onDeleted={canDelete ? () => setBin(true) : undefined}
           onReverse={(id) => { const r = byId(id); if (r) reverse(r); }}
           onReceipt={(id) => { const r = byId(id); if (r?.attachment_path) openReceipt(r.attachment_path); else if (r?.transaction_id && txns[r.transaction_id]?.invoice_path) openReceipt(txns[r.transaction_id].invoice_path as string, "finance-files"); }}
           attach={(id) => { const r = byId(id); return r ? <AttachFile text="Add receipt" title="Scan the receipt" kind="receipt" name={`receipt ${r.counterparty_name} ${r.entry_date}`} onFile={(f) => addReceipt(r, f)} /> : null; }}
@@ -510,7 +515,7 @@ export default function Cashbook() {
             </div>
             <div>
               <h3 className="mb-1 font-semibold text-ink">Mistakes</h3>
-              <p>Lines are never deleted. Press reverse, give a reason, and an opposite line cancels it. Both stay visible so the history is honest.</p>
+              <p>{canDelete ? "Delete takes a line out of the book and every total, and keeps it under Review, Deleted lines, where you can put it back. Reverse keeps the line and adds an opposite one that cancels it. Matched lines and closed months cannot be deleted." : "Press reverse, give a reason, and an opposite line cancels it. Both stay visible so the history is honest."}</p>
             </div>
             <div>
               <h3 className="mb-1 font-semibold text-ink">Matching and closing the month</h3>
@@ -836,7 +841,7 @@ export default function Cashbook() {
           onClose={() => setEntry(null)} onSaved={() => { setEntry(null); load(); }}
         />
       )}
-      {editing && <EditEntry entry={editing} accounts={wallets} balances={balances} residents={residents.map((x) => ({ id: x.id, label: x.name }))} projects={projects.map((x) => ({ id: x.id, label: x.title }))} onClose={() => setEditing(null)} onSaved={() => { setEditing(null); load(); }} />}
+      {editing && <EditEntry onDelete={canDelete ? () => { setDeleting([editing.id]); setEditing(null); } : undefined} entry={editing} accounts={wallets} balances={balances} residents={residents.map((x) => ({ id: x.id, label: x.name }))} projects={projects.map((x) => ({ id: x.id, label: x.title }))} onClose={() => setEditing(null)} onSaved={() => { setEditing(null); load(); }} />}
       {sorting && <SortAccountsLoader accounts={wallets} onClose={() => setSorting(false)} onSaved={() => { setSorting(false); load(); }} />}
 
       <ContractDetail contractId={viewContract} onClose={() => setViewContract(null)} />
@@ -895,6 +900,8 @@ export default function Cashbook() {
           </div>
         </div>
       )}
+      {deleting && <DeleteLines ids={deleting} accounts={wallets} invoiceNo={(id) => invoices.find((i) => i.id === id)?.number ?? ""} onClose={() => setDeleting(null)} onDone={load} />}
+      {bin && <DeletedLines accounts={wallets} onClose={() => setBin(false)} onDone={load} />}
     </FinancePage>
   );
 }

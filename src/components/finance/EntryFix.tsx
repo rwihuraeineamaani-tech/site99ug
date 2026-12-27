@@ -25,7 +25,7 @@ export async function moveLines(ids: string[], wallet: string) {
 }
 
 /** Correct what an entry says. The amount, date and direction never change: reverse the line for those. */
-export function EditEntry({ entry: e, accounts, balances, residents, projects, onClose, onSaved }: { entry: FixEntry; accounts: Account[]; balances: Record<string, number>; residents: Pick[]; projects: Pick[]; onClose: () => void; onSaved: () => void }) {
+export function EditEntry({ entry: e, accounts, balances, residents, projects, onClose, onSaved, onDelete }: { onDelete?: () => void; entry: FixEntry; accounts: Account[]; balances: Record<string, number>; residents: Pick[]; projects: Pick[]; onClose: () => void; onSaved: () => void }) {
   const { require: requirePin } = useFinanceLock();
   const [f, setF] = useState({ wallet: e.wallet_id, who: e.counterparty_name, category: e.category, note: e.note ?? "", reference: e.reference ?? "", tid: e.tid ?? "", owner: e.resident_id ? `r:${e.resident_id}` : e.project_id ? `p:${e.project_id}` : "" });
   const [busy, setBusy] = useState(false);
@@ -50,7 +50,7 @@ export function EditEntry({ entry: e, accounts, balances, residents, projects, o
     <Dialog open onOpenChange={(o) => { if (!o && !busy) onClose(); }}>
       <DialogContent className="max-h-[94dvh] overflow-y-auto !bg-paper-raised sm:max-w-2xl md:p-7">
         <DialogTitle className="display text-2xl">Edit {e.doc_number ?? "entry"}</DialogTitle>
-        <DialogDescription>{e.direction === "in" ? "Money in" : "Money out"}, UGX {money(e.amount_ugx)}, {dayLabel(e.entry_date)}. To change the amount or date, reverse it and log it again.</DialogDescription>
+        <DialogDescription>{e.direction === "in" ? "Money in" : "Money out"}, UGX {money(e.amount_ugx)}, {dayLabel(e.entry_date)}. To change the amount or date, {onDelete ? "delete" : "reverse"} it and log it again.</DialogDescription>
         {why ? <p className="rounded-lg bg-paper-sunken p-4 text-sm">{accounts.find((a) => a.id === e.wallet_id)?.name}. {why}</p> : <AccountPicker label="Which account did it touch?" accounts={accounts} balances={balances} value={f.wallet} onChange={(wallet) => setF({ ...f, wallet })} />}
         <div className="grid gap-4 sm:grid-cols-2">
           <label className={cap}>Who<input className={field} value={f.who} onChange={(x) => setF({ ...f, who: x.target.value })} /></label>
@@ -60,7 +60,7 @@ export function EditEntry({ entry: e, accounts, balances, residents, projects, o
           <label className={cap}>Reference<input className={field} value={f.reference} onChange={(x) => setF({ ...f, reference: x.target.value })} /></label>
           <label className={cap}>Note<input className={field} value={f.note} onChange={(x) => setF({ ...f, note: x.target.value })} /></label>
         </div>
-        <div className="flex justify-end gap-2"><button type="button" className="tab-btn focus-ring" disabled={busy} onClick={onClose}>Cancel</button><button type="button" className="ctl ctl-solid focus-ring min-h-12 px-6 text-[15px] font-bold" disabled={busy} onClick={save}>{busy ? "Saving…" : "Save changes"}</button></div>
+        <div className="flex justify-end gap-2">{onDelete && <button type="button" className="focus-ring mr-auto min-h-12 rounded-md px-2 text-[15px] font-bold text-signal" disabled={busy} onClick={onDelete}>Delete line</button>}<button type="button" className="tab-btn focus-ring" disabled={busy} onClick={onClose}>Cancel</button><button type="button" className="ctl ctl-solid focus-ring min-h-12 px-6 text-[15px] font-bold" disabled={busy} onClick={save}>{busy ? "Saving…" : "Save changes"}</button></div>
       </DialogContent>
     </Dialog>
   );

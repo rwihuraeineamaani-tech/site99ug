@@ -3,6 +3,17 @@ export type Release = { version: string; date: string; title: string; notes: str
 
 export const RELEASES: Release[] = [
   {
+    version: "3.4.3",
+    date: "2026-12-27",
+    title: "Delete cashbook lines",
+    notes: [
+      "Finance and Co-founders can delete a line, or several picked rows at once, on a computer and on a phone.",
+      "Before it goes you see everything that leaves with it and how each account changes, and you say why.",
+      "Deleted lines are kept under Review, Deleted lines, with who, when and why. Put back returns them exactly as they were.",
+      "Lines matched to a statement, lines from the payment board and lines in a closed month cannot be deleted.",
+    ],
+  },
+  {
     version: "3.4.2",
     date: "2026-12-27",
     title: "Run a whole post from the shoot day",
