@@ -43,7 +43,7 @@ export default function SalesPage() {
   const [residents, setResidents] = useState<Resident[]>([]);
   const [people, setPeople] = useState<Person[]>([]);
   const [loading, setLoading] = useState(true);
-  const [showNew, setShowNew] = useState(false);
+  const [showNew, setShowNew] = useState(params.get("new") === "1");
   const [draft, setDraft] = useState(blank);
   const [busy, setBusy] = useState(false);
 

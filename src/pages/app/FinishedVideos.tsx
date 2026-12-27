@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
+import PhoneVideos from "@/components/phone/PhoneVideos";
+import { useIsMobile } from "@/hooks/use-mobile";
 import { Play, Upload } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
@@ -41,7 +43,9 @@ export default function FinishedVideos() {
   const [urls, setUrls] = useState<Record<string, string>>({});
   const [tab, setTab] = useState<(typeof TABS)[number][0]>("watch");
   const [client, setClient] = useState("");
-  const [adding, setAdding] = useState(false);
+  const phone = useIsMobile();
+  const [params] = useSearchParams();
+  const [adding, setAdding] = useState(params.get("upload") === "1");
   const [open, setOpen] = useState<Item[]>([]);
   const [pick, setPick] = useState("");
 
@@ -76,7 +80,7 @@ export default function FinishedVideos() {
   return (
     <AppShell eyebrow="Content">
       <Seo title="Finished videos · Site 99" description="Every finished video, where it is and when it is deleted." path="/app/videos" noindex />
-      <PageHeader eyebrow="Content" title="Finished videos." lede="Upload the final cut here. It is deleted 30 days after posting, so keep the original in Google Drive."
+      <PageHeader className="max-md:hidden" eyebrow="Content" title={phone ? "Videos" : "Finished videos."} lede="Upload the final cut here. It is deleted 30 days after posting, so keep the original in Google Drive."
         actions={<Button className="min-h-11" onClick={() => setAdding((v) => !v)} aria-expanded={adding}><Upload className="h-4 w-4" aria-hidden /> Upload finished video</Button>} />
       {adding && (
         <section className="surface mb-5 p-4 md:p-5" aria-label="Upload a finished video">
@@ -89,6 +93,7 @@ export default function FinishedVideos() {
           {chosen && <VideoPanel key={chosen.id} itemId={chosen.id} title={chosen.title} postedAt={chosen.posted_at} canUpload staff onHasVideo={(has) => { if (has && !cards?.some((c) => c.content_item_id === chosen.id)) load(); }} />}
         </section>
       )}
+      {phone ? <PhoneVideos covers={Object.fromEntries(live.filter((c) => urls[c.path]).map((c) => [c.content_item_id, urls[c.path]]))} onUpload={() => { setAdding(true); window.scrollTo({ top: 0, behavior: "smooth" }); }} /> : <>
       <div className="mb-5 flex flex-wrap items-center gap-2">
         <div className="no-scrollbar flex max-w-full gap-2 overflow-x-auto p-0.5" role="tablist" aria-label="Finished videos">
           {TABS.map(([k, l]) => <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className={`tab-btn focus-ring ${tab === k ? "hero-ink" : ""}`}>{l}</button>)}
@@ -118,6 +123,7 @@ export default function FinishedVideos() {
           <ul className="mt-3 max-w-prose list-disc space-y-2 pl-5 text-[15px]"><li>Keep the original in Google Drive. The system does not copy it there for you.</li><li>MP4 or MOV, up to 2 GB.</li><li>If the internet drops, the upload carries on when it is back. Keep the page open.</li><li>The client can watch, comment at an exact second, and download until it is deleted.</li><li>30 days after posting the file is deleted. The post, comments and numbers stay.</li></ul>
         </section>
       )}
+      </>}
     </AppShell>
   );
 }

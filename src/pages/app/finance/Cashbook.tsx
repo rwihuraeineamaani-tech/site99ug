@@ -10,6 +10,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useFinanceLock } from "@/components/finance/FinanceLock";
+import { Maximize2 } from "lucide-react";
 import { toast } from "sonner";
 import FinancePage from "@/components/finance/FinancePage";
 import MonthClose from "@/components/finance/MonthClose";
@@ -90,7 +91,8 @@ export default function Cashbook() {
   const [wallets, setWallets] = useState<Account[]>([]);
   const [moves, setMoves] = useState<(Move & PastEntry & { note: string | null })[]>([]);
   const [accountId, setAccountId] = useState(() => new URLSearchParams(window.location.search).get("account") ?? "");
-  const [entry, setEntry] = useState<EntryStart | null>(null);
+  const [entry, setEntry] = useState<EntryStart | null>(() => { const n = new URLSearchParams(window.location.search).get("new"); return n ? { mode: n === "move" ? "move" : "out" } : null; });
+  const [full, setFull] = useState(false);
   const [editing, setEditing] = useState<Entry | null>(null);
   const [sorting, setSorting] = useState(false);
   const [showHelp, setShowHelp] = useState(false);
@@ -440,12 +442,14 @@ export default function Cashbook() {
             if (r) await addReceipt(r, f);
           }}
         />
-        <button className={`${pill} my-5 min-h-12 w-full text-sm`} onClick={() => setFullBook((v) => !v)} aria-expanded={fullBook}>
-          {fullBook ? "Hide the full cashbook" : "Open the full cashbook"}
+        <button type="button" className="tab-btn focus-ring mt-4 w-full" onClick={() => setFull(true)}><Maximize2 className="h-4 w-4" aria-hidden /> Open the sheet full screen</button>
+        <button className="tab-btn focus-ring mb-5 mt-2 w-full" onClick={() => setFullBook((v) => !v)} aria-expanded={fullBook}>
+          {fullBook ? "Hide totals and tax" : "Totals, tax and month end"}
         </button>
       </div>
-      <div className="max-md:hidden">
+      <div className={full ? undefined : "max-md:hidden"}>
         <CashbookSheet
+          full={full} onFull={setFull}
           month={month} onMonth={setMonth} lines={sheet} opening={opening} canLog={canLog} canLink={canLink}
           showTotals={showTotals} showHelp={showHelp} onTotals={() => setShowTotals((v) => !v)} onHelp={() => setShowHelp((v) => !v)}
           title={account ? account.name : "All accounts"} onNew={() => setEntry({ mode: "out", accountId })} onMove={() => setEntry({ mode: "move", accountId })} onEdit={(id) => setEditing(byId(id) ?? null)} onSort={() => setSorting(true)} onMatch={toggleMatched} onExport={exportCsv}

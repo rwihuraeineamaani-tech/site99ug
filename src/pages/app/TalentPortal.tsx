@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
 import Seo from "@/components/Seo";
+import PhoneTalent from "@/components/phone/PhoneTalent";
 import AppShell from "@/components/system/AppShell";
 import { Metric, PageHeader, SectionHeading, StatusChip, formatUGX } from "@/components/system";
 import { supabase } from "@/integrations/supabase/client";
@@ -68,13 +69,14 @@ export default function TalentPortal() {
   return (
     <AppShell eyebrow="Talent portal">
       <Seo title="Talent portal · Site 99" description="Your bookings, contracts and earnings." path="/talent-portal" noindex />
-      <PageHeader eyebrow={name || "Talent portal"} title={TITLES[tab] ?? TITLES.overview} lede="Only you can see this, your bookings, agreements, pay and results." />
+      <PageHeader eyebrow={name || "Talent portal"} title={TITLES[tab] ?? TITLES.overview} lede={tab === "overview" ? undefined : "Only you can see this, your bookings, agreements, pay and results."} />
       {!talentId ? (
         <div className="surface rounded-2xl p-10 text-center text-sm text-ink-soft">Your login isn't linked to a talent profile yet. Ask your Site 99 contact.</div>
       ) : (
         <>
+          {tab === "overview" && <div className="md:hidden"><PhoneTalent upcoming={upcoming} owed={owed} signed={contracts.filter((c) => c.status === "signed").length} campaign={campName} /></div>}
           {tab === "overview" && (
-            <>
+            <div className="max-md:hidden">
               <div className="grid gap-4 grid-cols-2 lg:grid-cols-4 mb-12">
                 <Metric label="Upcoming bookings" value={String(upcoming.length)} />
                 <Metric label="Owed to you" value={formatUGX(owed)} />
@@ -83,7 +85,7 @@ export default function TalentPortal() {
               </div>
               <SectionHeading index="01" title="Coming up" />
               <BookingList list={upcoming.slice(0, 5)} />
-            </>
+            </div>
           )}
           {tab === "bookings" && <BookingList list={bookings} />}
           {tab === "contracts" && (

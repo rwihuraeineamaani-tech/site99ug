@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { ChevronDown } from "lucide-react";
 import AppShell from "@/components/system/AppShell";
 import { cn } from "@/lib/utils";
+import { useShellTitle } from "@/components/system/shellTitle";
 
 export type AdminNavItem = {
   key: string;
@@ -30,6 +31,7 @@ type Props = {
  * module shares one sidebar. `nav` becomes an in-page tab strip.
  */
 export function AdminShell({ title, eyebrow = "Console", nav = [], active, actions, layout = "tabs", phoneBare, children }: Props) {
+  const named = useShellTitle(title);
   const tabClass = (on: boolean) => cn("tab-btn focus-ring", on && "hero-ink");
 
   const activeLabel = nav.find((item) => item.key === active)?.label ?? "Choose a section";
@@ -54,12 +56,12 @@ export function AdminShell({ title, eyebrow = "Console", nav = [], active, actio
 
   return (
     <AppShell eyebrow={eyebrow}>
-      <div className={cn("mb-6 flex flex-wrap items-center gap-4", phoneBare && "max-md:hidden")}>
+      <div className={cn("mb-6 flex flex-wrap items-center gap-4 max-md:mb-4", phoneBare && "max-md:hidden")}>
         <div>
-          <p className="eyebrow eyebrow-dot mb-1.5 text-signal">{eyebrow}</p>
-          <h1 className="display text-[1.7rem] md:text-[42px] md:leading-[1.05]">{title}</h1>
+          <p className={cn("eyebrow eyebrow-dot mb-1.5 text-signal", named && "max-md:hidden")}>{eyebrow}</p>
+          <h1 className={cn("display text-[1.7rem] md:text-[42px] md:leading-[1.05]", named && "max-md:hidden")}>{title}</h1>
         </div>
-        {actions && <div className="ml-auto flex items-center gap-2">{actions}</div>}
+        {actions && <div className="flex md:ml-auto items-center gap-2">{actions}</div>}
       </div>
 
       {nav.length > 0 && layout === "tabs" && (

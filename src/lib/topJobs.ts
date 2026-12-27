@@ -29,7 +29,7 @@ export function topJobs(rows: Row[], today: string, max = 3): TopJob[] {
       const r = g[0], day = oldest(g), when = day === "9999" ? "" : day < today ? `Late since ${nice(day)}.` : day === today ? "Due today." : `Due ${nice(day)}.`;
       if (g.length === 1) {
         const what = r.source === "mine" ? r.sub ?? "" : [r.sub, r.client].filter(Boolean).join(", ");
-        return { key, count: 1, title: r.title, why: [what && `${what}.`, when].filter(Boolean).join(" ") || "Your own to-do.", to: r.item?.to ?? "/app/todo?source=mine", action: OPEN[r.kind], mineId: r.todo?.id };
+        return { key, count: 1, title: r.title, why: [what && `${what}.`, when].filter(Boolean).join(" ") || "Your own to-do.", to: r.item?.to ?? "/app/todo?src=mine", action: OPEN[r.kind], mineId: r.todo?.id };
       }
       const names = [...new Set(g.map((x) => x.client ?? x.sub).filter(Boolean))].slice(0, 3).join(", ");
       return { key, count: g.length, title: `${r.title}: ${g.length} waiting`, why: [names && `${names}.`, when && (day < today ? `The oldest is l${when.slice(1)}` : when)].filter(Boolean).join(" "), to: `/app/todo?kind=${r.kind}`, action: "See them all" };

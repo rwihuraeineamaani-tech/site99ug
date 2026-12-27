@@ -11,7 +11,7 @@ import {
   Users,
   Handshake,
   Scale,
-  Clapperboard, FileCheck2, Film,
+  Clapperboard, FileCheck2, Film, Hash, SquarePlay,
   TrendingUp,
   Inbox,
   Wallet,
@@ -72,10 +72,10 @@ import {
 } from "@/lib/theme";
 import { SALES_PAGES, type SalesPageKey } from "@/lib/salesPages";
 import { createChoices, currentItem, designMenu, findPages, menuAllows, pickPhoneTabs, type PhoneTab, type ShellNavGroup, type ShellNavItem } from "@/lib/shellNav";
-import { CreateSheet, HomeIcon, PhoneMenuSheet, PhoneTabBar, type PhoneTabItem } from "@/components/system/PhoneShell";
+import { CreateSheet, HomeIcon, PhoneMenu, PhoneTabBar, type PhoneTabItem } from "@/components/system/PhoneShell";
 import mark from "@/assets/site99-mark.png";
 
-import { useMyRoles } from "@/hooks/useMyRoles";
+import { ROLE_LABELS, useMyRoles, type StaffRole } from "@/hooks/useMyRoles";
 import { useStrategyWaiting } from "@/hooks/useStrategyWaiting";
 import { useApprovalsWaiting } from "@/hooks/useApprovalsWaiting";
 import { useTodo } from "@/hooks/useTodo";
@@ -97,6 +97,8 @@ import {
   SidebarTrigger,
   useSidebar,
 } from "@/components/ui/sidebar";
+import { Avatar, useMyPhoto } from "@/components/system/MyAvatar";
+import { ShellTitle } from "@/components/system/shellTitle";
 import AccessLoading from "@/components/system/AccessLoading";
 
 export type { ShellNavItem } from "@/lib/shellNav";
@@ -299,6 +301,9 @@ function useNavGroups(nav?: ShellNavItem[]): ShellNavGroup[] {
 const SALES_ICONS: Record<SalesPageKey, LucideIcon> = {
   overview: TrendingUp, leads: UserPlus, opportunities: Target, followups: PhoneCall, offers: FileText, renewals: RefreshCw, partnerships: Handshake, reports: BarChart3,
 };
+
+const TAB_ICON: Record<string, LucideIcon> = { Videos: SquarePlay, Money: Banknote, Pay: Banknote, Cashbook: Hash, Results: BarChart3, Earnings: Banknote, Deals: Target, Requests: HandCoins, Bookings: CalendarDays, Roster: Users };
+const SEE_AS: StaffRole[] = ["operations_manager", "finance_ops", "sales_head", "strategist", "creative", "communications", "client_relations", "talent_director", "talent", "legal", "hr"];
 
 const GROUP_ICONS: Record<string, LucideIcon> = {
   "My day": HomeIcon, Clients: Users, "Team space": MessageCircle, Content: Clapperboard, Strategy: Target, Sales: TrendingUp, "Talent and campaigns": Star,
@@ -506,22 +511,6 @@ export function AppShell({
   return <ShellFrame eyebrow={eyebrow} nav={nav}>{children}</ShellFrame>;
 }
 
-/** Initials on a round chip, with a tiny Site 99 mark in the corner. */
-function Avatar({ name, className }: { name: string; className?: string }) {
-  const initials =
-    name
-      .split(/\s+/)
-      .filter(Boolean)
-      .slice(0, 2)
-      .map((p) => p[0]?.toUpperCase() ?? "")
-      .join("") || "S9";
-  return (
-    <span className={cn("round ball relative grid h-10 w-10 shrink-0 place-items-center rounded-full text-sm font-extrabold text-white", className)}>
-      {initials}
-    </span>
-  );
-}
-
 function ShellFrame({
   children,
   eyebrow,
@@ -533,7 +522,9 @@ function ShellFrame({
 }) {
   const navigate = useNavigate();
   const { pathname, search } = useLocation();
-  const { displayName, email, title, userId, isStaff, isClient, talentId, roles, positions, viewRole } = useMyRoles();
+  const { displayName, email, title, userId, isStaff, isClient, talentId, roles, positions, viewRole, canSeeAs, seeAs, setSeeAs } = useMyRoles();
+  const photo = useMyPhoto(userId);
+  const [ownTitle, setOwnTitle] = useState<string | null>(null);
   const groups = useNavGroups(nav);
   useActivityTracker(isStaff ? "staff" : "client");
 
@@ -614,17 +605,18 @@ function ShellFrame({
     : isStaff
     ? pickPhoneTabs(viewRole ? [viewRole] : positions.length ? positions : roles, groups)
     : isClient
-    ? [{ to: "/portal/work", label: "Work" }, { to: "/portal/chat", label: "Chat" }]
+    ? [{ to: "/portal/work", label: "Videos" }, { to: "/portal/reports", label: "Results" }]
     : talentId
-    ? [{ to: "/talent-portal/bookings", label: "Bookings" }, { to: "/talent-portal/contracts", label: "Contracts" }]
+    ? [{ to: "/talent-portal/bookings", label: "Bookings" }, { to: "/talent-portal/earnings", label: "Earnings" }]
     : [];
   const tabs: PhoneTabItem[] = tabChoices
     .filter((t) => menuAllows(groups, t.to))
-    .map((t) => ({ ...t, icon: byPath(t.to)?.icon ?? ListChecks, badge: byPath(t.to)?.badge }));
-  const creates = (nav ? [] : createChoices(groups, isStaff ? "staff" : isClient ? "client" : "other")).map((c, i) => ({
-    ...c,
-    icon: i === 0 && isStaff ? ListChecks : byPath(c.to)?.icon ?? Plus,
-  }));
+    .map((t) => ({ ...t, icon: TAB_ICON[t.label] ?? byPath(t.to)?.icon ?? ListChecks, badge: byPath(t.to)?.badge }));
+  const jobRoles = seeAs ? [seeAs] : viewRole ? [viewRole] : positions.length ? positions : roles;
+  const creates = nav ? [] : createChoices(groups, isStaff ? "staff" : isClient ? "client" : talentId ? "talent" : "other", jobRoles);
+  const onHome = pathname === homeTo;
+  const first = name.includes("@") ? name.split("@")[0] : isClient && !isStaff ? name : name.split(/\s+/)[0];
+  const today = new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: "Africa/Kampala" }).replace(",", "");
 
   const [menuOpen, setMenuOpen] = useState(false);
   const [createOpen, setCreateOpen] = useState(false);
@@ -632,8 +624,18 @@ function ShellFrame({
     setMenuOpen(false);
     setCreateOpen(false);
   }, [pathname, search]);
+  // The phone's back button closes the menu instead of leaving the page.
+  useEffect(() => {
+    if (!menuOpen) return;
+    history.pushState({ ...history.state, menu: true }, "");
+    const back = () => setMenuOpen(false);
+    addEventListener("popstate", back);
+    return () => removeEventListener("popstate", back);
+  }, [menuOpen]);
+  const head = menuOpen ? "Menu" : onHome ? `Hello, ${first}` : pathname === "/app/finance" ? "Money" : ownTitle ?? pageTitle;
+  const underHead = menuOpen ? subLine : onHome ? today : pathname === "/app/finance" ? new Date().toLocaleDateString("en-GB", { month: "long", year: "numeric", timeZone: "Africa/Kampala" }) : section && section !== head ? section : subLine;
 
-  const iconBtn = "focus-ring relative grid h-10 w-10 shrink-0 place-items-center rounded-full border border-rule bg-paper-raised text-ink-soft hover:border-rule-strong hover:text-ink max-md:!rounded-full";
+  const iconBtn = "focus-ring relative glass grid h-[46px] w-[46px] shrink-0 place-items-center rounded-full border-0 text-ink max-md:!rounded-full";
 
   return (
     <SidebarProvider>
@@ -642,15 +644,15 @@ function ShellFrame({
         {hasMenu && <ShellSidebar groups={groups} compact={navDensity === "compact"} homeTo={homeTo} />}
 
         <div className="flex-1 flex flex-col min-w-0">
-          <header className="shell-top sticky top-0 z-40 flex h-[calc(3.75rem+env(safe-area-inset-top))] items-center gap-2.5 px-3 pt-[env(safe-area-inset-top)] md:h-[72px] md:gap-3 md:px-8 md:pt-0">
+          <header className="shell-top sticky top-0 z-40 flex min-h-[calc(4.6rem+env(safe-area-inset-top))] items-center gap-3 px-4 pb-1.5 pt-[calc(0.6rem+env(safe-area-inset-top))] md:h-[72px] md:min-h-0 md:gap-3 md:px-8 md:py-0">
             {hasMenu ? (
               <>
                 <SidebarTrigger className="hidden h-11 w-11 rounded-lg text-ink-soft focus-ring md:inline-flex" />
-                <button type="button" onClick={() => setMenuOpen(true)} aria-label="Open the menu" aria-haspopup="dialog" className="round focus-ring shrink-0 rounded-full md:hidden">
-                  <Avatar name={name} className="h-11 w-11" />
+                <button type="button" onClick={() => setMenuOpen(true)} aria-label="Your menu" className="round focus-ring shrink-0 rounded-full md:hidden">
+                  <Avatar name={name} photo={photo} className="h-[46px] w-[46px]" />
                 </button>
                 <Link to={isStaff ? "/app/settings" : homeTo} aria-label={isStaff ? "My settings" : name} className="round focus-ring hidden shrink-0 rounded-full md:inline-flex">
-                  <Avatar name={name} className="h-[42px] w-[42px]" />
+                  <Avatar name={name} photo={photo} className="h-[42px] w-[42px]" />
                 </Link>
               </>
             ) : (
@@ -659,8 +661,8 @@ function ShellFrame({
               </Link>
             )}
             <div className="min-w-0 flex-1 md:hidden">
-              <div className="truncate text-base font-extrabold leading-tight tracking-tight text-ink">{pageTitle}</div>
-              <div className="truncate text-xs leading-tight text-ink-soft">{subLine}</div>
+              <h1 className={cn("line-clamp-2 font-extrabold tracking-[-0.02em] text-ink", head.length > 18 ? "text-lg leading-tight" : "text-[22px] leading-[1.15]")}>{head}</h1>
+              <p className="truncate text-sm leading-snug text-ink-soft">{underHead}</p>
             </div>
             <div className="hidden min-w-0 flex-1 md:block">
               <div className="truncate text-[15px] font-bold leading-snug text-ink">{name}</div>
@@ -684,7 +686,24 @@ function ShellFrame({
             </div>
           </header>
 
-          <main className="mobile-page flex-1 min-w-0 overflow-x-clip px-3 pb-[calc(6.5rem+env(safe-area-inset-bottom))] pt-4 sm:px-4 md:px-8 md:pb-10 md:pt-3">{children}</main>
+          {seeAs && (
+            <div role="status" className="mx-4 mb-2 mt-1 flex items-center gap-3 rounded-lg bg-signal px-4 py-2.5 text-sm font-semibold text-white md:mx-8">
+              <span className="min-w-0 flex-1">You are seeing the app as {ROLE_LABELS[seeAs]}. The records are still yours.</span>
+              <button type="button" onClick={() => { setSeeAs(null); navigate("/app"); }} className="focus-ring min-h-11 shrink-0 rounded-md bg-white px-4 font-bold text-[#17171b]">Back to me</button>
+            </div>
+          )}
+          <main className="mobile-page flex-1 min-w-0 overflow-x-clip px-4 pb-[calc(7.5rem+env(safe-area-inset-bottom))] pt-1 md:px-8 md:pb-10 md:pt-3">
+            {hasMenu && menuOpen && (
+              <PhoneMenu
+                groups={groups} groupIcon={(l) => GROUP_ICONS[l] ?? LayoutDashboard} name={name} sub={subLine} photo={photo} userId={userId} isStaff={isStaff} actions={creates}
+                note={isStaff ? (roles.includes("founder") ? "Full control of every page" : `You can open ${items.length} pages`) : "You see only what is yours"}
+                settingsTo={isStaff ? "/app/settings" : null} accessTo={menuAllows(groups, "/app/system-admin") ? "/app/system-admin" : null}
+                seeAs={canSeeAs && !nav ? { value: seeAs, options: SEE_AS.map((x) => ({ value: x, label: ROLE_LABELS[x] })), set: (v) => { setSeeAs(v as StaffRole | null); navigate("/app"); } } : null}
+                theme={theme} onTheme={chooseTheme} onSignOut={signOut} onClose={() => setMenuOpen(false)}
+              />
+            )}
+            <div className={menuOpen ? "max-md:hidden" : undefined}><ShellTitle.Provider value={setOwnTitle}>{children}</ShellTitle.Provider></div>
+          </main>
 
           {hasMenu && (
             <>
@@ -693,22 +712,11 @@ function ShellFrame({
                 tabs={tabs}
                 showCreate={creates.length > 0}
                 onCreate={() => setCreateOpen(true)}
-                onMenu={() => setMenuOpen(true)}
+                onMenu={() => setMenuOpen((v) => !v)}
+                onGo={() => { if (menuOpen) { setMenuOpen(false); window.scrollTo({ top: 0 }); } }}
                 menuOpen={menuOpen}
               />
               <CreateSheet open={createOpen} onOpenChange={setCreateOpen} choices={creates} />
-              <PhoneMenuSheet
-                open={menuOpen}
-                onOpenChange={setMenuOpen}
-                groups={groups}
-                name={name}
-                sub={subLine}
-                avatar={<Avatar name={name} className="h-11 w-11" />}
-                settingsTo={isStaff ? "/app/settings" : null}
-                theme={theme}
-                onTheme={chooseTheme}
-                onSignOut={signOut}
-              />
             </>
           )}
         </div>

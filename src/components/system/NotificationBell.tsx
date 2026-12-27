@@ -48,7 +48,7 @@ export default function NotificationBell() {
   return (
     <Popover>
       <PopoverTrigger asChild>
-        <Button variant="ghost" size="icon" className="relative h-10 w-10 border border-rule bg-paper-raised text-ink-soft hover:border-rule-strong max-md:!rounded-full md:h-11 md:w-auto md:rounded-lg md:px-4 md:text-sm md:font-bold md:text-ink" aria-label={`Notifications${total ? `, ${total} new` : ""}`}>
+        <Button variant="ghost" size="icon" className="round relative h-10 w-10 border border-rule bg-paper-raised text-ink-soft hover:border-rule-strong max-md:glass max-md:!h-[46px] max-md:!w-[46px] max-md:!rounded-full max-md:border-0 max-md:text-ink md:!rounded-lg md:h-11 md:w-auto md:rounded-lg md:px-4 md:text-sm md:font-bold md:text-ink" aria-label={`Notifications${total ? `, ${total} new` : ""}`}>
           {total > 0 ? <BellRing className="!h-[18px] !w-[18px] md:hidden" /> : <Bell className="!h-[18px] !w-[18px] md:hidden" />}
           <span className="hidden md:inline">Alerts</span>
           {total > 0 && (

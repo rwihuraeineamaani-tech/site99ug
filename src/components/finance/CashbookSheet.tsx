@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { Link } from "react-router-dom";
-import { AlertTriangle, ArrowLeftRight, BarChart3, Check, CheckCheck, Copy, Download, FileText, HelpCircle, Landmark, Link2, PanelRight, Pencil, Plus, Printer, Receipt, Sigma, Undo2, Upload, type LucideIcon } from "lucide-react";
+import { AlertTriangle, ArrowLeftRight, BarChart3, Check, CheckCheck, Copy, Download, FileText, HelpCircle, Landmark, Link2, Maximize2, Minimize2, PanelRight, Pencil, Plus, Printer, Receipt, Sigma, Undo2, Upload, type LucideIcon } from "lucide-react";
 import { toast } from "sonner";
 import { calculate } from "@/lib/sheetFormula";
 import { cn } from "@/lib/utils";
@@ -12,7 +12,7 @@ export type SheetLine = {
 };
 type Props = {
   month: string; onMonth: (m: string) => void; lines: SheetLine[]; opening: number; canLog: boolean; canLink: boolean; showTotals: boolean; showHelp: boolean;
-  title: string; onMove: () => void; onEdit: (id: string) => void; onSort: () => void;
+  full: boolean; onFull: (v: boolean) => void; title: string; onMove: () => void; onEdit: (id: string) => void; onSort: () => void;
   onNew: () => void; onMatch: (id: string, on: boolean) => void; onLink: (id: string) => void; onReverse: (id: string) => void; onReceipt: (id: string) => void;
   attach: (id: string) => ReactNode; onExport: () => void; onTotals: () => void; onHelp: () => void;
 };
@@ -44,7 +44,7 @@ export default function CashbookSheet(p: Props) {
   const [show, setShow] = useState<Show>(() => (new URLSearchParams(location.search).get("show") === "norec" ? "norec" : "all"));
   const [find, setFind] = useState("");
   const [at, setAt] = useState({ r: 0, c: 2 });
-  const [panel, setPanel] = useState(true);
+  const [panel, setPanel] = useState(() => window.innerWidth >= 1024);
   const [sum, setSum] = useState("");
   const [answer, setAnswer] = useState("");
   const grid = useRef<HTMLDivElement>(null);
@@ -79,11 +79,33 @@ export default function CashbookSheet(p: Props) {
   };
   const copy = () => sel && navigator.clipboard.writeText(COLS.map((_, i) => String(raw(sel, i) ?? "")).join("\t")).then(() => toast.success("Row copied. Paste it into any sheet.")).catch(() => toast.error("The row did not copy."));
 
+  // Full screen: the sheet covers the app, and the browser hides its own bars where it can. Esc leaves it.
+  const { full, onFull } = p;
+  useEffect(() => {
+    if (!full) return;
+    const root = document.documentElement, was = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    root.requestFullscreen?.().catch(() => undefined);
+    const esc = (e: globalThis.KeyboardEvent) => { if (e.key === "Escape" && !document.querySelector('[role="dialog"]')) onFull(false); };
+    let entered = false;
+    const change = () => { if (document.fullscreenElement) entered = true; else if (entered) { entered = false; if (!document.querySelector('[role="dialog"]')) onFull(false); } };
+    const back = () => onFull(false);
+    history.pushState({ ...history.state, full: true }, "");
+    addEventListener("keydown", esc, true); addEventListener("popstate", back); document.addEventListener("fullscreenchange", change);
+    return () => {
+      document.body.style.overflow = was;
+      removeEventListener("keydown", esc, true); removeEventListener("popstate", back); document.removeEventListener("fullscreenchange", change);
+      if (document.fullscreenElement) document.exitFullscreen().catch(() => undefined);
+    };
+  }, [full, onFull]);
+
   const months = useMemo(() => {
     const [y, m] = new Date().toLocaleDateString("en-CA", { timeZone: "Africa/Kampala" }).split("-").map(Number);
     const list = Array.from({ length: 10 }, (_, i) => new Date(Date.UTC(y, m - 10 + i, 1)).toISOString().slice(0, 7));
     return list.includes(p.month) ? list : [p.month, ...list];
   }, [p.month]);
+  const strip = useRef<HTMLDivElement>(null);
+  useEffect(() => { const s = strip.current, on = s?.querySelector<HTMLElement>('[aria-selected="true"]'); if (s && on) s.scrollLeft = on.offsetLeft - s.clientWidth / 2 + on.clientWidth / 2; }, [p.month, full]);
   const name = (m: string) => new Date(`${m}-01T00:00:00Z`).toLocaleDateString("en-GB", { month: "short", timeZone: "UTC", ...(m.slice(0, 4) !== months[months.length - 1].slice(0, 4) ? { year: "2-digit" as const } : {}) });
   const inn = rows.reduce((a, r) => a + (r.in ?? 0), 0), out = rows.reduce((a, r) => a + (r.out ?? 0), 0);
   const closing = p.lines.length ? p.lines[p.lines.length - 1].balance : p.opening;
@@ -92,12 +114,15 @@ export default function CashbookSheet(p: Props) {
   const filters = SHOW.map(([k, l]) => <button key={k} type="button" onClick={() => setShow(k)} aria-pressed={show === k} className={cn("tab-btn focus-ring mx-1", show === k && "hero-ink")}>{l}{k === "open" ? ` ${open}` : k === "norec" ? ` ${norec}` : ""}</button>);
 
   return (
-    <section aria-label="Cashbook sheet" className="surface mb-6 overflow-hidden !p-0 print:hidden">
-      <div className="flex items-center gap-1 border-b border-rule px-3" role="tablist" aria-label="Cashbook menu">
+    <section aria-label="Cashbook sheet" className={cn("overflow-hidden print:hidden", full ? "sheet-full fixed inset-0 z-[45] flex flex-col bg-paper-raised pb-[env(safe-area-inset-bottom)] pt-[env(safe-area-inset-top)]" : "surface mb-6 !p-0")}>
+      <div className="flex shrink-0 items-center border-b border-rule pr-2">
+      <div className="no-scrollbar flex min-w-0 flex-1 items-center gap-1 overflow-x-auto pl-3" role="tablist" aria-label="Cashbook menu">
         <span className="pr-3 text-sm font-extrabold tracking-tight">{p.title}</span>
         {TABS.map((t) => <button key={t} type="button" role="tab" aria-selected={tab === t} onClick={() => setTab(t)} className={cn("focus-ring min-h-11 border-b-2 px-3 text-sm font-semibold", tab === t ? "border-signal text-signal" : "border-transparent text-ink")}>{t}</button>)}
       </div>
-      <div className="flex min-h-[78px] items-stretch overflow-x-auto border-b border-rule bg-paper-sunken/40" role="tabpanel" aria-label={tab}>
+      <button type="button" onClick={() => onFull(!full)} aria-pressed={full} className={cn("focus-ring ml-2 inline-flex min-h-10 shrink-0 items-center gap-2 rounded-lg px-3 text-sm font-bold", full ? "hero-ink" : "bg-paper-sunken text-ink")}>{full ? <Minimize2 className="h-4 w-4" aria-hidden /> : <Maximize2 className="h-4 w-4" aria-hidden />}{full ? "Close full screen" : "Full screen"}</button>
+      </div>
+      <div className="flex min-h-[78px] shrink-0 items-stretch overflow-x-auto border-b border-rule bg-paper-sunken/40" role="tabpanel" aria-label={tab}>
         {tab === "File" && <Group name="Take it out"><Btn icon={Download} label="Download" run={p.onExport} off={!p.lines.length} /><Btn icon={Printer} label="Print" run={() => printSheet(p.month, rows, inn, out, closing)} off={!rows.length} /></Group>}
         {tab === "Home" && <>
           {p.canLog && <Group name="Entries"><Btn icon={Plus} label="New entry" run={p.onNew} /><Btn icon={ArrowLeftRight} label="Move money" run={p.onMove} /><Btn icon={Pencil} label="Edit" run={() => sel && p.onEdit(sel.id)} off={!sel} /><Btn icon={Check} label={sel?.matched ? "Unmatch" : "Match"} run={() => sel && p.onMatch(sel.id, !sel.matched)} off={!sel} /><Btn icon={Undo2} label="Reverse" run={() => sel && p.onReverse(sel.id)} off={!sel || sel.reversal} /></Group>}
@@ -107,16 +132,16 @@ export default function CashbookSheet(p: Props) {
         {tab === "Formulas" && <><Group name="Work out the column you are in"><Btn icon={Sigma} label="Sum" run={() => quick("SUM")} off={!rows.length} /><Btn icon={Sigma} label="Average" run={() => quick("AVERAGE")} off={!rows.length} /><Btn icon={Sigma} label="Largest" run={() => quick("MAX")} off={!rows.length} /><Btn icon={Sigma} label="Smallest" run={() => quick("MIN")} off={!rows.length} /><Btn icon={Sigma} label="Count" run={() => quick("COUNTA")} off={!rows.length} /></Group><p className="max-w-md self-center px-4 text-sm text-ink-soft">Or type your own below, like =SUM(G2:G9)-SUM(H2:H9). Answers are for you to read and are never saved in the book.</p></>}
         {tab === "Data" && <><Group name="Bring in"><Link to="/app/finance/match" className="focus-ring flex min-w-16 flex-col items-center gap-1 rounded-md px-2.5 py-2 text-xs font-semibold hover:bg-paper-sunken"><Upload className="h-4 w-4" aria-hidden />Bank statement</Link></Group><div className="flex items-center px-2">{filters}</div></>}
         {tab === "Review" && <><Group name="Things to fix"><Btn icon={CheckCheck} label={`${open} not matched`} run={() => setShow(show === "open" ? "all" : "open")} on={show === "open"} /><Btn icon={AlertTriangle} label={`${norec} no receipt`} run={() => setShow(show === "norec" ? "all" : "norec")} on={show === "norec"} />{p.canLog && <Btn icon={Landmark} label="Check accounts" run={p.onSort} />}</Group><Group name="Month end"><Btn icon={CheckCheck} label="Sign off" run={() => document.getElementById("month-close")?.scrollIntoView({ behavior: "smooth", block: "center" })} /></Group></>}
-        {tab === "View" && <Group name="Show"><Btn icon={PanelRight} label="Details" run={() => setPanel((v) => !v)} on={panel} /><Btn icon={BarChart3} label="Totals" run={p.onTotals} on={p.showTotals} /><Btn icon={HelpCircle} label="How it works" run={p.onHelp} on={p.showHelp} /></Group>}
+        {tab === "View" && <Group name="Show"><Btn icon={full ? Minimize2 : Maximize2} label={full ? "Close full" : "Full screen"} run={() => onFull(!full)} on={full} /><Btn icon={PanelRight} label="Details" run={() => setPanel((v) => !v)} on={panel} /><Btn icon={BarChart3} label="Totals" run={p.onTotals} on={p.showTotals} /><Btn icon={HelpCircle} label="How it works" run={p.onHelp} on={p.showHelp} /></Group>}
       </div>
-      <form className="flex items-center gap-2 border-b border-rule px-3 py-2" onSubmit={(e) => { e.preventDefault(); if (sum.trim()) work(sum); }}>
+      <form className="flex shrink-0 items-center gap-2 border-b border-rule px-3 py-2" onSubmit={(e) => { e.preventDefault(); if (sum.trim()) work(sum); }}>
         <span className="num w-16 shrink-0 rounded-md border border-rule bg-paper-raised py-2 text-center text-sm font-bold" aria-label="Selected cell">{sel ? `${L(at.c)}${at.r + 2}` : ""}</span>
         <span className="font-serif text-sm font-bold italic" aria-hidden>fx</span>
         <input aria-label="Formula bar" className="field min-h-10 !w-auto min-w-0 flex-1 text-sm" value={sum} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); if (sum.trim()) work(sum); } }} placeholder={sel ? String(shown(sel, at.c)) : ""} onChange={(e) => { setSum(e.target.value); setAnswer(""); }} />
         {answer && <output className="num max-w-xs text-sm font-bold text-ink">{answer}</output>}
-        <input type="search" aria-label="Find in this sheet" placeholder="Find in this sheet" className="field min-h-10 !w-52 shrink-0 text-sm" value={find} onChange={(e) => setFind(e.target.value)} />
+        <input type="search" aria-label="Find in this sheet" placeholder="Find in this sheet" className="field min-h-10 !w-52 shrink-0 text-sm max-sm:!w-28" value={find} onChange={(e) => setFind(e.target.value)} />
       </form>
-      <div className="flex h-[min(62vh,640px)]">
+      <div className={cn("relative flex", full ? "min-h-0 flex-1" : "h-[min(62vh,640px)]")}>
         <div ref={grid} className="min-w-0 flex-1 overflow-auto" onKeyDown={keys}>
           <table role="grid" aria-label={`Cashbook for ${name(p.month)}`} aria-rowcount={rows.length + 1} className="border-separate border-spacing-0 text-[13px]" style={{ tableLayout: "fixed", width: "100%", minWidth: 44 + COLS.reduce((a, c) => a + c.w, 0) }}>
             <colgroup><col style={{ width: 44 }} />{COLS.map((c) => <col key={c.k} style={{ width: c.w }} />)}</colgroup>
@@ -138,7 +163,7 @@ export default function CashbookSheet(p: Props) {
           </table>
         </div>
         {panel && sel && (
-          <aside className="w-56 shrink-0 overflow-y-auto border-l border-rule p-4" aria-label="Details of this entry">
+          <aside className="w-56 shrink-0 max-md:absolute max-md:inset-y-0 max-md:right-0 max-md:z-30 max-md:w-72 max-md:bg-paper-raised overflow-y-auto border-l border-rule p-4" aria-label="Details of this entry">
             <div className="flex items-start justify-between gap-2"><h3 className="text-base font-extrabold leading-snug">{sel.who}</h3><button type="button" className="focus-ring min-h-9 text-sm font-bold text-signal" onClick={() => setPanel(false)}>Close</button></div>
             <p className="text-sm text-ink-soft">{sel.what}</p>
             <p className={cn("display num mt-2 text-2xl", sel.in !== null ? "money-in" : "text-ink")}>{sel.in !== null ? `+${money(sel.in)}` : `-${money(sel.out ?? 0)}`}</p>
@@ -156,13 +181,13 @@ export default function CashbookSheet(p: Props) {
           </aside>
         )}
       </div>
-      <div className="flex items-center border-t border-rule bg-paper-sunken/40">
-        <div className="no-scrollbar flex min-w-0 flex-1 overflow-x-auto" role="tablist" aria-label="Months">
+      <div className="flex shrink-0 items-center border-t max-md:flex-col max-md:items-stretch border-rule bg-paper-sunken/40">
+        <div ref={strip} className="no-scrollbar relative flex min-w-0 flex-1 overflow-x-auto" role="tablist" aria-label="Months">
           {months.map((m) => <button key={m} type="button" role="tab" aria-selected={p.month === m} onClick={() => p.onMonth(m)} className={cn("focus-ring min-h-11 shrink-0 border-r border-t-2 border-r-rule px-3 text-sm font-bold", p.month === m ? "border-t-signal bg-paper-raised text-signal" : "border-t-transparent text-ink")}>{name(m)}</button>)}
           <label className="flex shrink-0 items-center px-2"><span className="sr-only">Another month</span><input type="month" value={p.month} onChange={(e) => e.target.value && p.onMonth(e.target.value)} className="field h-9 !w-40 text-sm" /></label>
           <Link to="/app/finance/reports" className="focus-ring flex min-h-11 shrink-0 items-center px-3 text-sm font-bold">Year</Link>
         </div>
-        <p className="num shrink-0 px-4 text-sm font-semibold">Brought in {money(p.opening)}<span className="mx-3">In {money(inn)}</span>Out {money(out)}<span className="ml-3 font-extrabold">Balance {money(closing)}</span></p>
+        <p className="num shrink-0 px-4 text-sm font-semibold max-md:border-t max-md:border-rule max-md:py-2">Brought in {money(p.opening)}<span className="mx-3">In {money(inn)}</span>Out {money(out)}<span className="ml-3 font-extrabold">Balance {money(closing)}</span></p>
       </div>
     </section>
   );

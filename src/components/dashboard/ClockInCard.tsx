@@ -7,9 +7,9 @@ type Settings = { enabled: boolean; enforce_cutoff: boolean; cutoff_time: string
 
 export const kampalaDay = () => new Date(Date.now() + 3 * 3600_000).toISOString().slice(0, 10);
 const t = (n: string) => supabase.from(n as never);
-const hm = (iso: string) => new Date(iso).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+const hm = (iso: string) => new Date(iso).toLocaleTimeString("en-GB", { timeZone: "Africa/Kampala", hour: "2-digit", minute: "2-digit" });
 
-export default function ClockInCard({ userId }: { userId: string | null }) {
+export default function ClockInCard({ userId, look = "card" }: { userId: string | null; look?: "card" | "ink" | "nudge" }) {
   const [s, setS] = useState<Settings | null>(null);
   const [rec, setRec] = useState<Rec | null>(null);
   const [note, setNote] = useState("");
@@ -58,8 +58,20 @@ export default function ClockInCard({ userId }: { userId: string | null }) {
 
   let status = "Not clocked in yet";
   if (rec?.status === "excused") status = "Excused today";
-  else if (rec?.clock_in_at) status = rec.status === "late" ? `In at ${hm(rec.clock_in_at)} · late by ${rec.late_minutes} min` : `In at ${hm(rec.clock_in_at)} · on time`;
-  if (rec?.clock_out_at) status += ` · out at ${hm(rec.clock_out_at)}`;
+  else if (rec?.clock_in_at) status = rec.status === "late" ? `In at ${hm(rec.clock_in_at)}, late by ${rec.late_minutes} min` : `In at ${hm(rec.clock_in_at)}, on time`;
+  if (rec?.clock_out_at) status += `, out at ${hm(rec.clock_out_at)}`;
+
+  const waiting = !rec?.clock_in_at && rec?.status !== "excused";
+  // On the phone home this only shows while it is still to be done.
+  if (look === "nudge" && (!waiting || !workday)) return null;
+  if (look === "ink")
+    return (
+      <div className="mt-4 flex items-center justify-between gap-3">
+        <span className="text-[15px] font-semibold">{waiting ? "Not clocked in" : status}</span>
+        {waiting && <button type="button" disabled={busy} onClick={clockIn} className="hero-btn focus-ring min-h-11 px-5 text-[15px] font-bold disabled:opacity-50">Clock in</button>}
+        {rec?.clock_in_at && !rec.clock_out_at && <button type="button" disabled={busy} onClick={clockOut} className="hero-btn focus-ring min-h-11 px-5 text-[15px] font-bold disabled:opacity-50">Clock out</button>}
+      </div>
+    );
 
   return (
     <section className="mb-3.5 flex flex-col gap-3 rounded-xl border border-rule bg-paper-sunken px-5 py-3 sm:flex-row sm:items-center sm:justify-between">

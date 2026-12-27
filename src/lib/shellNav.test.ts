@@ -5,27 +5,27 @@ const menu = (...paths: string[]): ShellNavGroup[] => [{ label: "Menu", items: p
 const base = ["/app", "/app/todo", "/app/chat", "/app/calendar", "/app/finance/requests"];
 
 describe("phone tabs by position", () => {
-  it("founders get Content and Finance", () => {
-    const tabs = pickPhoneTabs(["founder"], menu(...base, "/app/content", "/app/finance"));
-    expect(tabs.map((t) => t.label)).toEqual(["Content", "Finance"]);
+  it("founders get Videos and Money", () => {
+    const tabs = pickPhoneTabs(["founder"], menu(...base, "/app/videos", "/app/finance"));
+    expect(tabs.map((t) => t.label)).toEqual(["Videos", "Money"]);
   });
-  it("operations get Content and Finance requests", () => {
-    const tabs = pickPhoneTabs(["operations_manager"], menu(...base, "/app/content"));
-    expect(tabs.map((t) => t.to)).toEqual(["/app/content", "/app/finance/requests"]);
+  it("operations get Videos and Requests", () => {
+    const tabs = pickPhoneTabs(["operations_manager"], menu(...base, "/app/videos"));
+    expect(tabs.map((t) => t.to)).toEqual(["/app/videos", "/app/finance/requests"]);
   });
-  it("finance get Cashbook and Payments", () => {
+  it("finance get Cashbook and Pay", () => {
     const tabs = pickPhoneTabs(["finance_ops"], menu(...base, "/app/finance/cashbook", "/app/finance/payments"));
-    expect(tabs.map((t) => t.label)).toEqual(["Cashbook", "Payments"]);
+    expect(tabs.map((t) => t.label)).toEqual(["Cashbook", "Pay"]);
   });
   it("sales get Deals and Contracts, or To-Do when Contracts is not theirs", () => {
     expect(pickPhoneTabs(["sales_head"], menu(...base, "/app/sales", "/app/legal/contracts")).map((t) => t.label)).toEqual(["Deals", "Contracts"]);
     expect(pickPhoneTabs(["sales_head"], menu(...base, "/app/sales")).map((t) => t.label)).toEqual(["Deals", "To-Do"]);
   });
   it("an administrator with a job keeps the bar for that job", () => {
-    const all = menu(...base, "/app/sales", "/app/legal/contracts", "/app/content", "/app/finance");
+    const all = menu(...base, "/app/sales", "/app/legal/contracts", "/app/videos", "/app/finance");
     expect(pickPhoneTabs(["admin", "sales_head", "legal"], all).map((t) => t.label)).toEqual(["Deals", "Contracts"]);
-    expect(pickPhoneTabs(["admin", "operations_manager"], all).map((t) => t.label)).toEqual(["Content", "Requests"]);
-    expect(pickPhoneTabs(["admin"], all).map((t) => t.label)).toEqual(["Content", "Finance"]);
+    expect(pickPhoneTabs(["admin", "operations_manager"], all).map((t) => t.label)).toEqual(["Videos", "Requests"]);
+    expect(pickPhoneTabs(["admin"], all).map((t) => t.label)).toEqual(["Videos", "Money"]);
   });
   it("falls back to To-Do and Chat when the menu does not show the page", () => {
     expect(pickPhoneTabs(["founder"], menu(...base)).map((t) => t.label)).toEqual(["To-Do", "Chat"]);
@@ -33,14 +33,14 @@ describe("phone tabs by position", () => {
   });
   it("never repeats a tab", () => {
     const tabs = pickPhoneTabs(["creative"], menu(...base));
-    expect(tabs.map((t) => t.label)).toEqual(["To-Do", "Chat"]);
+    expect(tabs.map((t) => t.label)).toEqual(["Calendar", "To-Do"]);
   });
 });
 
 describe("the + button", () => {
   it("always offers a to-do to staff, and only pages their menu shows", () => {
     const labels = createChoices(menu(...base), "staff").map((c) => c.label);
-    expect(labels).toEqual(["Add a to-do", "Ask for money", "Add to the calendar"]);
+    expect(labels).toEqual(["New to-do", "Ask for money", "Add to the calendar"]);
   });
   it("offers nothing to people with nothing to create", () => {
     expect(createChoices(menu("/talent-portal"), "other")).toEqual([]);

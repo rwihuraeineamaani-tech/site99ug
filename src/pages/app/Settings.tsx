@@ -4,6 +4,8 @@ import StaffFileForm from "@/components/people/StaffFileForm";
 import { uploadAvatar } from "@/lib/staffProfile";
 import { Link, useSearchParams } from "react-router-dom";
 import { AppShell } from "@/components/system/AppShell";
+import { PageHeader } from "@/components/system";
+import { AVATAR_CHANGED, Avatar, useMyPhoto } from "@/components/system/MyAvatar";
 import { supabase } from "@/integrations/supabase/client";
 import { useMyRoles, ROLE_LABELS, StaffRole } from "@/hooks/useMyRoles";
 import { ThemeMode, THEME_LABELS, readTheme, savedTheme, setTheme } from "@/lib/theme";
@@ -12,10 +14,12 @@ import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 import {
   BellRing,
+  Camera,
+  ChevronLeft,
+  ChevronRight,
   ExternalLink,
   Gauge,
   ListChecks,
@@ -34,29 +38,20 @@ import { usePushNotifications, type PushPreferences } from "@/hooks/usePushNotif
 type Tab = "profile" | "file" | "appearance" | "notifications" | "account" | "security";
 
 const TABS: { id: Tab; label: string; hint: string; icon: typeof User }[] = [
-  { id: "profile", label: "Profile", hint: "Name, title, phone & bio", icon: UserCircle },
-  { id: "file", label: "Staff file", hint: "ID, next of kin, bank, documents", icon: FileText },
-  { id: "appearance", label: "Appearance", hint: "Theme & menu density", icon: Palette },
-  { id: "notifications", label: "Notifications", hint: "Push alerts on this device", icon: BellRing },
-  { id: "account", label: "Account", hint: "Email, access & quick links", icon: User },
-  { id: "security", label: "Security", hint: "Password, PIN & sessions", icon: ShieldCheck },
+  { id: "profile", label: "Profile", hint: "Name, title, phone and bio", icon: UserCircle },
+  { id: "file", label: "Staff file", hint: "ID, next of kin, bank and documents", icon: FileText },
+  { id: "appearance", label: "Appearance", hint: "Light or dark, and menu size", icon: Palette },
+  { id: "notifications", label: "Notifications", hint: "What reaches your phone", icon: BellRing },
+  { id: "account", label: "Account", hint: "Email, access and your pages", icon: User },
+  { id: "security", label: "Security", hint: "Password, PIN and devices", icon: ShieldCheck },
 ];
-
-function initialsOf(name: string) {
-  return name
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((p) => p[0]?.toUpperCase() ?? "")
-    .join("");
-}
 
 function Section({ title, hint, children }: { title: string; hint?: string; children: React.ReactNode }) {
   return (
-    <section className="surface rounded-xl p-5 space-y-4">
+    <section className="surface space-y-4 rounded-xl p-5 md:p-6">
       <div>
-        <h2 className="display text-lg">{title}</h2>
-        {hint && <p className="mt-0.5 text-xs text-ink-faint">{hint}</p>}
+        <h2 className="text-lg font-extrabold tracking-tight">{title}</h2>
+        {hint && <p className="mt-0.5 text-sm text-ink-soft">{hint}</p>}
       </div>
       {children}
     </section>
@@ -67,12 +62,22 @@ export default function Settings() {
   const { userId, email, displayName, title, roles, departments, reload, canSeeFinance, has } = useMyRoles();
   const [params, setParams] = useSearchParams();
   const urlTab = params.get("tab") as Tab | null;
-  const [tab, setTabState] = useState<Tab>(
-    urlTab && TABS.some((t) => t.id === urlTab) ? urlTab : "profile"
-  );
-  const setTab = (next: Tab) => {
-    setTabState(next);
-    setParams({ tab: next }, { replace: true });
+  // The address decides the section, so the phone's back button returns to the list.
+  const asked = urlTab && TABS.some((t) => t.id === urlTab) ? urlTab : null;
+  const tab: Tab = asked ?? "profile";
+  const setTab = (next: Tab | null) => { setParams(next ? { tab: next } : {}); window.scrollTo({ top: 0 }); };
+  const photo = useMyPhoto(userId);
+  const [sendingPhoto, setSendingPhoto] = useState(false);
+  const changePhoto = async (f?: File) => {
+    if (!f || !userId) return;
+    if (!f.type.startsWith("image/")) return toast.error("Choose a picture.");
+    if (f.size > 10_000_000) return toast.error("That picture is over 10 MB. Choose a smaller one.");
+    setSendingPhoto(true);
+    try {
+      await uploadAvatar(userId, f);
+      window.dispatchEvent(new Event(AVATAR_CHANGED));
+      toast.success("Photo updated.");
+    } catch (e) { toast.error((e as Error).message); } finally { setSendingPhoto(false); }
   };
 
   // Profile
@@ -276,119 +281,70 @@ export default function Settings() {
   const roleNames = roles
     .map((r) => ROLE_LABELS[r as StaffRole])
     .filter(Boolean)
-    .join(" · ");
+    .join(", ");
   const openDepartments = Object.entries(departments)
     .filter(([, v]) => v)
     .map(([k]) => k[0].toUpperCase() + k.slice(1))
-    .join(" · ");
+    .join(", ");
 
   const activeTab = TABS.find((t) => t.id === tab)!;
 
   return (
     <AppShell eyebrow="Settings">
-      <div className="max-w-5xl">
-        {/* Header card */}
-        <div className="surface flex items-center gap-4 rounded-2xl p-5">
-          <div className="grid h-14 w-14 shrink-0 place-items-center round ball rounded-full text-white display text-lg">
-            {initialsOf(shown) || "S9"}
+      <PageHeader eyebrow="Team space" title={asked ? `${activeTab.label}.` : "Make it yours."} lede={asked ? undefined : "Your profile, file, look, alerts and security."} className={asked ? "max-md:hidden" : undefined} />
+      <div>
+        <section aria-label="You" className={cn("hero-ink mb-4 p-5 md:p-7", asked && "max-md:hidden")}>
+          <div className="flex items-center gap-4 md:gap-6">
+            <label className="group relative shrink-0 cursor-pointer rounded-full focus-within:outline focus-within:outline-2 focus-within:outline-offset-4 focus-within:outline-white">
+              <Avatar name={shown} photo={photo} className={cn("h-[76px] w-[76px] text-2xl ring-2 ring-white/25 md:h-24 md:w-24 md:text-3xl", sendingPhoto && "opacity-50")} />
+              <span className="round absolute -bottom-1 -right-1 grid h-9 w-9 place-items-center rounded-full bg-white text-[#17171b]"><Camera className="h-[18px] w-[18px]" aria-hidden /></span>
+              <input type="file" accept="image/*" className="sr-only" aria-label={photo ? "Change your photo" : "Add your photo"} disabled={sendingPhoto} onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; changePhoto(f); }} />
+            </label>
+            <div className="min-w-0 flex-1">
+              <h2 className="text-[22px] font-extrabold leading-tight tracking-tight md:text-3xl">{shown}</h2>
+              <p className="text-[15px] md:text-base">{job || title || "Team member"}</p>
+              <p className="mt-1 truncate text-sm opacity-85">{email ?? ""}</p>
+            </div>
           </div>
-          <div className="min-w-0">
-            <h1 className="display truncate text-2xl md:text-3xl">{shown}</h1>
-            <p className="truncate text-sm text-ink-soft">{title || "Team member"}</p>
-            <p className="truncate text-xs text-ink-faint">{email ?? ""}</p>
-            <Link to="/app/whats-new" className="text-[11px] text-ink-faint underline">Site 99 v{APP_VERSION} · what's new</Link>
-          </div>
+          <dl className="mt-5 grid grid-cols-2 gap-x-4 gap-y-3 border-t border-white/15 pt-4 md:grid-cols-4">
+            {[["Position", roleNames || "Not set"], ["With us since", joined ? new Date(joined).toLocaleDateString("en-GB", { month: "long", year: "numeric" }) : "Not recorded"], ["Phone", phone || "Not added"], ["Alerts here", push.status === "enabled" ? "On" : "Off"]].map(([k, v]) => <div key={k} className="min-w-0"><dt className="text-[13px] opacity-80">{k}</dt><dd className="break-words text-[15px] font-bold leading-snug">{v}</dd></div>)}
+          </dl>
+        </section>
+
+        {/* Phones: a list first, then one section at a time. */}
+        {!asked && (
+          <nav aria-label="Settings" className="md:hidden">
+            <ul className="pane divide-y divide-rule rounded-xl px-3.5">
+              {TABS.map((x) => <li key={x.id}><button type="button" onClick={() => setTab(x.id)} className="focus-ring flex min-h-[68px] w-full items-center gap-3.5 py-2.5 text-left"><span className="key grid h-10 w-10 shrink-0 place-items-center rounded-lg"><x.icon className="h-[21px] w-[21px]" aria-hidden /></span><span className="min-w-0 flex-1"><span className="block text-base font-bold text-ink">{x.label}</span><span className="block truncate text-sm text-ink-soft">{x.hint}</span></span><ChevronRight className="h-5 w-5 shrink-0 text-ink-faint" aria-hidden /></button></li>)}
+            </ul>
+            <Link to="/app/whats-new" className="focus-ring mt-4 flex min-h-11 items-center justify-center text-sm font-semibold text-ink-soft">Site 99 version {APP_VERSION}. See what is new</Link>
+          </nav>
+        )}
+        {asked && <button type="button" onClick={() => setTab(null)} className="focus-ring mb-3 inline-flex min-h-11 items-center gap-1.5 text-base font-bold text-ink md:hidden"><ChevronLeft className="h-5 w-5" aria-hidden />All settings</button>}
+
+        <div className="mb-4 hidden flex-wrap gap-2 md:flex" role="tablist" aria-label="Settings">
+          {TABS.map((x) => <button key={x.id} type="button" role="tab" aria-selected={tab === x.id} onClick={() => setTab(x.id)} className={cn("tab-btn focus-ring", tab === x.id && "hero-ink")}>{x.label}</button>)}
+          <Link to="/app/whats-new" className="focus-ring ml-auto inline-flex min-h-11 items-center text-sm font-semibold text-ink-soft">Version {APP_VERSION}</Link>
         </div>
 
-        <div className="mt-6 flex flex-col gap-6 md:flex-row">
-          {/* Vertical tabs on desktop, pills on mobile */}
-          <nav className="no-scrollbar -mx-1 flex max-w-full gap-2 overflow-x-auto px-1 pb-1 md:mx-0 md:w-56 md:shrink-0 md:flex-col md:gap-1 md:overflow-visible md:px-0 md:pb-0">
-            {TABS.map((t) => {
-              const Icon = t.icon;
-              return (
-                <button
-                  key={t.id}
-                  onClick={() => setTab(t.id)}
-                  className={cn(
-                    "flex min-h-11 shrink-0 items-center gap-2.5 rounded-full border px-4 py-1.5 text-left focus-ring transition-colors md:rounded-xl md:px-3 md:py-2.5",
-                    tab === t.id
-                      ? "border-signal/60 bg-signal/5 text-ink"
-                      : "border-rule text-ink-soft hover:text-ink"
-                  )}
-                >
-                  <Icon className="h-4 w-4 shrink-0" />
-                  <span className="min-w-0">
-                    <span className="block truncate text-sm font-medium">{t.label}</span>
-                    <span className="hidden truncate text-[11px] text-ink-faint md:block">{t.hint}</span>
-                  </span>
-                </button>
-              );
-            })}
-          </nav>
-
-          <div className="min-w-0 flex-1 space-y-6">
-            <div className="md:hidden">
-              <h2 className="display text-xl">{activeTab.label}</h2>
-              <p className="text-xs text-ink-faint">{activeTab.hint}</p>
-            </div>
+        <div className={cn(!asked && "max-md:hidden")}>
+          <div className="space-y-4">
 
             {tab === "file" && userId && (
               <div className="space-y-4">
-                <Section title="Profile photo" hint="Shown to the team on People and in chat.">
-                  <input type="file" accept="image/*" onChange={async (e) => { const f = e.target.files?.[0]; if (!f) return; try { await uploadAvatar(userId, f); toast.success("Photo updated"); } catch (err) { toast.error((err as Error).message); } }} />
-                </Section>
                 <StaffFileForm userId={userId} mode="self" canEditEmployment={has("hr", "managing_director", "founder", "admin")} />
               </div>
             )}
             {tab === "profile" && (
-              <Section title="Your profile" hint="How you appear across the system">
-                <div className="space-y-1.5">
-                  <Label htmlFor="name">Full name</Label>
-                  <Input id="name" value={name} onChange={(e) => setName(e.target.value)} placeholder="Your name" />
+              <Section title="Your profile" hint="How the team and clients see you.">
+                <div className="grid gap-4 md:grid-cols-2">
+                  {([["name", "Display name", name, setName, "Your name", "text"], ["job", "Job title", job, setJob, "For example Creative Director", "text"], ["phone", "Phone number", phone, setPhone, "For example +256 700 000 000", "tel"]] as [string, string, string, (v: string) => void, string, string][]).map(([id, label, value, set, hint, type]) => (
+                    <label key={id} htmlFor={id} className="block text-sm font-semibold text-ink-soft">{label}<input id={id} type={type} value={value} onChange={(e) => set(e.target.value)} placeholder={hint} className="field mt-1.5 min-h-12 w-full text-base" /></label>
+                  ))}
+                  <label className="block text-sm font-semibold text-ink-soft">Email you sign in with<input value={email ?? ""} readOnly className="field mt-1.5 min-h-12 w-full text-base opacity-70" /></label>
+                  <label htmlFor="bio" className="block text-sm font-semibold text-ink-soft md:col-span-2">Short bio<textarea id="bio" value={bio} onChange={(e) => setBio(e.target.value)} placeholder="A line or two about what you do" rows={3} className="field mt-1.5 w-full text-base" /></label>
                 </div>
-                <div className="space-y-1.5">
-                  <Label htmlFor="job">Job title</Label>
-                  <Input
-                    id="job"
-                    value={job}
-                    onChange={(e) => setJob(e.target.value)}
-                    placeholder="e.g. Creative Director"
-                  />
-                </div>
-                <div className="space-y-1.5">
-                  <Label htmlFor="phone">Phone number</Label>
-                  <Input
-                    id="phone"
-                    type="tel"
-                    value={phone}
-                    onChange={(e) => setPhone(e.target.value)}
-                    placeholder="e.g. +256 700 000 000"
-                  />
-                </div>
-                <div className="space-y-1.5">
-                  <Label htmlFor="bio">Short bio</Label>
-                  <Textarea
-                    id="bio"
-                    value={bio}
-                    onChange={(e) => setBio(e.target.value)}
-                    placeholder="A line or two about what you do"
-                    rows={3}
-                  />
-                </div>
-                <div className="grid gap-1 pt-1 text-sm">
-                  <span className="eyebrow text-[10px] text-ink-faint">Email</span>
-                  <span className="text-ink-soft">{email ?? "—"}</span>
-                </div>
-                <div className="grid gap-1 text-sm">
-                  <span className="eyebrow text-[10px] text-ink-faint">Your access</span>
-                  <span className="text-ink-soft">{roleNames || "No roles yet"}</span>
-                  <span className="text-xs text-ink-faint">
-                    Access is set only by the System Administrator. Your job title is shown publicly; these access names are private.
-                  </span>
-                </div>
-                <Button onClick={saveProfile} disabled={savingProfile}>
-                  {savingProfile ? "Saving…" : "Save profile"}
-                </Button>
+                <button type="button" onClick={saveProfile} disabled={savingProfile} className="ctl ctl-solid focus-ring min-h-12 px-7 text-[15px] font-bold max-md:w-full">{savingProfile ? "Saving…" : "Save"}</button>
               </Section>
             )}
 
@@ -396,7 +352,7 @@ export default function Settings() {
               <>
                 <Section title="Theme" hint="Only the signed-in system changes">
                   <div className="grid gap-3 sm:grid-cols-3">
-                    {(["dark", "light", "system"] as ThemeMode[]).map((m) => (
+                    {(["light", "dark", "system"] as ThemeMode[]).map((m) => (
                       <button
                         key={m}
                         onClick={() => pickTheme(m)}
@@ -405,8 +361,9 @@ export default function Settings() {
                           theme === m ? "border-signal bg-signal/5" : "border-rule hover:border-rule-strong"
                         )}
                       >
-                        <div className="text-sm font-medium">{THEME_LABELS[m]}</div>
-                        <div className="mt-1 text-xs text-ink-faint">
+                        <span aria-hidden className="mb-3 flex h-16 overflow-hidden rounded-lg border border-rule">{(m === "system" ? ["light", "dark"] : [m]).map((x) => <span key={x} className="flex flex-1 flex-col justify-end gap-1.5 p-2.5" style={{ background: x === "dark" ? "#17181d" : "#fbfbfc" }}><span className="h-2 w-3/4 rounded" style={{ background: x === "dark" ? "#ffffff" : "#17171b" }} /><span className="h-2 w-1/2 rounded bg-[#c5281e]" /></span>)}</span>
+                        <div className="text-[15px] font-bold">{THEME_LABELS[m]}</div>
+                        <div className="mt-1 text-sm text-ink-soft">
                           {m === "dark"
                             ? "Dark, easier at night"
                             : m === "light"
@@ -416,7 +373,7 @@ export default function Settings() {
                       </button>
                     ))}
                   </div>
-                  <p className="text-xs text-ink-faint">
+                  <p className="text-sm text-ink-soft">
                     {savingTheme ? "Saving…" : "Remembered on your account, so it follows you to any device."}
                   </p>
                 </Section>
@@ -433,7 +390,7 @@ export default function Settings() {
                         )}
                       >
                         <div className="text-sm font-medium capitalize">{m}</div>
-                        <div className="mt-1 text-xs text-ink-faint">
+                        <div className="mt-1 text-sm text-ink-soft">
                           {m === "comfortable" ? "Roomy spacing, the default" : "Tighter rows, more items on screen"}
                         </div>
                       </button>
@@ -464,14 +421,14 @@ export default function Settings() {
                     ["finance_enabled", "Finance alerts", "Cash requests, invoices, payment runs and second approvals"],
                   ] as [keyof PushPreferences, string, string][]).map(([key, label, description]) => (
                     <label key={key} className="flex min-h-16 items-center gap-4 px-3 py-3 sm:px-4">
-                      <span className="min-w-0 flex-1"><span className="block text-sm font-medium">{label}</span><span className="mt-0.5 block text-xs text-ink-faint">{description}</span></span>
+                      <span className="min-w-0 flex-1"><span className="block text-sm font-medium">{label}</span><span className="mt-0.5 block text-sm text-ink-soft">{description}</span></span>
                       <Switch checked={push.preferences[key]} onCheckedChange={(checked) => push.updatePreference(key, checked)} aria-label={label} />
                     </label>
                   ))}
                 </div>
 
                 {push.status === "enabled" && <div className="flex flex-wrap gap-2"><Button variant="outline" size="sm" onClick={push.sendTest}>Send test</Button></div>}
-                {push.devices.length > 0 && <div><div className="eyebrow mb-2 text-[10px] text-ink-faint">Connected devices</div><div className="divide-y divide-rule rounded-lg border border-rule">{push.devices.map((device) => <div key={device.id} className="flex min-h-14 items-center gap-3 px-3 py-2"><Smartphone className="h-4 w-4 text-ink-faint" /><div className="min-w-0 flex-1"><div className="truncate text-sm">{device.device_label || "Browser"}</div><div className="text-[10px] text-ink-faint">Last active {new Date(device.last_seen_at).toLocaleString()}</div></div><Button variant="ghost" size="icon-sm" aria-label="Remove device" onClick={() => push.removeDevice(device.id)}><Trash2 /></Button></div>)}</div></div>}
+                {push.devices.length > 0 && <div><div className="mb-2 text-sm font-semibold text-ink-soft">Connected devices</div><div className="divide-y divide-rule rounded-lg border border-rule">{push.devices.map((device) => <div key={device.id} className="flex min-h-14 items-center gap-3 px-3 py-2"><Smartphone className="h-4 w-4 text-ink-faint" /><div className="min-w-0 flex-1"><div className="truncate text-sm">{device.device_label || "Browser"}</div><div className="text-sm text-ink-soft">Last active {new Date(device.last_seen_at).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Africa/Kampala" })}</div></div><Button variant="ghost" size="icon-sm" aria-label="Remove device" onClick={() => push.removeDevice(device.id)}><Trash2 /></Button></div>)}</div></div>}
               </Section>
             )}
 
@@ -480,25 +437,25 @@ export default function Settings() {
                 <Section title="Account details">
                   <div className="grid gap-4 text-sm">
                     <div className="grid gap-1">
-                      <span className="eyebrow text-[10px] text-ink-faint">Email</span>
-                      <span className="text-ink-soft">{email ?? "—"}</span>
+                      <span className="text-sm font-semibold text-ink-soft">Email</span>
+                      <span className="text-ink-soft">{email ?? "Not recorded"}</span>
                     </div>
                     <div className="grid gap-1">
-                      <span className="eyebrow text-[10px] text-ink-faint">Roles</span>
+                      <span className="text-sm font-semibold text-ink-soft">Roles</span>
                       <span className="text-ink-soft">{roleNames || "No roles yet"}</span>
                     </div>
                     <div className="grid gap-1">
-                      <span className="eyebrow text-[10px] text-ink-faint">On the team since</span>
+                      <span className="text-sm font-semibold text-ink-soft">On the team since</span>
                       <span className="text-ink-soft">
-                        {joined ? new Date(joined).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" }) : "—"}
+                        {joined ? new Date(joined).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" }) : "Not recorded"}
                       </span>
                     </div>
                     <div className="grid gap-1">
-                      <span className="eyebrow text-[10px] text-ink-faint">Areas you can open</span>
-                      <span className="text-ink-soft">{openDepartments || "—"}</span>
+                      <span className="text-sm font-semibold text-ink-soft">Areas you can open</span>
+                      <span className="text-ink-soft">{openDepartments || "Not recorded"}</span>
                     </div>
-                    <p className="text-xs text-ink-faint">
-                      Need more access? Ask a managing director or founder, they can change it under Team &amp; access.
+                    <p className="text-sm text-ink-soft">
+                      Need more access? Ask a managing director or founder, they can change it under System administration.
                     </p>
                   </div>
                 </Section>
@@ -512,7 +469,7 @@ export default function Settings() {
                       <Gauge className="h-5 w-5 shrink-0 text-signal" />
                       <span>
                         <span className="block text-sm font-medium">My KPI</span>
-                        <span className="block text-xs text-ink-faint">Your targets, earnings and progress</span>
+                        <span className="block text-sm text-ink-soft">Your targets, earnings and progress</span>
                       </span>
                     </Link>
                     <Link
@@ -522,7 +479,7 @@ export default function Settings() {
                       <ListChecks className="h-5 w-5 shrink-0 text-signal" />
                       <span>
                         <span className="block text-sm font-medium">To-Do</span>
-                        <span className="block text-xs text-ink-faint">Everything waiting on you</span>
+                        <span className="block text-sm text-ink-soft">Everything waiting on you</span>
                       </span>
                     </Link>
                   </div>
@@ -552,7 +509,7 @@ export default function Settings() {
 
                 <Section title="Change email address">
                   <p className="text-sm text-ink-soft">
-                    You sign in with <span className="text-ink">{email ?? "—"}</span>. A confirmation link goes to the
+                    You sign in with <span className="text-ink">{email ?? "Not recorded"}</span>. A confirmation link goes to the
                     new address; until you click it, the old one keeps working.
                   </p>
                   <div className="space-y-1.5">
@@ -615,7 +572,7 @@ export default function Settings() {
                     <Button onClick={savePin} disabled={savingPin}>
                       {savingPin ? "Saving…" : hasPin ? "Change PIN" : "Set PIN"}
                     </Button>
-                    <p className="text-xs text-ink-faint">Never share it. Nobody, including us, can read it back.</p>
+                    <p className="text-sm text-ink-soft">Never share it. Nobody, including us, can read it back.</p>
                   </Section>
                 )}
 

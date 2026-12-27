@@ -45,7 +45,7 @@ export default function RequestsPanel({
   const [loading, setLoading] = useState(true);
   const [view, setView] = useState<"waiting" | "all" | "done" | "mine">("waiting");
   const [busy, setBusy] = useState(false);
-  const [asking, setAsking] = useState(false);
+  const [asking, setAsking] = useState(() => new URLSearchParams(location.search).get("new") === "1");
 
   const [amount, setAmount] = useState("");
   const [purpose, setPurpose] = useState("");

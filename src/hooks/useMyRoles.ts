@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useRef, useState } from "react";
+import { createContext, useContext, useEffect, useRef, useState, useMemo } from "react";
 import { supabase } from "@/integrations/supabase/client";
 
 /** Every role the system understands. Legacy console roles are kept so existing logins keep working. */
@@ -161,6 +161,10 @@ export type RoleState = {
   /** Positions available for dashboard focus; access never changes when this changes. */
   positions: StaffRole[];
   viewRole: StaffRole | null;
+  /** Founders only: the position the app is being shown as, or null for their own. */
+  canSeeAs: boolean;
+  seeAs: StaffRole | null;
+  setSeeAs: (role: StaffRole | null) => void;
   setViewRole: (role: StaffRole | null) => void;
 };
 
@@ -172,7 +176,16 @@ export function useRolesState(): RoleState {
   const [userId, setUserId] = useState<string | null>(null);
   const [email, setEmail] = useState<string | null>(null);
   const [displayName, setDisplayName] = useState<string | null>(null);
-  const [roles, setRoles] = useState<AppRole[]>([]);
+  const [realRoles, setRoles] = useState<AppRole[]>([]);
+  // A founder can look at the app the way another position sees it. It only changes what is shown here:
+  // the database still knows who is really signed in. It ends when the tab is closed.
+  const [seeAsRole, setSeeAsRole] = useState<StaffRole | null>(() => {
+    const s = sessionStorage.getItem("site99:see-as");
+    return s && TEAM_ROLES.includes(s as StaffRole) ? (s as StaffRole) : null;
+  });
+  const canSeeAs = realRoles.includes("founder");
+  const seeAs = canSeeAs ? seeAsRole : null;
+  const roles = useMemo<AppRole[]>(() => (seeAs ? [seeAs, "team_member"] : realRoles), [seeAs, realRoles]);
   const [clientId, setClientId] = useState<string | null>(null);
   const [talentId, setTalentId] = useState<string | null>(null);
   const [jobTitle, setJobTitle] = useState<string | null>(null);
@@ -346,6 +359,13 @@ export function useRolesState(): RoleState {
     positions,
     viewRole: viewRole && positions.includes(viewRole) ? viewRole : null,
     setViewRole,
+    canSeeAs,
+    seeAs,
+    setSeeAs: (role: StaffRole | null) => {
+      if (role) sessionStorage.setItem("site99:see-as", role);
+      else sessionStorage.removeItem("site99:see-as");
+      setSeeAsRole(role);
+    },
     reload: () => setTick((t) => t + 1),
   };
 }

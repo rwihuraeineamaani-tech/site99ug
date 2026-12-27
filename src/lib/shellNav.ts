@@ -104,21 +104,23 @@ export type PhoneTab = { to: string; label: string };
 
 const TODO: PhoneTab = { to: "/app/todo", label: "To-Do" };
 const CHAT: PhoneTab = { to: "/app/chat", label: "Chat" };
-const CONTENT: PhoneTab = { to: "/app/content", label: "Content" };
+const VIDEOS: PhoneTab = { to: "/app/videos", label: "Videos" };
+const CALENDAR: PhoneTab = { to: "/app/calendar", label: "Calendar" };
+const MONEY: PhoneTab = { to: "/app/finance", label: "Money" };
 
-/** The two middle tabs for each position, first match wins. */
+/** The tabs either side of the + for each position, as designed. First match wins. */
 const TABS_BY_ROLE: { roles: string[]; tabs: [PhoneTab, PhoneTab] }[] = [
-  { roles: ["founder", "managing_director"], tabs: [CONTENT, { to: "/app/finance", label: "Finance" }] },
-  { roles: ["operations_manager"], tabs: [CONTENT, { to: "/app/finance/requests", label: "Requests" }] },
-  { roles: ["finance_ops"], tabs: [{ to: "/app/finance/cashbook", label: "Cashbook" }, { to: "/app/finance/payments", label: "Payments" }] },
+  { roles: ["founder", "managing_director"], tabs: [VIDEOS, MONEY] },
+  { roles: ["operations_manager"], tabs: [VIDEOS, { to: "/app/finance/requests", label: "Requests" }] },
+  { roles: ["finance_ops"], tabs: [{ to: "/app/finance/cashbook", label: "Cashbook" }, { to: "/app/finance/payments", label: "Pay" }] },
   { roles: ["sales_head"], tabs: [{ to: "/app/sales?tab=opportunities", label: "Deals" }, { to: "/app/legal/contracts", label: "Contracts" }] },
-  { roles: ["strategist"], tabs: [{ to: "/app/strategy", label: "Strategy" }, TODO] },
-  { roles: ["talent_director"], tabs: [{ to: "/app/talent", label: "Talent" }, TODO] },
-  { roles: ["creative_director", "creative", "designer", "communications", "talent"], tabs: [CONTENT, TODO] },
-  { roles: ["client_relations"], tabs: [{ to: "/app/relations", label: "Clients" }, TODO] },
+  { roles: ["strategist"], tabs: [{ to: "/app/strategy", label: "Strategy" }, CALENDAR] },
+  { roles: ["talent_director"], tabs: [{ to: "/app/talent/roster", label: "Roster" }, { to: "/app/talent/bookings", label: "Bookings" }] },
+  { roles: ["creative_director", "creative", "designer", "communications", "talent"], tabs: [CALENDAR, VIDEOS] },
+  { roles: ["client_relations"], tabs: [CALENDAR, { to: "/app/relations", label: "Clients" }] },
   { roles: ["legal"], tabs: [{ to: "/app/legal/contracts", label: "Contracts" }, TODO] },
   // Last on purpose: someone who is also an administrator keeps the bar for their own job.
-  { roles: ["admin"], tabs: [CONTENT, { to: "/app/finance", label: "Finance" }] },
+  { roles: ["admin"], tabs: [VIDEOS, MONEY] },
 ];
 
 /**
@@ -138,26 +140,60 @@ export function pickPhoneTabs(roles: string[], groups: ShellNavGroup[]): PhoneTa
 
 export type CreateChoice = { to: string; label: string; hint: string };
 
-const STAFF_CREATE: CreateChoice[] = [
-  { to: "/app/todo?new=1", label: "Add a to-do", hint: "Your own, with a day and a reminder" },
-  { to: "/app/work", label: "Assign work", hint: "Give someone a clear job" },
-  { to: "/app/finance/requests", label: "Ask for money", hint: "Opens Requests" },
-  { to: "/app/content", label: "Add a content idea", hint: "Opens the Content pipeline" },
-  { to: "/app/shoots", label: "Plan a shoot day", hint: "Opens Shoot days" },
-  { to: "/app/sales?tab=opportunities", label: "Add a deal", hint: "Opens Sales" },
-  { to: "/app/legal/contracts?scan=1", label: "Scan a contract", hint: "Take a photo, it becomes a PDF" },
-  { to: "/app/finance/cashbook?show=norec", label: "Scan a receipt", hint: "Pick the payment it belongs to" },
-  { to: "/app/finance/cashbook", label: "Log a cashbook entry", hint: "Opens the Cashbook" },
-  { to: "/app/finance/invoices", label: "Raise an invoice or bill", hint: "Opens Invoices" },
-  { to: "/app/calendar", label: "Add to the calendar", hint: "Opens the Calendar" },
+/** Everything the + button and the menu tiles can start. */
+const DO = {
+  approveVideos: { to: "/app/videos?show=approve", label: "Approve videos", hint: "Watch, then say yes or no" },
+  approveMoney: { to: "/app/approvals", label: "Approve money", hint: "Requests waiting for you" },
+  upload: { to: "/app/videos?upload=1", label: "Upload finished video", hint: "It goes for approval" },
+  post: { to: "/app/videos?show=ready", label: "Post a video", hint: "Everything ready to go out" },
+  todo: { to: "/app/todo?new=1", label: "New to-do", hint: "With a reminder" },
+  idea: { to: "/app/content?new=1", label: "New idea", hint: "Add it to the pipeline" },
+  shoot: { to: "/app/shoots", label: "Run a shoot day", hint: "Tick shots, log spending" },
+  ask: { to: "/app/finance/requests?new=1", label: "Ask for money", hint: "A founder approves" },
+  log: { to: "/app/finance/cashbook?new=1", label: "Log an entry", hint: "Money in or out" },
+  pay: { to: "/app/finance/payments", label: "Pay a bill", hint: "What is approved to pay" },
+  receipt: { to: "/app/finance/cashbook?show=norec", label: "Scan a receipt", hint: "Pick the payment it belongs to" },
+  invoice: { to: "/app/finance/invoices", label: "New invoice", hint: "Opens the invoice page" },
+  leads: { to: "/app/sales?tab=leads", label: "Answer new leads", hint: "People who wrote to us" },
+  deal: { to: "/app/sales?tab=opportunities&new=1", label: "New deal", hint: "Someone wants to work with us" },
+  contract: { to: "/app/legal/contracts?scan=1", label: "Scan a contract", hint: "Take a photo, it becomes a PDF" },
+  booking: { to: "/app/talent/bookings", label: "Book talent", hint: "Opens Bookings" },
+  strategy: { to: "/app/strategy", label: "Set targets", hint: "Opens Strategy" },
+  assign: { to: "/app/work", label: "Assign work", hint: "Give someone a clear job" },
+  calendar: { to: "/app/calendar", label: "Add to the calendar", hint: "Opens the Calendar" },
+} satisfies Record<string, CreateChoice>;
+type Do = keyof typeof DO;
+const DO_BY_ROLE: { roles: string[]; first: Do[] }[] = [
+  { roles: ["founder", "managing_director"], first: ["approveVideos", "approveMoney", "upload", "post", "todo", "idea", "shoot", "ask"] },
+  { roles: ["operations_manager"], first: ["upload", "todo", "post", "idea", "shoot", "assign", "ask"] },
+  { roles: ["finance_ops"], first: ["log", "pay", "todo", "receipt", "invoice", "ask"] },
+  { roles: ["sales_head"], first: ["leads", "deal", "todo", "contract", "ask", "calendar"] },
+  { roles: ["strategist"], first: ["strategy", "idea", "todo", "calendar", "ask"] },
+  { roles: ["talent_director"], first: ["booking", "todo", "idea", "calendar", "ask"] },
+  { roles: ["communications", "client_relations"], first: ["upload", "post", "todo", "idea", "shoot", "ask"] },
+  { roles: ["creative_director", "creative", "designer", "talent"], first: ["upload", "idea", "todo", "shoot", "ask"] },
+  { roles: ["legal"], first: ["contract", "todo", "calendar", "ask"] },
+  { roles: ["admin"], first: ["approveVideos", "approveMoney", "upload", "post", "todo", "idea", "shoot", "ask"] },
 ];
+const ANYONE: Do[] = ["todo", "ask", "calendar"];
+
 const CLIENT_CREATE: CreateChoice[] = [
-  { to: "/portal/ideas", label: "Share an idea", hint: "Tell us what you would like made" },
-  { to: "/portal/chat", label: "Message the team", hint: "Opens Chat" },
+  { to: "/portal/ideas", label: "Send an idea", hint: "A link or a sentence" },
+  { to: "/portal/calendar", label: "Approve videos", hint: "See what is waiting for you" },
+  { to: "/portal/work", label: "Download videos", hint: "Before they are deleted" },
+  { to: "/portal/documents", label: "My contract", hint: "Read it or send the signed copy" },
+  { to: "/portal/chat", label: "Ask your team", hint: "Send a message" },
+];
+const TALENT_CREATE: CreateChoice[] = [
+  { to: "/talent-portal/bookings", label: "My bookings", hint: "Dates, places and pay" },
+  { to: "/talent-portal/contracts", label: "My agreements", hint: "Read what you signed" },
+  { to: "/talent-portal/earnings", label: "My earnings", hint: "Paid and waiting" },
+  { to: "/talent-portal/campaigns", label: "Campaign results", hint: "How your videos did" },
 ];
 
-/** What the + button offers: only things whose page this person's menu shows. */
-export function createChoices(groups: ShellNavGroup[], who: "staff" | "client" | "other"): CreateChoice[] {
-  const list = who === "staff" ? STAFF_CREATE : who === "client" ? CLIENT_CREATE : [];
+/** What the + button and the menu tiles offer, the person's own job first. Only pages their menu shows. */
+export function createChoices(groups: ShellNavGroup[], who: "staff" | "client" | "talent" | "other", roles: string[] = []): CreateChoice[] {
+  const mine = DO_BY_ROLE.find((r) => r.roles.some((x) => roles.includes(x)))?.first ?? ANYONE;
+  const list: CreateChoice[] = who === "staff" ? mine.map((k) => DO[k]) : who === "client" ? CLIENT_CREATE : who === "talent" ? TALENT_CREATE : [];
   return list.filter((c) => menuAllows(groups, c.to));
 }

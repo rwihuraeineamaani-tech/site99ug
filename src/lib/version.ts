@@ -3,6 +3,21 @@ export type Release = { version: string; date: string; title: string; notes: str
 
 export const RELEASES: Release[] = [
   {
+    version: "3.0.0",
+    date: "2026-12-27",
+    title: "The new phone app, settings, and a full-screen cashbook",
+    notes: [
+      "Phones have their own home for each job: what needs you as cards you swipe, your to-dos, four numbers, this week and your views.",
+      "Finance opens on the money: cash today, every account, quick buttons and what to do next. Talent see their next booking first.",
+      "The bar at the bottom has the pages each job uses most, with a red button to create.",
+      "Menu shows who you are, what you can do, then every page you can open. Clock in from there too.",
+      "Videos on a phone is a wall of covers: to approve, ready to post, being made and live.",
+      "Settings has a profile card with your photo, and clear sections.",
+      "The cashbook opens full screen, on a computer or a phone. Press Esc or Close full screen to leave.",
+      "Founders can see the app the way another position sees it, from the phone menu.",
+    ],
+  },
+  {
     version: "2.9.0",
     date: "2026-12-27",
     title: "Every entry asks for its account, and proper accounting tools",

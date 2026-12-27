@@ -26,6 +26,8 @@ import { AssignedWorkPanel, SignOffPanel, TeamLoadPanel, useAssignedWork } from 
 import { RolePanel } from "@/components/dashboard/RolePanels";
 import DeptDashboard from "@/components/dashboard/DeptDashboard";
 import ClockInCard from "@/components/dashboard/ClockInCard";
+import PhoneHome from "@/components/phone/PhoneHome";
+import { useIsMobile } from "@/hooks/use-mobile";
 import TopJobs from "@/components/dashboard/TopJobs";
 import MyTodosCard from "@/components/dashboard/MyTodosCard";
 import PushPromptBanner from "@/components/dashboard/PushPromptBanner";
@@ -43,7 +45,22 @@ const FOUNDER_ROLES = ["admin", "founder", "managing_director", "creative_direct
 
 const LIVE = ["Idea", "Approved", "Crewed", "Scheduled", "Shooting", "Editing", "Review", "Handover"];
 
+/** Phones get their own home, as designed; a computer keeps the full dashboard. Only one of them loads. */
 export default function Dashboard() {
+  const phone = useIsMobile();
+  const { userId, viewRole, seeAs, positions, roles, canSeeFinance } = useMyRoles();
+  const { items } = useTodo();
+  if (phone === undefined) return null;
+  if (!phone) return <DeskDashboard />;
+  return (
+    <AppShell>
+      <Seo title="Home · Site 99" description="Site 99 operating system." path="/app" noindex />
+      <PhoneHome userId={userId} items={items} job={seeAs ?? viewRole ?? positions[0] ?? (roles.includes("admin") ? "admin" : "team_member")} canSeeFinance={canSeeFinance} />
+    </AppShell>
+  );
+}
+
+function DeskDashboard() {
   const { roles, positions, viewRole, setViewRole, title, canSeeFinance, departments, isLeadership, displayName, email, userId, has } = useMyRoles();
   const { items: todoItems } = useTodo();
   const { isContact: amContact, isHandler: amHandler } = useMyAssignments();

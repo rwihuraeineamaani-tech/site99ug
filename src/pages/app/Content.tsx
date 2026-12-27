@@ -179,6 +179,9 @@ const emptyDraft = {
 
 const FOUNDER_ROLES = ["admin", "founder", "managing_director", "creative_director"] as const;
 
+/** The + button opens the new idea form with ?new=1. */
+const params0 = () => new URLSearchParams(location.search).get("new") === "1";
+
 export default function ContentPipeline() {
   const { canEditContent, isStaff, userId, has } = useMyRoles();
   const { isContact: amContact, isHandler: amHandler } = useMyAssignments();
@@ -376,6 +379,8 @@ export default function ContentPipeline() {
     const { data } = await supabase.from("content_crew").select("*").eq("content_id", row.id).order("sort");
     setCrew((data as CrewRow[]) ?? []);
   };
+  const starting = params0();
+  useEffect(() => { if (starting) { setFresh(emptyNew); setNewOpen(true); } }, []); // eslint-disable-line react-hooks/exhaustive-deps
   // To-dos, the calendar and Finished videos link to one post with ?ref=.
   const [params, setParams] = useSearchParams();
   const asked = params.get("ref");
