@@ -527,7 +527,6 @@ body.deck { background-color: hsl(var(--paper)); color: hsl(var(--ink)); }
 
 /* --- Glass: header, phone bar, side menu, sheets and dialogs -------- */
 .deck .glass,
-.deck [data-sidebar="sidebar"],
 .deck :is([role="dialog"], [role="alertdialog"]):not(.festive-card) {
   background: var(--glass-bg);
   -webkit-backdrop-filter: blur(22px) saturate(1.7);
@@ -539,7 +538,6 @@ body.deck { background-color: hsl(var(--paper)); color: hsl(var(--ink)); }
 .deck .fixed.inset-0.bg-black\/80 { background: var(--scrim); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); }
 @media (prefers-reduced-transparency: reduce) {
   .deck .glass,
-  .deck [data-sidebar="sidebar"],
   .deck :is([role="dialog"], [role="alertdialog"]):not(.festive-card) {
     background: var(--glass-solid, hsl(var(--paper-raised)));
     -webkit-backdrop-filter: none;
@@ -608,7 +606,9 @@ body.deck { background-color: hsl(var(--paper)); color: hsl(var(--ink)); }
 .deck :is(.hero-red, .hero-ink) .focus-ring:focus-visible { outline-color: hsl(0 0% 100%); }
 
 /* --- Shared pieces of the design -------------------------------------- */
+.deck [data-sidebar="sidebar"] { background: transparent; }
 .deck .shell-top { background: linear-gradient(180deg, hsl(var(--paper)) 62%, hsl(var(--paper) / 0)); }
+@media (min-width: 768px) { .deck .shell-top { -webkit-mask-image: linear-gradient(90deg, transparent, #000 28px); mask-image: linear-gradient(90deg, transparent, #000 28px); } }
 .deck .ball { background: radial-gradient(circle at 34% 24%, hsl(240 5% 46%), hsl(240 8% 14%) 62%); box-shadow: 0 6px 12px -5px hsl(240 20% 10% / 0.5); }
 .deck .ball-1 { background: radial-gradient(circle at 34% 24%, hsl(4 74% 66%), hsl(4 76% 36%) 66%); }
 .deck .ball-2 { background: radial-gradient(circle at 34% 24%, hsl(4 50% 48%), hsl(4 66% 22%) 66%); }

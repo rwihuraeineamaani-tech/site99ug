@@ -3,6 +3,16 @@ export type Release = { version: string; date: string; title: string; notes: str
 
 export const RELEASES: Release[] = [
   {
+    version: "3.0.1",
+    date: "2026-12-27",
+    title: "A cleaner side menu",
+    notes: [
+      "The square that showed behind the side menu is gone.",
+      "The closed menu shows one picture for each group. Press one to open the menu on that group.",
+      "The logo has no white box behind it, in light and dark.",
+    ],
+  },
+  {
     version: "3.0.0",
     date: "2026-12-27",
     title: "The new phone app, settings, and a full-screen cashbook",

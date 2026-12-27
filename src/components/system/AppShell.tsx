@@ -81,7 +81,8 @@ import { useApprovalsWaiting } from "@/hooks/useApprovalsWaiting";
 import { useTodo } from "@/hooks/useTodo";
 import { useChatUnread } from "@/hooks/useChatUnread";
 import { useCommunicationUnread } from "@/hooks/useCommunicationUnread";
-import logo from "@/assets/site99-logo.png";
+import logo from "@/assets/site99-logo-menu.png";
+import logoDark from "@/assets/site99-logo-menu-dark.png";
 
 import {
   Sidebar,
@@ -324,7 +325,7 @@ function readOpenGroups(): Record<string, boolean> {
 const countText = (n: number) => (n > 99 ? "99+" : String(n));
 
 function ShellSidebar({ groups, compact = false, homeTo }: { groups: ShellNavGroup[]; compact?: boolean; homeTo: string }) {
-  const { state, isMobile } = useSidebar();
+  const { state, isMobile, setOpen: setWide } = useSidebar();
   const collapsed = state === "collapsed" && !isMobile;
   const { pathname, search } = useLocation();
   const scrollRef = useRef<HTMLDivElement | null>(null);
@@ -368,19 +369,30 @@ function ShellSidebar({ groups, compact = false, homeTo }: { groups: ShellNavGro
       <SidebarHeader className={cn("h-16 shrink-0 justify-center px-3.5 py-0", collapsed && "items-center px-0")}>
         <Link to={homeTo} aria-label="Site 99, home" className="focus-ring inline-flex items-center rounded-lg">
           {collapsed ? (
-            <img src={mark} alt="" className="h-8 w-8 rounded-md" />
+            <img src={mark} alt="" className="h-11 w-11 rounded-lg" />
           ) : (
-            <span className="relative block h-[42px] w-[104px] overflow-hidden">
-              <img src={logo} alt="Site 99" className="absolute max-w-none" style={{ width: 130, left: -9, top: -43 }} />
-            </span>
+            <>
+              <img src={logo} alt="Site 99" className="hidden h-8 w-auto [.deck-light_&]:block" />
+              <img src={logoDark} alt="Site 99" className="h-8 w-auto [.deck-light_&]:hidden" />
+            </>
           )}
         </Link>
       </SidebarHeader>
-      <SidebarContent ref={scrollRef} className="gap-0.5 bg-transparent px-2.5 pb-4">
+      <SidebarContent ref={scrollRef} className={cn("bg-transparent px-2.5 pb-4", collapsed ? "gap-1 !overflow-y-auto pt-1" : "gap-0.5")}>
         {groups.map((group) => {
           const isOpen = collapsed || open[group.label] || group.label === activeLabel;
           const GroupIcon = GROUP_ICONS[group.label] ?? LayoutDashboard;
           const waiting = group.items.reduce((n, i) => n + (i.badge ?? 0), 0);
+          // Closed menu: one picture per group. Pressing it opens the menu on that group.
+          if (collapsed) {
+            const on = group.label === activeLabel;
+            return (
+              <button key={group.label} type="button" title={group.label} aria-label={`${group.label}, open the menu`} onClick={() => { if (!open[group.label]) toggleGroup(group.label, true); setWide(true); }} className={cn("focus-ring relative mx-auto grid h-11 w-11 shrink-0 place-items-center rounded-lg", on ? "btn-red !bg-signal !text-white" : "text-ink hover:bg-paper-sunken")}>
+                <GroupIcon className="h-5 w-5" aria-hidden />
+                {waiting > 0 && <span className={cn("round absolute right-1.5 top-1.5 h-2 w-2 rounded-full", on ? "bg-white" : "bg-signal")} aria-hidden />}
+              </button>
+            );
+          }
           return (
             <Collapsible key={group.label} open={isOpen} onOpenChange={(next) => toggleGroup(group.label, next)}>
               {!collapsed && (
@@ -405,13 +417,13 @@ function ShellSidebar({ groups, compact = false, homeTo }: { groups: ShellNavGro
                             className={cn(
                               "relative flex h-auto min-h-[38px] items-center gap-2 rounded-lg px-3 py-1.5 text-sm font-semibold focus-ring",
                               compact && "min-h-[32px] py-1 text-[13px]",
-                              active ? "btn-red !bg-signal !text-paper hover:!text-paper" : "text-ink hover:bg-paper-sunken",
+                              active ? "btn-red !bg-signal !text-white hover:!text-white" : "text-ink hover:bg-paper-sunken",
                             )}
                           >
                             {collapsed && <Icon className="!h-[18px] !w-[18px] shrink-0" />}
                             {!collapsed && <span className="min-w-0 flex-1 truncate">{item.label}</span>}
                             {!!item.badge && (
-                              <span className={cn("num text-[13px] font-bold", active ? "text-paper" : "text-signal", collapsed && "absolute right-0 top-0 text-[10px]")}>{countText(item.badge)}</span>
+                              <span className={cn("num text-[13px] font-bold", active ? "text-white" : "text-signal", collapsed && "absolute right-0 top-0 text-[10px]")}>{countText(item.badge)}</span>
                             )}
                           </Link>
                         </SidebarMenuButton>
