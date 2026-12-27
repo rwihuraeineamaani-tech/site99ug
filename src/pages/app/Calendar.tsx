@@ -1,75 +1,124 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { CalendarPlus, ChevronLeft, ChevronRight, Lock } from "lucide-react";
+import { CalendarPlus, ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
 import Seo from "@/components/Seo";
 import AppShell from "@/components/system/AppShell";
-import { Button } from "@/components/ui/button";
+import { PageHeader, Segmented, SelectFilter } from "@/components/system";
+import { MoreFilters } from "@/components/system/FilterBar";
 import BlockDialog from "@/components/calendar/BlockDialog";
 import CalendarItemDialog from "@/components/calendar/CalendarItemDialog";
+import { CellLine, DayRow, DaySheet, KINDS, KindIcon, day } from "@/components/calendar/kit";
+import { PlatformRow } from "@/components/content/PlatformIcons";
+import { red } from "@/components/content/bits";
 import { useIsMobile } from "@/hooks/use-mobile";
-import { PhoneCalendar } from "@/components/phone/PhonePages";
 import { useMyRoles } from "@/hooks/useMyRoles";
-import { CalendarEntry, EntryKind, KIND_LABEL, addDays, loadCalendar, monthGridRange, weekStart } from "@/lib/calendarFeed";
+import { useStudio } from "@/hooks/useStudio";
+import { addDays, loadCalendar, monthGridRange, weekStart, type CalendarData, type CalendarEntry, type EntryKind } from "@/lib/calendarFeed";
 import type { CalendarItem } from "@/lib/calendar";
-import type { AvailabilityBlock } from "@/lib/recurrence";
-import { describeRepeat, timeLabel } from "@/lib/recurrence";
+import { describeRepeat, timeLabel, type AvailabilityBlock } from "@/lib/recurrence";
+import { kampalaToday } from "@/lib/todoDates";
 import { cn } from "@/lib/utils";
 
-const KINDS: EntryKind[] = ["personal", "task", "shoot", "post", "numbers", "event", "busy"];
-const STYLE: Record<EntryKind, string> = { personal: "border-signal/60 bg-signal/[0.08] text-ink", task: "border-acc-lime/50 bg-acc-lime/10 text-ink", shoot: "border-acc-violet/50 bg-acc-violet-soft text-ink", post: "border-rule text-ink", numbers: "border-rule text-ink-soft", event: "border-rule text-ink", busy: "border-dashed border-ink-faint/60 text-ink-soft" };
+type View = "month" | "week" | "list";
+const NONE: CalendarData = { entries: [], blocks: [], residents: [], people: [], calendarItems: [], undated: [] };
 const DOW = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
-function todayISO() { return new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Kampala" }).format(new Date()); }
-function longDate(date: string) { return new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(`${date}T00:00:00Z`)); }
-function entryTime(e: CalendarEntry) { return e.allDay ? "All day" : e.time ? `${e.time}${e.endTime ? `–${e.endTime}` : ""}` : ""; }
-
-function EntryCard({ entry, onEdit }: { entry: CalendarEntry; onEdit: (item: CalendarItem) => void }) {
-  const body = <><div className="flex items-start gap-2"><div className="min-w-0 flex-1"><div className="truncate text-xs font-semibold">{entry.title}</div><div className="mt-0.5 flex flex-wrap items-center gap-x-2 text-[10px] text-ink-faint">{entry.time && <span>{entryTime(entry)}</span>}{entry.ownerName && <span>{entry.ownerName}</span>}{entry.visibility === "private" && <Lock className="h-3 w-3" />}</div>{entry.note && <div className="mt-1 truncate text-[10px] text-ink-soft">{entry.note}</div>}</div></div></>;
-  if (entry.calendarItem) return <button type="button" onClick={() => onEdit(entry.calendarItem as CalendarItem)} className={cn("block w-full rounded border px-2 py-1.5 text-left focus-ring", STYLE[entry.kind])}>{body}</button>;
-  if (entry.to) return <Link to={entry.to} className={cn("block rounded border px-2 py-1.5 focus-ring", STYLE[entry.kind])}>{body}</Link>;
-  return <div className={cn("rounded border px-2 py-1.5", STYLE[entry.kind])}>{body}</div>;
-}
+/* Shoots and posts come first in a square: they are what the company runs on. */
+const RANK: EntryKind[] = ["shoot", "post", "event", "task", "personal", "numbers", "busy"];
+const words = (d: string, today: string) => (d === today ? `Today, ${day(d, { weekday: "long", day: "numeric" })}` : day(d, { weekday: "long", day: "numeric", month: "long" }).replace(",", ""));
 
 export default function CalendarPage() {
-  const { userId, isLeadership, displayName, email } = useMyRoles();
-  const today = todayISO();
-  const phone = useIsMobile();
-  const [view, setView] = useState<"month" | "week" | "agenda">(() => window.matchMedia("(max-width: 767px)").matches ? "agenda" : "month"); const [anchor, setAnchor] = useState(today);
-  const [entries, setEntries] = useState<CalendarEntry[]>([]); const [blocks, setBlocks] = useState<AvailabilityBlock[]>([]);
-  const [residents, setResidents] = useState<{ id: string; name: string }[]>([]); const [people, setPeople] = useState<{ user_id: string; display_name: string | null; email: string }[]>([]);
-  const [kinds, setKinds] = useState<EntryKind[]>(KINDS); const [person, setPerson] = useState("all"); const [client, setClient] = useState("all"); const [loading, setLoading] = useState(true);
-  const [itemOpen, setItemOpen] = useState(false); const [editingItem, setEditingItem] = useState<CalendarItem | null>(null); const [pickedDate, setPickedDate] = useState(today);
-  const [blockOpen, setBlockOpen] = useState(false); const [editingBlock, setEditingBlock] = useState<AvailabilityBlock | null>(null); const [agendaDate, setAgendaDate] = useState<string | null>(null);
-  const range = useMemo(() => view === "week" ? { from: weekStart(anchor), to: addDays(weekStart(anchor), 6) } : view === "agenda" ? { from: today, to: addDays(today, 60) } : monthGridRange(anchor), [view, anchor, today]);
-  const refresh = useCallback(async () => { setLoading(true); const data = await loadCalendar(range.from, range.to); setEntries(data.entries); setBlocks(data.blocks); setResidents(data.residents); setPeople(data.people); setLoading(false); }, [range.from, range.to]);
-  useEffect(() => { refresh(); }, [refresh]);
-  const shown = useMemo(() => entries.filter((e) => kinds.includes(e.kind) && (client === "all" || e.residentId === client) && (person === "all" || (person === "me" ? e.userId === userId || !e.userId : e.userId === person))), [entries, kinds, client, person, userId]);
-  const byDay = useMemo(() => { const map = new Map<string, CalendarEntry[]>(); shown.forEach((e) => map.set(e.date, [...(map.get(e.date) ?? []), e])); return map; }, [shown]);
+  const { userId, isLeadership } = useMyRoles();
+  const s = useStudio(), phone = useIsMobile(), today = kampalaToday();
+  const [view, setView] = useState<View>("month"), [anchor, setAnchor] = useState(today), [data, setData] = useState<CalendarData>(NONE), [loading, setLoading] = useState(true);
+  const [kind, setKind] = useState<EntryKind | "all">("all"), [person, setPerson] = useState("all"), [client, setClient] = useState("all"), [picked, setPicked] = useState<string | null>(null), [max, setMax] = useState(10);
+  const [itemOpen, setItemOpen] = useState(false), [editingItem, setEditingItem] = useState<CalendarItem | null>(null), [itemDate, setItemDate] = useState(today);
+  const [blockOpen, setBlockOpen] = useState(false), [editingBlock, setEditingBlock] = useState<AvailabilityBlock | null>(null);
+  const range = useMemo(() => (view === "week" ? { from: weekStart(anchor), to: addDays(weekStart(anchor), 6) } : view === "list" ? { from: today, to: addDays(today, 60) } : monthGridRange(anchor)), [view, anchor, today]);
+  const refresh = useCallback(async () => { setLoading(true); setData(await loadCalendar(range.from, range.to)); setLoading(false); }, [range.from, range.to]);
+  useEffect(() => { void refresh(); }, [refresh]);
+
+  const shown = useMemo(() => data.entries.filter((e) => (kind === "all" || e.kind === kind) && (client === "all" || e.residentId === client) && (person === "all" || e.userId === person || e.people?.includes(person))), [data.entries, kind, client, person]);
+  const byDay = useMemo(() => { const m = new Map<string, CalendarEntry[]>(); shown.forEach((e) => m.set(e.date, [...(m.get(e.date) ?? []), e])); m.forEach((l) => l.sort((a, b) => RANK.indexOf(a.kind) - RANK.indexOf(b.kind) || (a.time ?? "99").localeCompare(b.time ?? "99"))); return m; }, [shown]);
   const days = useMemo(() => { const out: string[] = []; for (let d = range.from; d <= range.to; d = addDays(d, 1)) out.push(d); return out; }, [range]);
-  const monthLabel = new Intl.DateTimeFormat("en-GB", { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${anchor.slice(0, 7)}-01T00:00:00Z`));
-  const step = (dir: 1 | -1) => setAnchor((cur) => { if (view === "week") return addDays(cur, dir * 7); const [y, m] = cur.slice(0, 7).split("-").map(Number); return new Date(Date.UTC(y, m - 1 + dir, 1)).toISOString().slice(0, 10); });
-  const openNew = (date: string) => { setEditingItem(null); setPickedDate(date); setItemOpen(true); };
-  const openEdit = (item: CalendarItem) => { if (item.owner_user_id !== userId) return; setEditingItem(item); setPickedDate(item.start_date); setItemOpen(true); };
-  const myBlocks = blocks.filter((b) => b.owner_user_id === userId); const clientBlocks = blocks.filter((b) => b.owner_kind === "resident");
-  const activeAgendaDate = agendaDate && agendaDate >= range.from && agendaDate <= range.to ? agendaDate : null;
+  const month = anchor.slice(0, 7), undated = data.undated.filter((u) => client === "all" || u.residentId === client);
+  const title = view === "list" ? "Next 60 days" : view === "week" ? `${day(range.from, { day: "numeric", month: "short" })} to ${day(range.to, { day: "numeric", month: "short" })}` : day(anchor, { month: "long", year: "numeric" });
+  const step = (n: 1 | -1) => setAnchor((c) => { if (view === "week") return addDays(c, n * 7); const [y, m] = c.slice(0, 7).split("-").map(Number); return new Date(Date.UTC(y, m - 1 + n, 1)).toISOString().slice(0, 10); });
+  const add = (d: string) => { setPicked(null); setEditingItem(null); setItemDate(d); setItemOpen(true); };
+  const edit = (e: CalendarEntry) => { const i = e.calendarItem; if (!i || i.owner_user_id !== userId) return; setPicked(null); setEditingItem(i); setItemDate(i.start_date); setItemOpen(true); };
+  const block = (b: AvailabilityBlock | null) => { setEditingBlock(b); setBlockOpen(true); };
+  const mine = data.blocks.filter((b) => b.owner_user_id === userId), theirs = data.blocks.filter((b) => b.owner_kind === "resident");
+  const say = (d: string) => `${day(d, { weekday: "long", day: "numeric", month: "long" })}, ${(byDay.get(d) ?? []).length || "no"} ${(byDay.get(d) ?? []).length === 1 ? "thing" : "things"}`;
+  /* On a phone the month is followed by what is coming, so it is useful before any tap. */
+  const from = month === today.slice(0, 7) || view === "list" ? today : range.from, listed = days.filter((d) => d >= from && (view === "list" || d.slice(0, 7) === month) && byDay.get(d)?.length);
 
-  return <AppShell><Seo title="Calendar · Site 99" description="Your private calendar and the studio schedule." path="/app/calendar" noindex />
-    {phone ? <PhoneCalendar entries={client === "all" ? entries : entries.filter((e) => e.residentId === client)} today={today} add={addDays} loading={loading} clients={residents} client={client} onClient={setClient} onAdd={openNew} onEdit={(e) => e.calendarItem && openEdit(e.calendarItem)} foot={isLeadership ? <button type="button" onClick={() => { setEditingBlock(null); setBlockOpen(true); }} className="ctl focus-ring mt-6 min-h-12 w-full rounded-lg text-base font-bold">Block a day for a client{clientBlocks.length ? ` (${clientBlocks.length} blocked)` : ""}</button> : undefined} /> : <>
-    <header className="rule-b mb-5 flex flex-col items-stretch gap-3 pb-4 md:flex-row md:flex-wrap md:items-end"><div><div className="eyebrow mb-1 text-signal">Your calendar · Kampala time</div><h1 className="display text-2xl md:text-3xl">{view === "week" ? `Week of ${longDate(weekStart(anchor))}` : view === "agenda" ? "Upcoming agenda" : monthLabel}</h1><p className="mt-1 text-sm text-ink-soft">Your private schedule beside shoots, content, deadlines and studio events.</p></div><div className="no-scrollbar -mx-1 flex w-[calc(100%+0.5rem)] items-center gap-2 overflow-x-auto px-1 pb-1 md:ml-auto md:w-auto">{view !== "agenda" && <div className="flex shrink-0 overflow-hidden rounded-full border border-rule"><Button variant="ghost" size="icon-sm" onClick={() => step(-1)} aria-label="Previous"><ChevronLeft /></Button><Button variant="ghost" size="sm" onClick={() => setAnchor(today)}>Today</Button><Button variant="ghost" size="icon-sm" onClick={() => step(1)} aria-label="Next"><ChevronRight /></Button></div>}<div className="flex shrink-0 overflow-hidden rounded-full border border-rule">{(["month", "week", "agenda"] as const).map((v) => <Button key={v} variant={view === v ? "default" : "ghost"} size="sm" className="min-h-11 rounded-none capitalize" onClick={() => setView(v)}>{v}</Button>)}</div><Button onClick={() => openNew(today)} className="min-h-11 shrink-0 gap-1.5"><CalendarPlus />New item</Button></div></header>
-    <div className="no-scrollbar -mx-3 mb-4 flex items-center gap-2 overflow-x-auto px-3 pb-1">{KINDS.map((k) => <Button key={k} variant={kinds.includes(k) ? "outline" : "ghost"} size="sm" className="min-h-11 shrink-0" onClick={() => setKinds((cur) => cur.includes(k) ? cur.filter((x) => x !== k) : [...cur, k])}>{KIND_LABEL[k]}</Button>)}<select value={person} onChange={(e) => setPerson(e.target.value)} className="min-h-11 shrink-0 rounded-full border border-rule bg-paper-raised px-3 py-2 text-xs"><option value="all">Everyone</option><option value="me">Just me</option>{people.map((p) => <option key={p.user_id} value={p.user_id}>{p.display_name || p.email}</option>)}</select><select value={client} onChange={(e) => setClient(e.target.value)} className="min-h-11 shrink-0 rounded-full border border-rule bg-paper-raised px-3 py-2 text-xs"><option value="all">All clients</option>{residents.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}</select>{loading && <span className="eyebrow shrink-0 text-[10px] text-ink-faint">Loading…</span>}</div>
+  return (
+    <AppShell eyebrow="Calendar">
+      <Seo title="Calendar · Site 99" description="Shoots, posts, work and your own plans." path="/app/calendar" noindex />
+      <PageHeader title="Calendar" actions={<button type="button" onClick={() => add(today)} className={cn(red, "max-md:hidden")}><CalendarPlus className="h-5 w-5" aria-hidden />Add to my calendar</button>} />
+      <div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-2.5">
+        <h2 className="w-full text-[22px] font-extrabold tracking-tight md:w-auto md:pr-2 md:text-2xl" aria-live="polite">{title}</h2>
+        {view !== "list" && <div className="flex items-center gap-1.5 max-md:flex-1"><button type="button" onClick={() => step(-1)} aria-label={view === "week" ? "Week before" : "Month before"} className="tab-btn focus-ring !px-3"><ChevronLeft className="h-5 w-5" aria-hidden /></button><button type="button" onClick={() => setAnchor(today)} className="tab-btn focus-ring">Today</button><button type="button" onClick={() => step(1)} aria-label={view === "week" ? "Week after" : "Month after"} className="tab-btn focus-ring !px-3"><ChevronRight className="h-5 w-5" aria-hidden /></button></div>}
+        <Segmented<View> className="md:ml-auto" value={view} onChange={setView} options={[{ value: "month", label: "Month" }, ...(phone ? [] : [{ value: "week" as View, label: "Week" }]), { value: "list", label: "List" }]} />
+      </div>
+      <div className="mb-4 grid gap-2.5">
+        <div className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 md:mx-0 md:flex-wrap md:px-0" role="group" aria-label="Show">
+          <button type="button" aria-pressed={kind === "all"} onClick={() => setKind("all")} className={cn("tab-btn focus-ring", kind === "all" && "hero-ink")}>All</button>
+          {KINDS.map((k) => <button key={k.key} type="button" aria-pressed={kind === k.key} onClick={() => setKind(kind === k.key ? "all" : k.key)} className={cn("tab-btn focus-ring", kind === k.key && "hero-ink")}><k.icon className="h-4 w-4" aria-hidden />{k.label}</button>)}
+        </div>
+        <div className="flex flex-wrap gap-2"><MoreFilters inUse={Number(client !== "all") + Number(person !== "all")}>
+          <SelectFilter label="Client" value={client} onChange={setClient} options={[{ value: "all", label: "Every client" }, ...data.residents.map((r) => ({ value: r.id, label: r.name }))]} />
+          <SelectFilter label="Person" value={person} onChange={setPerson} options={[{ value: "all", label: "Everyone" }, ...(userId ? [{ value: userId, label: "Me" }] : []), ...s.people.filter((p) => p.id !== userId).map((p) => ({ value: p.id, label: p.name }))]} />
+        </MoreFilters></div>
+      </div>
 
-    {view === "month" && <div className="surface overflow-hidden rounded-lg"><div className="grid grid-cols-7 rule-b">{DOW.map((d) => <div key={d} className="px-2 py-2 text-center eyebrow text-[9px] text-ink-faint">{d}</div>)}</div><div className="grid grid-cols-7">{days.map((d) => { const list = byDay.get(d) ?? []; return <div key={d} className={cn("min-h-[116px] border-b border-r border-rule p-1.5", d.slice(0, 7) !== anchor.slice(0, 7) && "opacity-45")}><button type="button" onClick={() => setAgendaDate(d)} className={cn("num rounded-full px-1.5 py-0.5 text-[11px]", d === today ? "bg-signal text-paper" : "text-ink-faint")}>{Number(d.slice(8, 10))}</button><div className="mt-1 space-y-1">{list.slice(0, 3).map((e) => <EntryCard key={e.id} entry={e} onEdit={openEdit} />)}{list.length > 3 && <button type="button" onClick={() => setAgendaDate(d)} className="text-[10px] text-signal">+{list.length - 3} more</button>}</div></div>; })}</div></div>}
+      {view === "month" && (
+        <div className={cn("surface overflow-hidden !p-0 transition-opacity", loading && "opacity-60")} aria-busy={loading}>
+          <div className="grid grid-cols-7 border-b border-rule">{DOW.map((d) => <div key={d} className="py-2 text-center text-[13px] font-semibold text-ink-soft">{phone ? d.slice(0, 1) : d}</div>)}</div>
+          <div className="grid grid-cols-7">{days.map((d, i) => {
+            const l = byDay.get(d) ?? [], out = d.slice(0, 7) !== month, fit = phone ? 4 : 3;
+            const apps = [...new Set(l.filter((e) => e.kind === "post").flatMap((e) => (e.platforms?.length ? e.platforms : ["Post"])))], rest = l.filter((e) => e.kind !== "post"), dots = [...rest.filter((e) => e.kind === "shoot").slice(0, 1), ...rest.filter((e) => e.kind !== "shoot")];
+            return (
+              <button key={d} type="button" aria-label={say(d)} onClick={() => setPicked(d)} className={cn("focus-ring flex min-w-0 flex-col items-stretch border-rule p-1 text-left align-top transition-colors hover:bg-paper-sunken/70 md:min-h-[132px] md:p-1.5", i % 7 !== 6 && "border-r", i < 35 && "border-b", phone ? "min-h-[82px] items-center" : "", out && "opacity-40")}>
+                <span className={cn("num round mb-1 grid h-7 w-7 shrink-0 place-items-center rounded-full text-sm font-bold", d === today ? "bg-signal text-white" : "text-ink")}>{Number(d.slice(8))}</span>
+                {phone ? <span className="grid grid-cols-2 gap-[3px]">{dots.slice(0, apps.length ? 2 : fit).map((e) => <KindIcon key={e.id} e={e} className="!h-[18px] !w-[18px] !rounded-[5px]" />)}{apps.slice(0, fit - Math.min(dots.length, 2)).map((p) => <KindIcon key={p} e={{ kind: "post", platforms: p === "Post" ? [] : [p] } as CalendarEntry} className="!h-[18px] !w-[18px] !rounded-[5px]" />)}</span>
+                  : <span className="grid grid-cols-1 gap-1">{l.slice(0, l.length > fit ? fit - 1 : fit).map((e) => <CellLine key={e.id} e={e} person={s.person} />)}{l.length > fit && <span className="px-1 text-[13px] font-bold text-signal">{l.length - fit + 1} more</span>}</span>}
+              </button>
+            );
+          })}</div>
+        </div>
+      )}
 
-    {view === "week" && <div className="overflow-x-auto"><div className="grid min-w-[900px] grid-cols-7 gap-px overflow-hidden rounded-lg border border-rule bg-rule">{days.map((d) => { const list = byDay.get(d) ?? []; const allDay = list.filter((e) => e.allDay || !e.time); const timed = list.filter((e) => e.time); return <section key={d} className="min-h-[620px] bg-paper-raised"><div className={cn("sticky top-16 z-10 border-b border-rule bg-paper-raised p-3", d === today && "text-signal")}><div className="eyebrow text-[9px]">{longDate(d)}</div><button type="button" onClick={() => openNew(d)} className="mt-1 text-[10px] text-ink-faint hover:text-signal">+ add</button></div><div className="space-y-1 border-b border-rule p-2">{allDay.map((e) => <EntryCard key={e.id} entry={e} onEdit={openEdit} />)}</div><div className="relative h-[520px] bg-[linear-gradient(to_bottom,hsl(var(--rule))_1px,transparent_1px)] bg-[length:100%_32.5px]">{timed.map((e) => { const [h, m] = (e.time ?? "08:00").split(":").map(Number); const [eh, em] = (e.endTime ?? e.time ?? "09:00").split(":").map(Number); const top = Math.max(0, ((h - 7) * 60 + m) / 2); const height = Math.max(28, (((eh - h) * 60 + em - m) / 2)); return <div key={e.id} className="absolute inset-x-1" style={{ top, minHeight: height }}><EntryCard entry={e} onEdit={openEdit} /></div>; })}</div></section>; })}</div></div>}
+      {view === "week" && <div className={cn("grid grid-cols-7 gap-2.5 transition-opacity", loading && "opacity-60")}>{days.map((d) => { const l = byDay.get(d) ?? []; return (
+        <button key={d} type="button" aria-label={say(d)} onClick={() => setPicked(d)} className={cn("surface focus-ring flex min-h-[420px] min-w-0 flex-col !p-2.5 text-left hover:!border-rule-strong", d === today && "ring-2 ring-signal")}>
+          <span className="mb-2.5 flex items-baseline justify-between px-1"><span className="text-sm font-semibold text-ink-soft">{day(d, { weekday: "short" })}</span><span className="num text-xl font-extrabold">{Number(d.slice(8))}</span></span>
+          <span className="grid grid-cols-1 gap-1.5">{l.map((e) => <span key={e.id} className={cn("block rounded-lg p-2", e.kind === "shoot" ? "bg-signal/10" : "bg-paper-sunken")}><span className="flex flex-wrap items-center justify-between gap-1.5"><KindIcon e={e} all className="!h-5 !w-5" />{e.time && <span className="num text-[13px] font-semibold text-ink-soft">{e.time.slice(0, 5)}</span>}</span><span className="mt-1.5 line-clamp-2 break-words text-sm font-bold leading-snug">{e.title}</span></span>)}</span>
+        </button>
+      ); })}</div>}
 
-    {view === "agenda" && <div className="space-y-5">{days.filter((d) => (byDay.get(d)?.length ?? 0) > 0).map((d) => <section key={d}><div className="mb-2 flex items-center gap-3"><h2 className="display text-lg">{longDate(d)}</h2>{d === today && <span className="rounded-full bg-signal px-2 py-0.5 text-[9px] font-semibold text-paper">TODAY</span>}<button className="ml-auto text-xs text-signal" onClick={() => openNew(d)}>Add item</button></div><div className="grid gap-2 md:grid-cols-2 xl:grid-cols-3">{(byDay.get(d) ?? []).map((e) => <EntryCard key={e.id} entry={e} onEdit={openEdit} />)}</div></section>)}{shown.length === 0 && <div className="surface rounded-lg px-5 py-12 text-center text-sm text-ink-soft">Your next 60 days are clear.</div>}</div>}
+      {(view === "list" || (phone && view === "month")) && (
+        <div className="mt-5 grid gap-5">
+          {listed.slice(0, max).map((d) => <section key={d}><button type="button" onClick={() => setPicked(d)} className="focus-ring mb-1.5 flex min-h-9 w-full items-center justify-between rounded-md text-left text-lg font-extrabold tracking-tight">{words(d, today)}<ChevronRight className="h-5 w-5 text-ink-faint" aria-hidden /></button><ul className="surface divide-y divide-rule px-3.5 md:px-4">{(byDay.get(d) ?? []).map((e) => <DayRow key={e.id} e={e} person={s.person} onEdit={edit} />)}</ul></section>)}
+          {!listed.length && !loading && <p className="surface p-7 text-center text-base text-ink-soft">{view === "list" ? "Nothing planned in the next 60 days." : "Nothing more this month."}</p>}
+          {listed.length > max && <button type="button" onClick={() => setMax(max + 14)} className="focus-ring min-h-12 rounded-lg text-base font-bold text-signal">Show later days</button>}
+        </div>
+      )}
 
-    {activeAgendaDate && <section className="mt-5 surface rounded-lg p-4"><div className="mb-3 flex items-center"><div><div className="eyebrow text-[10px] text-signal">Day agenda</div><h2 className="display text-xl">{longDate(activeAgendaDate)}</h2></div><Button variant="ghost" size="sm" className="ml-auto" onClick={() => setAgendaDate(null)}>Close</Button></div><div className="grid gap-2 md:grid-cols-2">{(byDay.get(activeAgendaDate) ?? []).map((e) => <EntryCard key={e.id} entry={e} onEdit={openEdit} />)}</div><Button variant="outline" size="sm" className="mt-3" onClick={() => openNew(activeAgendaDate)}>Add another item</Button></section>}
-
-    <section className="mt-8 grid gap-6 lg:grid-cols-2"><div><h2 className="mb-3 rule-b pb-2 eyebrow text-[10px]">Legacy availability</h2><ul className="surface divide-y divide-rule rounded-lg">{myBlocks.length === 0 && <li className="px-4 py-5 text-sm text-ink-soft">No older busy blocks.</li>}{myBlocks.map((b) => <li key={b.id} className="flex items-center gap-3 px-4 py-3"><div className="min-w-0"><div className="truncate text-sm">{b.title}</div><div className="truncate text-[11px] text-ink-soft">{describeRepeat(b)} · {timeLabel(b)}</div></div><Button variant="ghost" size="sm" className="ml-auto" onClick={() => { setEditingBlock(b); setBlockOpen(true); }}>Edit</Button></li>)}</ul></div>{isLeadership && <div><h2 className="mb-3 rule-b pb-2 eyebrow text-[10px]">Client availability</h2><ul className="surface divide-y divide-rule rounded-lg">{clientBlocks.length === 0 && <li className="px-4 py-5 text-sm text-ink-soft">No client has blocked time.</li>}{clientBlocks.map((b) => <li key={b.id} className="flex items-center gap-3 px-4 py-3"><div className="min-w-0"><div className="truncate text-sm">{residents.find((r) => r.id === b.resident_id)?.name ?? "Client"} · {b.title}</div><div className="text-[11px] text-ink-soft">{describeRepeat(b)} · {timeLabel(b)}</div></div><Button variant="ghost" size="sm" className="ml-auto" onClick={() => { setEditingBlock(b); setBlockOpen(true); }}>Edit</Button></li>)}</ul><Button variant="outline" size="sm" className="mt-3" onClick={() => { setEditingBlock(null); setBlockOpen(true); }}>Manage client availability</Button></div>}</section>
-
-    </>}
-    <CalendarItemDialog open={itemOpen} onOpenChange={setItemOpen} onSaved={refresh} defaultDate={pickedDate} editing={editingItem} />
-    <BlockDialog open={blockOpen} onOpenChange={setBlockOpen} onSaved={refresh} userId={userId} residents={residents} canBlockClients={isLeadership} defaultDate={pickedDate} editing={editingBlock} />
-    <p className="mt-6 flex items-center gap-2 text-[11px] max-md:hidden text-ink-faint"><Lock className="h-3.5 w-3.5" />Signed in as {displayName || email}. Private items show teammates only that you are Busy and when.</p>
-  </AppShell>;
+      {(kind === "all" || kind === "post") && undated.length > 0 && (
+        <details className="surface group mt-5 !p-0"><summary className="focus-ring flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 rounded-lg px-4 text-base font-bold [&::-webkit-details-marker]:hidden"><span>No posting day yet<span className="num ml-2 text-ink-soft">{undated.length}</span></span><ChevronDown className="h-5 w-5 text-ink-faint transition-transform group-open:rotate-180" aria-hidden /></summary>
+          <p className="px-4 pb-2 text-[15px] text-ink-soft">Press a day in the calendar to put one of these on it.</p>
+          <ul className="max-h-[420px] divide-y divide-rule overflow-y-auto border-t border-rule px-4">{undated.map((u) => <li key={u.id}><Link to={`/app/content/${u.ref_no}`} className="focus-ring flex min-h-[56px] items-center gap-3 rounded-md py-2"><span className="min-w-0 flex-1"><span className="block truncate text-base font-bold">{u.title}</span><span className="block truncate text-sm text-ink-soft">{u.client}</span></span><PlatformRow list={u.platforms} /></Link></li>)}</ul>
+        </details>
+      )}
+      {(isLeadership || mine.length > 0) && (
+        <details className="surface group mt-3 !p-0"><summary className="focus-ring flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 rounded-lg px-4 text-base font-bold [&::-webkit-details-marker]:hidden">Days people are not free<ChevronDown className="h-5 w-5 text-ink-faint transition-transform group-open:rotate-180" aria-hidden /></summary>
+          <div className="border-t border-rule px-4 pb-4"><ul className="divide-y divide-rule">{[...mine, ...(isLeadership ? theirs : [])].map((b) => <li key={b.id}><button type="button" onClick={() => block(b)} className="focus-ring flex min-h-[56px] w-full items-center gap-3 rounded-md py-2 text-left"><span className="min-w-0 flex-1"><span className="block truncate text-base font-bold">{b.owner_kind === "resident" ? `${data.residents.find((r) => r.id === b.resident_id)?.name ?? "Client"}, ` : ""}{b.title}</span><span className="block truncate text-sm text-ink-soft">{describeRepeat(b)}, {timeLabel(b)}</span></span><ChevronRight className="h-5 w-5 text-ink-faint" aria-hidden /></button></li>)}</ul>
+            {!mine.length && !theirs.length && <p className="py-3 text-[15px] text-ink-soft">Nobody has blocked a day.</p>}
+            {isLeadership && <button type="button" onClick={() => block(null)} className="tab-btn focus-ring mt-2">Block a day for a client</button>}</div>
+        </details>
+      )}
+      <DaySheet date={picked} entries={picked ? byDay.get(picked) ?? [] : []} person={s.person} undated={undated} canPlan={s.content && !!picked && picked >= today} onClose={() => setPicked(null)} onAdd={add} onEdit={edit} onSaved={() => { void refresh(); void s.refresh(); }} />
+      <CalendarItemDialog open={itemOpen} onOpenChange={setItemOpen} onSaved={refresh} defaultDate={itemDate} editing={editingItem} />
+      <BlockDialog open={blockOpen} onOpenChange={setBlockOpen} onSaved={refresh} userId={userId} residents={data.residents} canBlockClients={isLeadership} defaultDate={itemDate} editing={editingBlock} />
+    </AppShell>
+  );
 }

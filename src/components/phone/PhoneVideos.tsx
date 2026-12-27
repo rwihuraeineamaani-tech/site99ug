@@ -1,3 +1,4 @@
+import { withPostDay } from "@/lib/studio";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { Plus } from "lucide-react";
@@ -24,8 +25,8 @@ export default function PhoneVideos({ covers, onUpload }: { covers: Record<strin
   const [max, setMax] = useState(20);
   const today = kampalaToday();
   useEffect(() => {
-    everyRow<Item>((a, b) => supabase.from("content_items").select("id, ref_no, title, stage, planned_at, posted_at, cancelled_at, client_review_state, platforms, residents(name, client_approves_content)").not("stage", "in", '("Idea","Rejected","Archived")').order("id").range(a, b))
-      .then((l) => setItems(l.filter((i) => !i.cancelled_at || i.posted_at))).catch((e) => { toast.error((e as Error).message); setItems([]); });
+    everyRow<Item>((a, b) => supabase.from("content_items").select("id, ref_no, title, stage, planned_at, scheduled_post_at, shoot_at, posted_at, cancelled_at, client_review_state, platforms, residents(name, client_approves_content)").not("stage", "in", '("Idea","Rejected","Archived")').order("id").range(a, b))
+      .then((l) => setItems(withPostDay(l).filter((i) => !i.cancelled_at || i.posted_at))).catch((e) => { toast.error((e as Error).message); setItems([]); });
   }, []);
   const order: Show[] = ["approve", "ready", "making", "live"];
   const all = useMemo(() => (items ?? []).filter(group).sort((a, b) => order.indexOf(group(a) as Show) - order.indexOf(group(b) as Show) || (group(a) === "live" ? (b.posted_at ?? "").localeCompare(a.posted_at ?? "") : (a.planned_at ?? "9").localeCompare(b.planned_at ?? "9"))), [items]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -49,7 +50,7 @@ export default function PhoneVideos({ covers, onUpload }: { covers: Record<strin
             const [t, tone] = tag(i), day = kampalaDayOf(i.planned_at);
             return (
               <li key={i.id}>
-                <Link to={group(i) === "ready" || group(i) === "live" ? `/app/post/${i.id}` : `/app/content?ref=${i.ref_no}`} className="focus-ring block rounded-xl">
+                <Link to={`/app/content/${i.ref_no}`} className="focus-ring block rounded-xl">
                   <span className="scene relative block aspect-[4/5] !rounded-xl bg-ink">
                     {covers[i.id] ? <video src={`${covers[i.id]}#t=0.5`} preload="metadata" muted playsInline tabIndex={-1} aria-hidden className="h-full w-full object-cover" /> : <Scene seed={i.id} className="h-full w-full !rounded-none !shadow-none" />}
                     <span className="absolute bottom-2.5 left-2.5"><StatusChip value={t} tone={tone} /></span>

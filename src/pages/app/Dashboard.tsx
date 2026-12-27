@@ -1,3 +1,4 @@
+import { withPostDay } from "@/lib/studio";
 import { OnboardingSignoffs } from "@/components/residents/OnboardingPanel";
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
@@ -107,7 +108,7 @@ function DeskDashboard() {
       const [{ data: rows }, { data: rs }, { data: cw }, { data: weeks }, { data: shares }] = await Promise.all([
         supabase
           .from("content_items")
-          .select("id, ref_no, title, stage, resident_id, shoot_at, planned_at, metrics_due_at")
+          .select("id, ref_no, title, stage, resident_id, shoot_at, planned_at, scheduled_post_at, metrics_due_at")
           .not("stage", "in", '("Archived","Rejected")'),
         supabase.rpc("resident_options"),
         supabase.from("content_crew").select("content_id, role").eq("user_id", userId),
@@ -115,7 +116,7 @@ function DeskDashboard() {
         supabase.from("client_assignments").select("residents(name)").eq("user_id", userId),
       ]);
       if (cancelled) return;
-      setFlow((rows as unknown as FlowRow[]) ?? []);
+      setFlow(withPostDay(rows as unknown as FlowRow[]));
       setResLinks((rs as unknown as ResidentLink[]) ?? []);
       setMyCrew((cw as { content_id: string; role: string }[]) ?? []);
       setPendingWeeks((weeks as unknown as PendingWeek[]) ?? []);
@@ -177,7 +178,7 @@ function DeskDashboard() {
           when: whenLabel(f.planned_at),
           title: f.title,
           note: "Due to be posted",
-          to: `/app/content?ref=${f.ref_no}`,
+          to: `/app/content/${f.ref_no}`,
           late: isOverdue(f.planned_at),
         })
       );

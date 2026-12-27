@@ -21,7 +21,7 @@ const TONE: Partial<Record<VideoState, "amber" | "violet" | "lime" | "stop">> = 
 const day = (d: string) => new Date(d).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "Africa/Kampala" });
 
 function VideoCard({ v, src }: { v: Card; src?: string }) {
-  const to = v.state === "signoff" || v.state === "client" || v.state === "changes" || v.state === "editing" ? `/app/content?ref=${v.item.ref_no}` : `/app/post/${v.item.id}`;
+  const to = `/app/content/${v.item.ref_no}`;
   return (
     <li>
       <Link to={to} className="focus-ring group block rounded-xl">
@@ -116,7 +116,7 @@ export default function FinishedVideos() {
       ) : tab === "gone" ? (
         <section className="surface overflow-hidden !p-0">
           <h2 className="p-4 text-lg font-extrabold tracking-tight md:p-5">Deleted files</h2>
-          {gone.length ? <ul className="divide-y divide-rule border-t border-rule">{gone.map((v) => <li key={v.id} className="flex flex-wrap items-center gap-3 px-4 py-3 md:px-5"><div className="min-w-0 flex-1"><div className="truncate text-[15px] font-bold">{v.item.title}</div><div className="text-sm text-ink-soft">{v.item.residents?.name ?? "Site 99"}, deleted {day(v.deleted_at as string)}</div></div><Link to={`/app/post/${v.item.id}`} className="tab-btn focus-ring">Open the post</Link></li>)}</ul> : <p className="border-t border-rule px-5 py-4 text-[15px] text-ink-soft">No video has been deleted yet.</p>}
+          {gone.length ? <ul className="divide-y divide-rule border-t border-rule">{gone.map((v) => <li key={v.id} className="flex flex-wrap items-center gap-3 px-4 py-3 md:px-5"><div className="min-w-0 flex-1"><div className="truncate text-[15px] font-bold">{v.item.title}</div><div className="text-sm text-ink-soft">{v.item.residents?.name ?? "Site 99"}, deleted {day(v.deleted_at as string)}</div></div><Link to={`/app/content/${v.item.ref_no}`} className="tab-btn focus-ring">Open the post</Link></li>)}</ul> : <p className="border-t border-rule px-5 py-4 text-[15px] text-ink-soft">No video has been deleted yet.</p>}
         </section>
       ) : (
         <section className="surface p-5 md:p-6"><h2 className="text-lg font-extrabold tracking-tight">The rules</h2>

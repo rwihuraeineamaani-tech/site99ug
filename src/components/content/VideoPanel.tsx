@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Check, Download, Upload } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import CutPlayer, { type PlayerHandle } from "@/components/content/CutPlayer";
 import { cn } from "@/lib/utils";
 import { VIDEO_BUCKET, addComment, checkVideo, clock, deleteDay, loadComments, loadVideos, saveVideo, sizeLabel, tickComment, videoLink, type ContentVideo, type VideoComment } from "@/lib/contentVideos";
 import { uploadPieces } from "@/lib/videoUpload";
@@ -17,7 +18,7 @@ export default function VideoPanel({ itemId, title, postedAt, canUpload = false,
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
   const [up, setUp] = useState<{ pct: number; waiting: boolean; name: string } | null>(null);
-  const player = useRef<HTMLVideoElement>(null), input = useRef<HTMLInputElement>(null), stop = useRef<AbortController | null>(null);
+  const player = useRef<PlayerHandle>(null), input = useRef<HTMLInputElement>(null), stop = useRef<AbortController | null>(null);
   const tell = useRef(onHasVideo);
   tell.current = onHasVideo;
   const current = videos?.find((v) => !v.replaced_at) ?? null;
@@ -91,13 +92,7 @@ export default function VideoPanel({ itemId, title, postedAt, canUpload = false,
       toast.error((e as Error).message);
     }
   };
-  const jump = (at: number) => {
-    const p = player.current;
-    if (!p) return;
-    p.currentTime = at;
-    p.pause();
-    p.scrollIntoView({ behavior: "smooth", block: "center" });
-  };
+  const jump = (at: number) => player.current?.jump(at);
   const goes = deleteDay(postedAt);
   const version = new Map(videos.map((v) => [v.id, v.version]));
   const mine = [...comments].sort((a, b) => (version.get(b.video_id) ?? 0) - (version.get(a.video_id) ?? 0) || a.at_seconds - b.at_seconds);
@@ -112,7 +107,7 @@ export default function VideoPanel({ itemId, title, postedAt, canUpload = false,
 
       {watchable && (
         <>
-          <video ref={player} src={src || undefined} controls playsInline preload="metadata" className="mt-3 max-h-[70vh] w-full rounded-lg bg-black" onTimeUpdate={(e) => setNow(e.currentTarget.currentTime)} onSeeked={(e) => setNow(e.currentTarget.currentTime)} aria-label={title} />
+          <div className="mt-3"><CutPlayer ref={player} src={src || undefined} title={title} marks={mine.filter((c) => c.video_id === current.id).map((c) => ({ id: c.id, at: c.at_seconds, done: !!c.done_at, text: c.body }))} onTime={setNow} /></div>
           <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
             <p className="text-sm text-ink-soft">{goes ? `Download it before ${day(goes)}. It is deleted then.` : "It is deleted 30 days after it is posted."}</p>
             <Button size="sm" variant="outline" className="min-h-11" onClick={() => videoLink(current.path, current.file_name).then((u) => { location.href = u; }).catch((e) => toast.error((e as Error).message))}>

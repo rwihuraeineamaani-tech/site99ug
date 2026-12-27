@@ -1,3 +1,4 @@
+import { withPostDay } from "@/lib/studio";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
@@ -208,19 +209,19 @@ async function myContentRows(userId: string | null): Promise<Row[]> {
   const { data: crew } = await supabase.from("content_crew").select("content_id").eq("user_id", userId).limit(50);
   const ids = (crew ?? []).map((c) => c.content_id as string);
   if (!ids.length) return [];
-  const { data } = await supabase.from("content_items").select("id, title, stage, planned_at").in("id", ids).limit(8);
-  return (data ?? []).map((r) => ({
+  const { data } = await supabase.from("content_items").select("id, ref_no, title, stage, planned_at, scheduled_post_at, shoot_at").in("id", ids).not("stage", "in", '("Archived","Rejected")').limit(8);
+  return withPostDay(data).map((r) => ({
     id: r.id,
     title: r.title as string,
-    note: r.planned_at ? `Planned ${new Date(r.planned_at as string).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}` : "No date set",
+    note: r.planned_at ? `Goes out ${new Date(r.planned_at as string).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}` : "No posting day yet",
     state: String(r.stage).split("_").join(" "),
-    to: "/app/content",
+    to: `/app/content/${r.ref_no}`,
   }));
 }
 
 async function contentPipelineRows(): Promise<Row[]> {
-  const { data } = await supabase.from("content_items").select("id, title, stage, planned_at, updated_at").not("stage", "in", '("Archived","Rejected")').order("updated_at", { ascending: true }).limit(10);
-  return (data ?? []).map((row) => ({ id: row.id, title: row.title, note: row.planned_at ? `Due ${new Date(row.planned_at).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}` : "No delivery date", state: row.stage, to: "/app/content" }));
+  const { data } = await supabase.from("content_items").select("id, ref_no, title, stage, planned_at, scheduled_post_at, shoot_at, updated_at").not("stage", "in", '("Archived","Rejected")').order("updated_at", { ascending: true }).limit(10);
+  return withPostDay(data).map((row) => ({ id: row.id, title: row.title, note: row.planned_at ? `Goes out ${new Date(row.planned_at).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}` : "No posting day yet", state: row.stage, to: `/app/content/${row.ref_no}` }));
 }
 
 async function turnaroundRows(): Promise<Row[]> {
@@ -235,12 +236,12 @@ async function communicationsRows(): Promise<Row[]> {
   const [briefs, announcements, posts] = await Promise.all([
     supabase.from("briefs").select("id, title, updated_at").order("updated_at", { ascending: false }).limit(4),
     supabase.from("announcements").select("id, title, published, updated_at").order("updated_at", { ascending: false }).limit(4),
-    supabase.from("content_items").select("id, title, stage, planned_at").not("planned_at", "is", null).order("planned_at", { ascending: true }).limit(4),
+    supabase.from("content_items").select("id, ref_no, title, stage, planned_at, scheduled_post_at, shoot_at").not("planned_at", "is", null).not("stage", "in", '("Posted","Archived","Rejected")').order("planned_at", { ascending: true }).limit(4),
   ]);
   return [
     ...(briefs.data ?? []).map((row) => ({ id: `brief-${row.id}`, title: row.title, note: "Brief", state: "Ready", to: `/app/briefs/${row.id}` })),
     ...(announcements.data ?? []).map((row) => ({ id: `announcement-${row.id}`, title: row.title, note: "Announcement", state: row.published ? "Published" : "Draft", to: `/app/announcements/${row.id}` })),
-    ...(posts.data ?? []).map((row) => ({ id: `post-${row.id}`, title: row.title, note: row.planned_at ? `Posts ${new Date(row.planned_at).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}` : "Post", state: row.stage, to: "/app/content" })),
+    ...withPostDay(posts.data).map((row) => ({ id: `post-${row.id}`, title: row.title, note: row.planned_at ? `Posts ${new Date(row.planned_at).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}` : "No posting day yet", state: row.stage, to: `/app/content/${row.ref_no}` })),
   ].slice(0, 10);
 }
 

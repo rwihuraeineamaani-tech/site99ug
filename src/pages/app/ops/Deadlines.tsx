@@ -47,9 +47,9 @@ export default function Deadlines() {
         metrics_filled_at: string | null;
       }[]) {
         if (c.shoot_at && !["Posted", "Archived"].includes(c.stage))
-          out.push({ key: `s${c.id}`, date: c.shoot_at, what: `Shoot, ${c.title}`, kind: "Content", to: `/app/content?ref=${c.ref_no}` });
+          out.push({ key: `s${c.id}`, date: c.shoot_at, what: `Shoot, ${c.title}`, kind: "Content", to: `/app/content/${c.ref_no}` });
         if (c.metrics_due_at && !c.metrics_filled_at)
-          out.push({ key: `m${c.id}`, date: c.metrics_due_at, what: `Numbers due, ${c.title}`, kind: "Content", to: `/app/content?ref=${c.ref_no}` });
+          out.push({ key: `m${c.id}`, date: c.metrics_due_at, what: `Numbers due, ${c.title}`, kind: "Content", to: `/app/content/${c.ref_no}` });
       }
       for (const d of (days.data ?? []) as { id: string; shoot_date: string | null; status: string; location: string | null }[]) {
         if (d.shoot_date && d.status !== "wrapped")

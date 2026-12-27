@@ -3,6 +3,21 @@ export type Release = { version: string; date: string; title: string; notes: str
 
 export const RELEASES: Release[] = [
   {
+    version: "3.3.0",
+    date: "2026-12-27",
+    title: "Content, rebuilt",
+    notes: [
+      "Every post has its own page with six steps: Plan, Shoot, Edit, Review, Post and Live. It says whose move it is.",
+      "Send a cut for review by uploading it, by a Drive link, or by saying you sent it directly. The reviewer can comment in all three.",
+      "Comments on an uploaded video land on the exact second. The editor ticks each one off.",
+      "Content opens on My move, what is waiting on you. The board, the list and stopped posts are next to it.",
+      "Posting is three steps: save the video, copy the caption, paste each link.",
+      "The calendar shows a camera and the team for shoots, and the app's own icon for posts. Press a day to see everything on it.",
+      "A shoot day no longer counts as the posting day, so posts stop looking late when they are not.",
+      "Clients have the same calendar, in their own words.",
+    ],
+  },
+  {
     version: "3.2.0",
     date: "2026-12-27",
     title: "A new chat",

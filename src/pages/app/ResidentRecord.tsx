@@ -406,7 +406,7 @@ export default function ResidentRecordPage() {
                       {STAGE_NOTE[i.stage as Stage] ?? ""}
                     </span>
                     <Link
-                      to={`/app/content?ref=${i.ref_no}`}
+                      to={`/app/content/${i.ref_no}`}
                       className="press ml-auto text-xs underline underline-offset-4 focus-ring"
                     >
                       Open
@@ -445,7 +445,7 @@ export default function ResidentRecordPage() {
                           </a>
                         );
                       })}
-                      <Link to={`/app/content?ref=${i.ref_no}`} className="press text-xs underline underline-offset-4 focus-ring">
+                      <Link to={`/app/content/${i.ref_no}`} className="press text-xs underline underline-offset-4 focus-ring">
                         Open
                       </Link>
                     </span>

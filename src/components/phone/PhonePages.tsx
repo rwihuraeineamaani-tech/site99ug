@@ -1,11 +1,9 @@
-import { useMemo, useState, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
-import { CalendarPlus, ChevronRight, Plus, SlidersHorizontal } from "lucide-react";
-import Scene from "@/components/phone/Scene";
+import { ChevronRight, Plus } from "lucide-react";
 import { PhoneChips, PhoneEmpty, PhoneHeading } from "@/components/phone/kit";
 import { StatusChip, type StateTone } from "@/components/system/StatusChip";
 import { useShellTitle } from "@/components/system/shellTitle";
-import type { CalendarEntry } from "@/lib/calendarFeed";
 import type { PersonKpi } from "@/lib/kpiPay";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { cn } from "@/lib/utils";
@@ -120,81 +118,6 @@ export function PhoneWork({ groups, rows }: { groups: { key: string; label: stri
           <Pane>{g.rows.map((r) => <ItemRow key={r.id} to={`/app/todo/${r.id}`} title={r.title} sub={r.who} tags={[{ value: r.due, tone: r.late ? "stop" : "neutral" }, ...(r.urgent ? [{ value: "Urgent", tone: "amber" as StateTone }] : [])]} />)}</Pane>
         </section>
       )) : <div className="mt-3"><PhoneEmpty>Nothing here. Press Assign work to give someone a job.</PhoneEmpty></div>}
-    </div>
-  );
-}
-
-/* ---------- The pipeline ---------- */
-const STAGE_TAG: Record<string, [string, StateTone]> = { Idea: ["Idea", "neutral"], Approved: ["Approved", "blue"], Crewed: ["Crewed", "blue"], Scheduled: ["Shoot planned", "blue"], Shooting: ["Shooting", "blue"], Editing: ["Editing", "blue"], Review: ["To approve", "amber"], Handover: ["Ready to post", "teal"], Posted: ["Live", "lime"], Cancelled: ["Cancelled", "stop"] };
-export type PostRow = { id: string; title: string; stage: string; sub: string; cancelled: boolean };
-export function PhonePipeline({ rows, stages, note, onOpen, loading }: { rows: PostRow[]; stages: readonly string[]; note: Record<string, string>; onOpen: (id: string) => void; loading: boolean }) {
-  const [show, setShow] = useState("all");
-  const [more, setMore] = useState<Record<string, boolean>>({});
-  if (loading) return <div className="grid gap-3" aria-busy="true">{[0, 1, 2].map((i) => <div key={i} className="pane h-20 animate-pulse rounded-xl" />)}</div>;
-  const n = (s: string) => rows.filter((r) => r.stage === s).length;
-  const seen = stages.filter((s) => (show === "all" ? n(s) > 0 : s === show));
-  return (
-    <div>
-      <PhoneChips label="Stage" value={show} onChange={setShow} options={[{ value: "all", label: `All ${rows.length}` }, ...stages.filter((s) => n(s) || s === show).map((s) => ({ value: s, label: `${s} ${n(s)}` }))]} />
-      {seen.map((s) => {
-        const list = rows.filter((r) => r.stage === s), all = more[s] || show === s ? list : list.slice(0, 5);
-        return (
-          <section key={s}>
-            <PhoneHeading hint={String(list.length)}>{s}</PhoneHeading>
-            {note[s] && <p className="-mt-1 mb-2 text-sm text-ink-soft">{note[s]}</p>}
-            {list.length ? <Pane>{all.map((r) => <ItemRow key={r.id} onClick={() => onOpen(r.id)} lead={<Scene seed={r.id} className="h-[60px] w-[46px]" />} title={r.title} sub={r.sub} tags={r.cancelled ? [{ value: "Cancelled", tone: "stop" }] : undefined} />)}</Pane> : <PhoneEmpty>Nothing at this stage.</PhoneEmpty>}
-            {all.length < list.length && <button type="button" onClick={() => setMore((m) => ({ ...m, [s]: true }))} className="focus-ring mt-1 min-h-11 w-full rounded-lg text-[15px] font-bold text-signal">Show {list.length - all.length} more</button>}
-          </section>
-        );
-      })}
-      {!rows.length && <div className="mt-3"><PhoneEmpty>Nothing matches. Clear the filters, or add an idea.</PhoneEmpty></div>}
-    </div>
-  );
-}
-
-/* ---------- Calendar ---------- */
-type CalShow = "all" | "post" | "shoot" | "task" | "personal" | "event";
-const LOOK: Record<string, string> = { shoot: "shoots", task: "operations", personal: "personal", numbers: "strategy", event: "leadership", busy: "personal" };
-export function PhoneCalendar({ entries, today, add, loading, clients, client, onClient, onAdd, onEdit, foot }: { entries: CalendarEntry[]; today: string; add: (d: string, n: number) => string; loading: boolean; clients: { id: string; name: string }[]; client: string; onClient: (v: string) => void; onAdd: (d: string) => void; onEdit: (e: CalendarEntry) => void; foot?: ReactNode }) {
-  const [show, setShow] = useState<CalShow>("all");
-  const [on, setOn] = useState<string | null>(null);
-  const [filter, setFilter] = useState(false);
-  const [max, setMax] = useState(14);
-  const strip = useMemo(() => Array.from({ length: 28 }, (_, i) => add(today, i)), [today, add]);
-  const list = entries.filter((e) => e.date >= today && (show === "all" || e.kind === show) && (!on || e.date === on));
-  const has = new Set(entries.filter((e) => show === "all" || e.kind === show).map((e) => e.date));
-  const days = [...new Set(list.map((e) => e.date))].sort();
-  return (
-    <div>
-      <div role="group" aria-label="Pick a day" className="no-scrollbar -mx-4 mb-2 flex gap-1 overflow-x-auto px-4 pb-3 pt-0.5">
-        {strip.map((d) => {
-          const sel = on ? on === d : d === today;
-          return (
-            <button key={d} type="button" aria-pressed={on === d} aria-label={day(d, { weekday: "long", day: "numeric", month: "long" })} onClick={() => setOn(on === d ? null : d)} className={cn("focus-ring grid h-[68px] w-[48px] shrink-0 content-center justify-items-center rounded-lg", sel ? "hero-ink" : "text-ink")}>
-              <span className="tiny text-[13px] font-semibold leading-none">{day(d, { weekday: "short" })}</span><span className="num mt-1.5 text-lg font-extrabold leading-none">{Number(d.slice(8))}</span><span className={cn("mt-1.5 h-1.5 w-1.5 rounded-full", has.has(d) ? (sel ? "bg-white" : "bg-signal") : "bg-transparent")} />
-            </button>
-          );
-        })}
-      </div>
-      <div className="mb-2 flex gap-2">
-        <button type="button" onClick={() => onAdd(on ?? today)} className="btn-red focus-ring inline-flex min-h-12 flex-1 items-center justify-center gap-2 rounded-lg bg-signal px-4 text-base font-bold !text-white"><CalendarPlus className="h-5 w-5" aria-hidden />Add to my calendar</button>
-        <button type="button" aria-expanded={filter} onClick={() => setFilter((v) => !v)} className={cn("pane focus-ring inline-flex min-h-12 items-center gap-2 rounded-lg px-4 text-base font-bold", client !== "all" && "text-signal")}><SlidersHorizontal className="h-[18px] w-[18px]" aria-hidden />Client</button>
-      </div>
-      {filter && <select aria-label="Client" value={client} onChange={(e) => onClient(e.target.value)} className="field mb-2 min-h-12 w-full text-base"><option value="all">Every client</option>{clients.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}</select>}
-      <PhoneChips<CalShow> label="Show" value={show} onChange={setShow} options={[{ value: "all", label: "All" }, { value: "post", label: "Posts" }, { value: "shoot", label: "Shoots" }, { value: "task", label: "Work" }, { value: "personal", label: "Mine" }, { value: "event", label: "Events" }]} />
-      {loading && !entries.length ? <div className="mt-4 grid gap-3" aria-busy="true">{[0, 1, 2].map((i) => <div key={i} className="pane h-20 animate-pulse rounded-xl" />)}</div> : days.length ? days.slice(0, max).map((d) => (
-        <section key={d}>
-          <PhoneHeading>{d === today ? `Today, ${day(d, { weekday: "long", day: "numeric" })}` : day(d, { weekday: "long", day: "numeric", month: "long" }).replace(",", "")}</PhoneHeading>
-          <Pane>{list.filter((e) => e.date === d).map((e) => {
-            const [first, ...rest] = (e.note ?? "").split(" · "), post = e.kind === "post", tag = post ? STAGE_TAG[first] : undefined;
-            const time = e.time ? `${e.time.slice(0, 5)}${e.endTime ? ` to ${e.endTime.slice(0, 5)}` : ""}` : "";
-            const words = post ? rest.join(", ") : e.kind === "shoot" ? ["Shoot", time, ...(e.note ?? "").split(" · ").filter((x) => !/^\d\d:\d\d/.test(x))].filter(Boolean).join(", ") : [e.kind === "task" ? "Work" : "", time, e.kind === "task" ? "" : e.note, e.ownerName].filter(Boolean).join(", ");
-            return <ItemRow key={e.id} lead={<Scene {...(post ? { seed: e.id.replace(/^\w+-/, "") } : { kind: LOOK[e.kind] })} className="h-[60px] w-[46px]" />} title={e.title} sub={words || undefined} tags={tag ? [{ value: tag[0], tone: tag[1] }] : undefined} to={e.calendarItem ? undefined : e.to} onClick={e.calendarItem ? () => onEdit(e) : undefined} />;
-          })}</Pane>
-        </section>
-      )) : <div className="mt-4"><PhoneEmpty>{on ? "Nothing on this day." : "Nothing planned in the next 60 days."}</PhoneEmpty></div>}
-      {days.length > max && <button type="button" onClick={() => setMax((m) => m + 14)} className="focus-ring mt-3 min-h-12 w-full rounded-lg text-base font-bold text-signal">Show later days</button>}
-      {foot}
     </div>
   );
 }

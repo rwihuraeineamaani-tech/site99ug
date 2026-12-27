@@ -28,7 +28,7 @@ export const Head = ({ children, more, to }: { children: ReactNode; more?: strin
 const short = (v: number) => (Math.abs(v) >= 1e6 ? `${(v / 1e6).toFixed(2)}M` : Math.abs(v) >= 1e5 ? `${Math.round(v / 1e3)}K` : ugx(v));
 
 /* ---- Needs you ---- */
-const OPEN: Record<string, string> = { content: "Watch", shoots: "Open", approvals: "Decide", finance: "Open", sales: "Open deal", legal: "Open", strategy: "Open", operations: "Open", leadership: "Open" };
+const OPEN: Record<string, string> = { content: "Open", shoots: "Open", approvals: "Decide", finance: "Open", sales: "Open deal", legal: "Open", strategy: "Open", operations: "Open", leadership: "Open" };
 const RANK = { late: 0, today: 1, soon: 2, none: 3, done: 9 } as const;
 const when = (r: Row, today: string) => (!r.dueDay ? "" : r.dueDay < today ? `Late, ${dayWords(r.dueDay, today)}` : r.dueDay === today ? "Due today" : `Due ${dayWords(r.dueDay, today)}`);
 

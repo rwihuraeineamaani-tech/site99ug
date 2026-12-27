@@ -1,23 +1,26 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { Ban, CheckCircle2, ChevronLeft, ChevronRight, XCircle } from "lucide-react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import { cutLabel } from "@/lib/postLinks";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { PortalCard, PortalEmpty } from "@/components/portal/PortalPage";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { kampalaDay, postWhen } from "@/lib/portalSchedule";
+import { CellLine, KindIcon, Sheet, day } from "@/components/calendar/kit";
+import { StatusChip } from "@/components/system/StatusChip";
+import type { CalendarEntry } from "@/lib/calendarFeed";
+import { clientStage, kampalaDay, postWhen } from "@/lib/portalSchedule";
 import { windowLabel } from "@/lib/postReview";
-import { CAL_STYLE, calStatus, type CalStatus } from "@/lib/clientCalendar";
+import { calStatus, type CalStatus } from "@/lib/clientCalendar";
 import PostReviewCard, { type ReviewItem } from "@/components/portal/PostReviewCard";
 import { PostedDayFix } from "@/components/content/PostedDayFix";
 
 type Item = ReviewItem & { stage: string; metrics_due_at: string | null; metrics_filled_at: string | null };
 type Entry = { id: string; date: string; time?: string; title: string; kind: "shoot" | "post"; to: string; note?: string; status?: CalStatus; stage?: string };
+const kampalaTime = (iso: string) => new Date(iso).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "Africa/Kampala" });
 const DOW = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 const addDays = (d: string, n: number) => { const x = new Date(`${d}T00:00:00Z`); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };
-const KEY: CalStatus[] = ["posted", "not_edited", "awaiting_client", "numbers_due", "rejected", "cancelled", "other"];
 
 /** The client's calendar. `staff` shows the same view read-only for the team, with the System Admin override. */
 export default function ClientCalendar({ residentId, staff = false, isAdmin = false }: { residentId: string; staff?: boolean; isAdmin?: boolean }) {
@@ -45,11 +48,11 @@ export default function ClientCalendar({ residentId, staff = false, isAdmin = fa
       const map: Record<string, Item> = {};
       ((c.data ?? []) as unknown as Item[]).forEach((i) => {
         map[i.id] = i;
-        const w = i.posted_at ? new Date(i.posted_at) : postWhen({ planned_at: i.planned_at ?? null, scheduled_post_at: i.scheduled_post_at });
+        const w = i.posted_at ? new Date(i.posted_at) : postWhen({ planned_at: i.planned_at ?? null, scheduled_post_at: i.scheduled_post_at, shoot_at: (i as { shoot_at?: string | null }).shoot_at });
         if (!w) return;
         const status = calStatus(i, gate, today);
-        const win = windowLabel(i).split(", ").slice(1).join(", ");
-        out.push({ id: `c-${i.id}`, date: kampalaDay(w), time: i.posted_at ? undefined : win, title: i.title, kind: "post", to: "#", status, stage: i.stage, note: status === "other" ? i.stage : status === "cancelled" && i.cancelled_reason ? `Cancelled: ${i.cancelled_reason}` : CAL_STYLE[status].label });
+        const win = (i.scheduled_post_at ? kampalaTime(i.scheduled_post_at) : windowLabel(i).split(", ").slice(1).join(", "));
+        out.push({ id: `c-${i.id}`, date: kampalaDay(w), time: i.posted_at ? undefined : win, title: i.title, kind: "post", to: "#", status, stage: i.stage, note: status === "other" ? i.stage : status === "cancelled" && i.cancelled_reason ? `Cancelled: ${i.cancelled_reason}` : "" });
       });
       setItems(map);
       setEntries(out.sort((a, b) => (a.date + (a.time ?? "")).localeCompare(b.date + (b.time ?? ""))));
@@ -79,29 +82,21 @@ export default function ClientCalendar({ residentId, staff = false, isAdmin = fa
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [asked, items]);
 
-  const Icon = ({ s }: { s?: CalStatus }) =>
-    s === "posted" ? <CheckCircle2 className="h-3 w-3 shrink-0 text-acc-lime" /> :
-    s === "cancelled" ? <Ban className="h-3 w-3 shrink-0 text-state-stop" /> :
-    s === "rejected" || s === "changes" ? <XCircle className="h-3 w-3 shrink-0 text-state-stop" /> : null;
-
-  const chip = (e: Entry) => e.kind === "post" ? (
-    <button type="button" key={e.id} onClick={() => show(e.id.slice(2))} className={cn("flex w-full items-center gap-1 truncate rounded border px-1.5 py-0.5 text-left text-[10px]", CAL_STYLE[e.status ?? "other"].cls)}>
-      <Icon s={e.status} />
-      <span className="truncate">{e.title}</span>
-      {e.status === "other" && <span className="ml-auto shrink-0 rounded bg-paper px-1 text-[9px] text-ink-faint">{e.stage}</span>}
-    </button>
-  ) : (
-    <Link key={e.id} to={e.to} className="block truncate rounded border border-acc-violet/50 bg-acc-violet-soft px-1.5 py-0.5 text-[10px]">
-      {e.time ? `${e.time} ` : ""}{e.title}
-    </Link>
-  );
+  const look = (e: Entry) => (e.kind === "shoot" ? { text: "Shoot", tone: "stop" } : e.status === "cancelled" ? { text: "Cancelled", tone: "stop" } : e.status === "changes" ? { text: "Changes asked for", tone: "stop" } : clientStage(e.stage ?? "", e.status === "awaiting_client"));
+  const asEntry = (e: Entry): CalendarEntry => ({ id: e.id, date: e.date, kind: e.kind, title: e.title, note: "", platforms: e.kind === "post" ? items[e.id.slice(2)]?.platforms ?? [] : undefined });
+  const row = (e: Entry) => { const s = look(e), inner = (
+    <><KindIcon e={{ ...asEntry(e), platforms: asEntry(e).platforms?.slice(0, 1) }} className="!h-11 !w-11 !rounded-lg" />
+      <span className="min-w-0 flex-1"><span className={cn("line-clamp-2 break-words text-base font-bold leading-snug", e.status === "cancelled" && "text-ink-soft line-through")}>{e.title}</span><span className="mt-0.5 block truncate text-sm text-ink-soft">{[e.time ? (e.kind === "shoot" ? `Starts at ${e.time}` : e.time) : "", e.kind === "shoot" ? e.note : e.status === "cancelled" ? e.note : ""].filter(Boolean).join(", ")}</span>{e.kind === "post" && <span className="mt-1.5 flex flex-wrap items-center gap-2"><StatusChip value={s.text} tone={s.tone as never} />{(asEntry(e).platforms?.length ?? 0) > 1 && <KindIcon e={asEntry(e)} all />}</span>}</span>
+      <ChevronRight className="h-5 w-5 shrink-0 text-ink-faint" aria-hidden /></>
+  ), cls = "focus-ring flex min-h-[68px] w-full items-center gap-3 rounded-md py-3 text-left"; return <li key={e.id}>{e.kind === "post" ? <button type="button" className={cls} onClick={() => { setPicked(null); show(e.id.slice(2)); }}>{inner}</button> : <Link to={e.to} className={cls}>{inner}</Link>}</li>; };
+  const comingDays = [...new Set(upcoming.map((e) => e.date))];
 
   const override = async (id: string) => {
     const note = window.prompt("Approve this video for the client? Add a short reason (optional).");
     if (note === null) return;
     const { error } = await supabase.rpc("admin_override_client_approval" as never, { _id: id, _note: note } as never);
     if (error) return toast.error(error.message);
-    toast.success("Approved for the client and moved to Handover.");
+    toast.success("Approved for the client and is ready to post.");
     setTick((t) => t + 1);
   };
 
@@ -122,28 +117,21 @@ export default function ClientCalendar({ residentId, staff = false, isAdmin = fa
         </PortalCard>
       )}
 
-      <PortalCard title={label}>
-        <div className="mb-3 flex flex-wrap items-center gap-2">
-          <Button variant="ghost" size="icon-sm" onClick={() => step(-1)} aria-label="Previous month"><ChevronLeft /></Button>
-          <Button variant="ghost" size="sm" onClick={() => setMonth(today.slice(0, 7))}>Today</Button>
-          <Button variant="ghost" size="icon-sm" onClick={() => step(1)} aria-label="Next month"><ChevronRight /></Button>
-          <span className="ml-auto flex flex-wrap gap-1.5 text-[10px]">
-            <span className="rounded border border-acc-violet/50 bg-acc-violet-soft px-1.5">Shoot</span>
-            {KEY.filter((k) => k !== "awaiting_client" || approves).map((k) => <span key={k} className={cn("rounded border px-1.5", CAL_STYLE[k].cls)}>{CAL_STYLE[k].label}</span>)}
-          </span>
+      <section aria-label="Calendar">
+        <div className="mb-3 flex items-center gap-2"><h2 className="min-w-0 flex-1 text-[22px] font-extrabold tracking-tight">{label}</h2>
+          <button type="button" onClick={() => step(-1)} aria-label="Month before" className="tab-btn focus-ring !px-3"><ChevronLeft className="h-5 w-5" aria-hidden /></button><button type="button" onClick={() => setMonth(today.slice(0, 7))} className="tab-btn focus-ring">Today</button><button type="button" onClick={() => step(1)} aria-label="Month after" className="tab-btn focus-ring !px-3"><ChevronRight className="h-5 w-5" aria-hidden /></button></div>
+        <div className="surface overflow-hidden !p-0">
+          <div className="grid grid-cols-7 border-b border-rule">{DOW.map((d) => <div key={d} className="py-2 text-center text-[13px] font-semibold text-ink-soft">{d}</div>)}</div>
+          <div className="grid grid-cols-7">{days.map((d, i) => { const list = byDay.get(d) ?? []; return (
+            <button key={d} type="button" onClick={() => setPicked(d)} aria-label={`${day(d, { weekday: "long", day: "numeric", month: "long" })}, ${list.length || "no"} ${list.length === 1 ? "thing" : "things"}`} className={cn("focus-ring flex min-h-[74px] min-w-0 flex-col border-rule p-1 text-left transition-colors hover:bg-paper-sunken/70 max-sm:items-center sm:min-h-[108px] sm:p-1.5", i % 7 !== 6 && "border-r", i < 35 && "border-b", d.slice(0, 7) !== month && "opacity-40")}>
+              <span className={cn("num round mb-1 grid h-7 w-7 shrink-0 place-items-center rounded-full text-sm font-bold", d === today && "bg-signal text-white")}>{Number(d.slice(8))}</span>
+              <span className="grid grid-cols-2 gap-[3px] sm:hidden">{list.slice(0, 4).map((e) => <KindIcon key={e.id} e={asEntry(e)} className="!h-[18px] !w-[18px] !rounded-[5px]" />)}</span>
+              <span className="hidden grid-cols-1 gap-1 sm:grid">{list.slice(0, 2).map((e) => <CellLine key={e.id} e={asEntry(e)} person={() => null} />)}{list.length > 2 && <span className="px-1 text-[13px] font-bold text-signal">{list.length - 2} more</span>}</span>
+            </button>
+          ); })}</div>
         </div>
-        <div className="hidden sm:block">
-          <div className="grid grid-cols-7">{DOW.map((d) => <div key={d} className="py-1 text-center text-[10px] text-ink-faint">{d}</div>)}</div>
-          <div className="grid grid-cols-7 border-l border-t border-hairline">
-            {days.map((d) => { const list = byDay.get(d) ?? []; return (
-              <div key={d} className={cn("min-h-[92px] border-b border-r border-hairline p-1", d.slice(0, 7) !== month && "opacity-40")}>
-                <button type="button" onClick={() => setPicked(d)} className={cn("rounded-full px-1.5 text-[11px]", d === today ? "bg-signal text-paper" : "text-ink-faint")}>{Number(d.slice(8))}</button>
-                <div className="mt-1 space-y-1">{list.slice(0, 3).map(chip)}{list.length > 3 && <button onClick={() => setPicked(d)} className="text-[10px] text-signal">+{list.length - 3} more</button>}</div>
-              </div>); })}
-          </div>
-        </div>
-        {picked && <div className="mt-4 space-y-1"><div className="text-xs text-ink-faint">{picked}</div>{(byDay.get(picked) ?? []).map(chip)}{!(byDay.get(picked)?.length) && <PortalEmpty>Nothing on this day.</PortalEmpty>}</div>}
-      </PortalCard>
+        <Sheet open={!!picked} onClose={() => setPicked(null)} title={picked ? day(picked, { weekday: "long", day: "numeric", month: "long" }).replace(",", "") : ""} sub={(byDay.get(picked ?? "") ?? []).length ? "" : "Nothing on this day yet"}><ul className="divide-y divide-rule">{(byDay.get(picked ?? "") ?? []).map(row)}</ul></Sheet>
+      </section>
 
       {open && items[open] && (
         <div id="post-review">
@@ -168,17 +156,11 @@ export default function ClientCalendar({ residentId, staff = false, isAdmin = fa
         </div>
       )}
 
-      <PortalCard title="Coming up" hint={`${upcoming.length}`}>
-        {upcoming.length === 0 ? <PortalEmpty>Nothing scheduled yet.</PortalEmpty> : (
-          <ul className="space-y-2">{upcoming.map((e) => (
-            <li key={e.id}><Link to={e.to} onClick={(ev) => { if (e.kind === "post") { ev.preventDefault(); show(e.id.slice(2)); } }} className={cn("flex items-center gap-3 rounded-xl border px-3 py-2", e.kind === "post" ? CAL_STYLE[e.status ?? "other"].cls : "border-hairline")}>
-              <span className="num w-24 shrink-0 text-xs text-ink-faint">{new Date(`${e.date}T00:00:00Z`).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" })}{e.time ? ` ${e.time}` : ""}</span>
-              <Icon s={e.status} />
-              <span className={cn("min-w-0 flex-1 truncate text-sm", e.status === "cancelled" && "line-through decoration-state-stop decoration-2")}>{e.title}</span>
-              <span className="text-[11px] text-ink-faint">{e.kind === "shoot" ? e.note ?? "Shoot" : e.note}</span>
-            </Link></li>))}</ul>
-        )}
-      </PortalCard>
+      <section aria-label="Coming up" className="grid gap-4">
+        <h2 className="text-lg font-extrabold tracking-tight">Coming up</h2>
+        {!upcoming.length && <PortalEmpty>Nothing planned yet.</PortalEmpty>}
+        {comingDays.map((d) => <div key={d}><h3 className="mb-1.5 text-[15px] font-bold text-ink-soft">{d === today ? "Today" : day(d, { weekday: "long", day: "numeric", month: "long" }).replace(",", "")}</h3><ul className="surface divide-y divide-rule px-3.5">{upcoming.filter((e) => e.date === d).map(row)}</ul></div>)}
+      </section>
     </div>
   );
 }

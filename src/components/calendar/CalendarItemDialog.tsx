@@ -44,7 +44,7 @@ export default function CalendarItemDialog({ open, onOpenChange, onSaved, defaul
       const opts: WorkOption[] = [];
       (clients.data ?? []).forEach((x) => opts.push({ kind: "client", id: x.id, label: `Client · ${x.name}`, path: `/app/residents/${x.id}` }));
       (shoots.data ?? []).forEach((x) => opts.push({ kind: "shoot", id: x.id, label: `Shoot · ${x.shoot_date ?? "Unscheduled"}`, path: `/app/shoots/${x.id}` }));
-      (content.data ?? []).forEach((x) => opts.push({ kind: "content", id: x.id, label: `Content · ${x.title}`, path: `/app/content?ref=${x.ref_no}` }));
+      (content.data ?? []).forEach((x) => opts.push({ kind: "content", id: x.id, label: `Content · ${x.title}`, path: `/app/content/${x.ref_no}` }));
       (briefs.data ?? []).forEach((x) => opts.push({ kind: "brief", id: x.id, label: `Brief · ${x.title}`, path: `/app/briefs/${x.id}` }));
       (invoices.data ?? []).forEach((x) => opts.push({ kind: "invoice", id: x.id, label: `Invoice · ${x.number ?? "Draft"} · ${x.party_name}`, path: `/app/finance/invoices` }));
       (maps.data ?? []).forEach((x) => opts.push({ kind: "strategy", id: x.id, label: `Strategy · ${x.title}`, path: `/app/strategy/maps?map=${x.id}` }));

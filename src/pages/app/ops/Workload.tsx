@@ -94,7 +94,7 @@ export default function Workload() {
                     {mine.map((it) => (
                       <li key={it.id} className="flex items-center gap-2 text-sm">
                         <StatusChip value={it.stage} />
-                        <Link to={`/app/content?ref=${it.ref_no}`} className="truncate hover:text-signal">
+                        <Link to={`/app/content/${it.ref_no}`} className="truncate hover:text-signal">
                           {it.title}
                         </Link>
                       </li>

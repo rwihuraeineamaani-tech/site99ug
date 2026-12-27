@@ -1,3 +1,4 @@
+import { withPostDay } from "@/lib/studio";
 import { supabase } from "@/integrations/supabase/client";
 import { todayISO } from "@/lib/deck";
 import type { AppRole } from "@/hooks/useMyRoles";
@@ -88,13 +89,13 @@ export async function loadWaitingRaw(userId: string) {
   const [{ data: rows }, { data: rs }, { data: cw }] = await Promise.all([
     supabase
       .from("content_items")
-      .select("id, ref_no, title, stage, resident_id, shoot_at, planned_at, metrics_due_at")
+      .select("id, ref_no, title, stage, resident_id, shoot_at, planned_at, scheduled_post_at, metrics_due_at")
       .not("stage", "in", '("Archived","Rejected")'),
     supabase.rpc("resident_options"),
     supabase.from("content_crew").select("content_id, role").eq("user_id", userId),
   ]);
   return {
-    flow: ((rows as unknown as FlowRow[]) ?? []),
+    flow: withPostDay(rows as unknown as FlowRow[]),
     resLinks: ((rs as unknown as ResidentLink[]) ?? []),
     myCrew: ((cw as { content_id: string; role: string }[]) ?? []),
   };

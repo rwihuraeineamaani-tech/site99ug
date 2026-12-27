@@ -59,7 +59,7 @@ export async function loadTodoItems(ctx: ApprovalContext & { isLeadership: boole
     client: job.item.resident_id ? clients.get(job.item.resident_id) ?? null : null,
     detail: `${job.item.stage} · SITE-${String(job.item.ref_no).padStart(4, "0")}`,
     due: job.due,
-    to: `/app/content?ref=${job.item.ref_no}`,
+    to: `/app/content/${job.item.ref_no}`,
   }));
 
   const approvalItems = approvals.items.filter((i) => i.mine).map<TodoItem>((item) => ({

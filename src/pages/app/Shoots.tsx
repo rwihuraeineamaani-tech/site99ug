@@ -782,7 +782,7 @@ export default function Shoots() {
                         <span className="truncate">{i.title}</span>
                         <StatusChip value={i.stage} tone={i.stage === "Archived" || i.stage === "Posted" ? "neutral" : "active"} />
                         <span className="text-xs text-ink-faint">{STAGE_NOTE[i.stage as Stage] ?? ""}</span>
-                        <a className="ml-auto text-xs text-signal underline focus-ring" href={`/app/content?ref=${i.ref_no}`}>
+                        <a className="ml-auto text-xs text-signal underline focus-ring" href={`/app/content/${i.ref_no}`}>
                           Open
                         </a>
                       </li>

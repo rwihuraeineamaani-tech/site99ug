@@ -1,9 +1,10 @@
+import { PlatformRow } from "@/components/content/PlatformIcons";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { usePortalClient } from "@/hooks/usePortalClient";
 import PortalPage, { PortalCard, PortalEmpty } from "@/components/portal/PortalPage";
 import { StatusChip } from "@/components/system";
-import { postCountdown, postLabel, postWhen } from "@/lib/portalSchedule";
+import { postCountdown, postLabel, postWhen, clientStage } from "@/lib/portalSchedule";
 import { parsePostLink } from "@/lib/postLinks";
 
 type Item = {
@@ -76,12 +77,11 @@ export default function PortalWork() {
               {upcoming.map((i) => (
                 <li key={i.id} className="rounded-xl border border-hairline px-3 py-2">
                   <div className="flex items-center justify-between gap-3">
-                    <div className={`min-w-0 truncate text-sm ${i.cancelled_at ? "line-through decoration-state-stop decoration-2 text-ink-faint" : ""}`}>{i.title}</div>
-                    <StatusChip value={i.cancelled_at ? "Cancelled" : i.stage} tone={i.cancelled_at ? "stop" : undefined} />
+                    <div className={`min-w-0 truncate text-base font-semibold ${i.cancelled_at ? "line-through decoration-state-stop decoration-2 text-ink-faint" : ""}`}>{i.title}</div>
+                    <StatusChip value={i.cancelled_at ? "Cancelled" : clientStage(i.stage).text} tone={(i.cancelled_at ? "stop" : clientStage(i.stage).tone) as never} />
                   </div>
-                  <div className="mt-1 text-xs text-ink-faint">
-                    {i.cancelled_at ? `Cancelled${i.cancelled_reason ? `: ${i.cancelled_reason}` : ""}` : <>{i.content_type ? `${i.content_type}, posting` : "Posting"} {postLabel(i)}{postCountdown(i) ? ` · ${postCountdown(i)}` : ""}
-                    {i.platforms?.length ? ` · ${i.platforms.join(", ")}` : ""}</>}
+                  <div className="mt-1.5 text-sm text-ink-soft">
+                    {i.cancelled_at ? `Cancelled${i.cancelled_reason ? `: ${i.cancelled_reason}` : ""}` : <span className="flex flex-wrap items-center justify-between gap-2"><span>{postWhen(i) ? `Goes out ${postLabel(i)}` : "Day to be confirmed"}{postCountdown(i) === "Was due" ? ", running late" : ""}</span><PlatformRow list={i.platforms ?? []} max={6} /></span>}
                   </div>
                 </li>
               ))}

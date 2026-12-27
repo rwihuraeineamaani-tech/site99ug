@@ -1,3 +1,4 @@
+import { postDay } from "@/lib/studio";
 import { completeness } from "@/lib/staffProfile";
 import { supabase } from "@/integrations/supabase/client";
 import type { StaffRole } from "@/hooks/useMyRoles";
@@ -207,7 +208,7 @@ async function sales(): Promise<DeptBoard> {
 async function content(): Promise<DeptBoard> {
   const keys = weekKeys(8);
   const [items, shoots] = await Promise.all([
-    rows(supabase.from("content_items").select("stage, shoot_at, editor_done_at, posted_at, created_at, planned_at").not("stage", "in", '("Archived","Rejected")')),
+    rows(supabase.from("content_items").select("stage, shoot_at, editor_done_at, posted_at, created_at, planned_at, scheduled_post_at").not("stage", "in", '("Archived","Rejected")')),
     rows(supabase.from("shoot_days").select("shoot_date, status").gte("shoot_date", addDays(-1)).lte("shoot_date", addDays(14))),
   ]);
   const LIVE = ["Idea", "Approved", "Crewed", "Scheduled", "Shooting", "Editing", "Review", "Handover", "Posted"];
@@ -225,7 +226,7 @@ async function content(): Promise<DeptBoard> {
       { label: "In production", value: items.filter((i) => !["Idea", "Posted"].includes(i.stage)).length, to: "/app/content" },
       { label: "Shoots next 14 days", value: shoots.length, to: "/app/shoots" },
       { label: "Waiting on edit", value: items.filter((i) => i.stage === "Editing").length },
-      { label: "Posts overdue", value: items.filter((i) => i.stage !== "Posted" && i.planned_at && i.planned_at < today).length },
+      { label: "Posts overdue", value: items.filter((i) => i.stage !== "Posted" && (postDay(i as never) ?? "9") < today).length },
     ],
     charts: [
       { title: "Where every idea is right now", kind: "bar", wide: true, xKey: "stage", series: [{ key: "items", label: "Pieces" }], data: flow, to: "/app/content",

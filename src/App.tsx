@@ -55,7 +55,7 @@ import PortalReports from "./pages/app/portal/PortalReports.tsx";
 import PortalFiles from "./pages/app/portal/PortalFiles.tsx";
 import PortalIdeas from "./pages/app/portal/PortalIdeas.tsx";
 import ContentPipeline from "./pages/app/Content.tsx";
-import ReadyToPost from "./pages/app/ReadyToPost.tsx";
+import PostPage from "./pages/app/Post.tsx";
 import SalesPage from "./pages/app/Sales.tsx";
 import LegalOverview from "./pages/app/legal/Overview.tsx";
 import LegalContractsPage from "./pages/app/legal/Contracts.tsx";
@@ -190,7 +190,8 @@ const AnimatedRoutes = () => {
           }
         />
         <Route path="/app/videos" element={<RequireRole gate="content"><FinishedVideos /></RequireRole>} />
-        <Route path="/app/post/:id" element={<RequireRole gate="staff"><ReadyToPost /></RequireRole>} />
+        <Route path="/app/post/:id" element={<PostDoor />} />
+        <Route path="/app/content/:id" element={<RequireRole gate="staff"><PostPage /></RequireRole>} />
         <Route
           path="/app/content"
           element={
@@ -567,6 +568,9 @@ const AnimatedRoutes = () => {
     </ThemeWipeProvider>
   );
 };
+
+/** Older alerts point at /app/post. The whole post now lives on one page. */
+function PostDoor() { const { id } = useParams(); return <Navigate to={`/app/content/${id}`} replace />; }
 
 /** Alerts always point at /app/chat. A client who taps one is taken to the same chat in their portal. */
 function ChatDoor() {
