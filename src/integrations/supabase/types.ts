@@ -2608,6 +2608,99 @@ export type Database = {
           },
         ]
       }
+      content_video_comments: {
+        Row: {
+          at_seconds: number
+          author_id: string
+          body: string
+          created_at: string
+          done_at: string | null
+          done_by: string | null
+          from_client: boolean
+          id: string
+          video_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          at_seconds?: number
+          author_id?: string
+          body: string
+          created_at?: string
+          done_at?: string | null
+          done_by?: string | null
+          from_client?: boolean
+          id?: string
+          video_id: string
+        }
+        Update: {
+          at_seconds?: number
+          author_id?: string
+          body?: string
+          created_at?: string
+          done_at?: string | null
+          done_by?: string | null
+          from_client?: boolean
+          id?: string
+          video_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "content_video_comments_video_id_fkey"
+            columns: ["video_id"]
+            isOneToOne: false
+            referencedRelation: "content_videos"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      content_videos: {
+        Row: {
+          content_item_id: string
+          created_at: string
+          deleted_at: string | null
+          file_name: string
+          id: string
+          path: string
+          replaced_at: string | null
+          size_bytes: number
+          uploaded_by: string
+          version: number
+        }
+        ComputedFields: never
+        Insert: {
+          content_item_id: string
+          created_at?: string
+          deleted_at?: string | null
+          file_name: string
+          id?: string
+          path: string
+          replaced_at?: string | null
+          size_bytes: number
+          uploaded_by?: string
+          version?: number
+        }
+        Update: {
+          content_item_id?: string
+          created_at?: string
+          deleted_at?: string | null
+          file_name?: string
+          id?: string
+          path?: string
+          replaced_at?: string | null
+          size_bytes?: number
+          uploaded_by?: string
+          version?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "content_videos_content_item_id_fkey"
+            columns: ["content_item_id"]
+            isOneToOne: false
+            referencedRelation: "content_items"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       contract_lifecycle_settings: {
         Row: {
           enforce_client_status: boolean
@@ -7730,6 +7823,7 @@ export type Database = {
         }
         Returns: boolean
       }
+      can_add_content_video: { Args: { _item: string }; Returns: boolean }
       can_approve_strategy: { Args: { _uid: string }; Returns: boolean }
       can_assign_leadership_work: {
         Args: { _user_id?: string }
@@ -7742,6 +7836,7 @@ export type Database = {
       }
       can_request_production_fund: { Args: { _u: string }; Returns: boolean }
       can_run_onboarding: { Args: { _user_id: string }; Returns: boolean }
+      can_see_content_video: { Args: { _item: string }; Returns: boolean }
       can_see_finance: { Args: { _user_id: string }; Returns: boolean }
       can_touch_account: { Args: { _account_id: string }; Returns: boolean }
       can_touch_resident_accounts: {
@@ -7887,6 +7982,7 @@ export type Database = {
         Returns: boolean
       }
       content_handler: { Args: { _resident: string }; Returns: string }
+      content_video_item: { Args: { _path: string }; Returns: string }
       contract_cashbook: {
         Args: { _contract_id: string }
         Returns: {
@@ -7988,6 +8084,13 @@ export type Database = {
       }
       delete_resident: { Args: { _id: string }; Returns: undefined }
       document_letterhead: { Args: Record<PropertyKey, never>; Returns: Json }
+      due_content_videos: {
+        Args: { _now?: string }
+        Returns: {
+          id: string
+          path: string
+        }[]
+      }
       email_queue_dispatch: {
         Args: Record<PropertyKey, never>
         Returns: undefined
