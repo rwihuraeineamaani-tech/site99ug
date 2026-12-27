@@ -418,7 +418,7 @@ export default function Settings() {
                     ["tasks_enabled", "Tasks & deadlines", "Assignments, overdue work, calendar reminders, shoots and Sales follow-ups"],
                     ["approvals_enabled", "Approvals", "New requests, reminders, escalations and decisions"],
                     ["communications_enabled", "Messages & briefs", "Direct messages, briefs, replies and announcements"],
-                    ["finance_enabled", "Finance alerts", "Cash requests, invoices, payment runs and second approvals"],
+                    ["finance_enabled", "Finance alerts", canSeeFinance || has("founder") ? "Every change to money, plus cash requests, invoices and payments" : "Cash requests, invoices, payment runs and second approvals"],
                   ] as [keyof PushPreferences, string, string][]).map(([key, label, description]) => (
                     <label key={key} className="flex min-h-16 items-center gap-4 px-3 py-3 sm:px-4">
                       <span className="min-w-0 flex-1"><span className="block text-sm font-medium">{label}</span><span className="mt-0.5 block text-sm text-ink-soft">{description}</span></span>

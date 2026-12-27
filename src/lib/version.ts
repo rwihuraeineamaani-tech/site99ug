@@ -3,6 +3,15 @@ export type Release = { version: string; date: string; title: string; notes: str
 
 export const RELEASES: Release[] = [
   {
+    version: "3.4.4",
+    date: "2026-12-27",
+    title: "Money alerts open the right line",
+    notes: [
+      "An alert about a cashbook line opens the book at that month and that line, or at the deleted lines.",
+      "Money alerts can be turned off for yourself in Settings, under Finance alerts.",
+    ],
+  },
+  {
     version: "3.4.3",
     date: "2026-12-27",
     title: "Delete cashbook lines",

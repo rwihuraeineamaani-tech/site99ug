@@ -47,7 +47,7 @@ export default function PhoneCashbook({
       {entries.length ? (
         <ul className="surface divide-y divide-rule px-4">
           {entries.map((e) => (
-            <li key={e.id} className="flex items-start gap-3 py-3.5">
+            <li key={e.id} id={`line-${e.id}`} className="-mx-4 flex items-start gap-3 px-4 py-3.5 transition-colors">
               {canLog && (
                 <label className="-ml-2 grid h-11 w-11 shrink-0 cursor-pointer place-items-center">
                   <span className="sr-only">Seen on the statement: {e.name}, {ugx(e.amount)}</span>

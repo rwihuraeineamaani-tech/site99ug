@@ -18,6 +18,8 @@ export type SheetLine = {
 };
 export type Choices = { category: (dir: string) => Option[]; account: Option[]; client: Option[] };
 type Props = {
+  /** The number of a line to stand on, from an alert. */
+  goTo?: string;
   choices: Choices; can: (id: string, field: CashField) => string | null; onChange: (ids: string[], field: CashField, value: string) => Promise<boolean>; onNewOn: (day: string) => void;
   month: string; onMonth: (m: string) => void; lines: SheetLine[]; opening: number; canLog: boolean; canLink: boolean; showTotals: boolean; showHelp: boolean;
   full: boolean; onFull: (v: boolean) => void; title: string; onMove: () => void; onEdit: (id: string) => void; onSort: () => void;
@@ -73,6 +75,8 @@ export default function CashbookSheet(p: Props) {
   }, [p.lines, show, find, filters, sort]);
   const sel = rows[at.r], vis = COLS.map((c, i) => ({ c, i })).filter((x) => !hidden.includes(x.c.k)), key = COLS[at.c].k, picks = rows.filter((l) => picked.includes(l.id)), narrowed = Object.values(filters).some((l) => l.length) || show !== "all" || !!find;
   useEffect(() => { setPicked([]); setFilters({}); setEdit(null); past.current = []; setCanUndo(false); }, [p.month]);
+  const been = useRef("");
+  useEffect(() => { if (!p.goTo || been.current === p.goTo) return; const r = rows.findIndex((l) => l.number === p.goTo); if (r < 0) return; been.current = p.goTo; setAt({ r, c: 2 }); requestAnimationFrame(() => grid.current?.querySelector(`[data-cell="${r}-2"]`)?.scrollIntoView({ block: "center" })); }, [p.goTo, rows]);
   const lock = (r: SheetLine, k: Key) => { const f = EDITS[k]; return !p.canLog || !f ? "no" : p.can(r.id, f); };
   const change = async (ids: string[], k: Key, value: string) => {
     const field = EDITS[k], list = p.lines.filter((l) => ids.includes(l.id) && held(l, k) !== value); if (!field || !list.length) return;

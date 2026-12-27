@@ -10,8 +10,8 @@ import { logActivity } from "@/lib/activity";
 import CashbookSheet, { type Choices, type SheetLine } from "@/components/finance/CashbookSheet";
 import { missingReceipts } from "@/lib/receipts";
 import PhoneCashbook, { type PhoneBookFilter } from "@/components/phone/PhoneCashbook";
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { Link } from "react-router-dom";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Link, useLocation } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useFinanceLock } from "@/components/finance/FinanceLock";
 import { Maximize2 } from "lucide-react";
@@ -114,7 +114,17 @@ export default function Cashbook() {
   const [linkContract, setLinkContract] = useState("");
   const [linkInvoice, setLinkInvoice] = useState("");
 
-  const [month, setMonth] = useState(todayISO().slice(0, 7));
+  /* An alert opens the book at its month and line, or at the deleted lines, even when the book is already open. */
+  const { search } = useLocation(), goal = useMemo(() => { const u = new URLSearchParams(search), m = u.get("month") ?? ""; return { month: /^\d{4}-(0[1-9]|1[0-2])$/.test(m) ? m : "", find: u.get("find") ?? "", deleted: u.has("deleted") }; }, [search]);
+  const [month, setMonth] = useState(goal.month || todayISO().slice(0, 7));
+  useEffect(() => { if (goal.month) setMonth(goal.month); if (goal.find) setAccountId(""); if (goal.deleted) setBin(true); }, [goal]);
+  const reached = useRef("");
+  useEffect(() => {
+    const line = goal.find && goal.find !== reached.current ? rows.find((r) => r.doc_number === goal.find) : undefined;
+    if (!line) return;
+    reached.current = goal.find;
+    const el = document.getElementById(`line-${line.id}`); if (el?.offsetParent) { el.scrollIntoView({ block: "center" }); el.classList.add("bg-signal/10"); setTimeout(() => el.classList.remove("bg-signal/10"), 4000); }
+  }, [goal, rows]);
   const [dirFilter, setDirFilter] = useState("all");
   const [kindFilter, setKindFilter] = useState("all");
   const [sourceFilter, setSourceFilter] = useState("all");
@@ -478,6 +488,7 @@ export default function Cashbook() {
       </div>
       <div className={full ? undefined : "max-md:hidden"}>
         <CashbookSheet
+          goTo={goal.find}
           full={full} onFull={setFull}
           choices={sheetChoices} can={(id, f) => { const r = byId(id); return r ? whyNot(r, f, f === "counterparty_name" ? r.counterparty_name || "-" : "", wallets) : "That line has gone."; }} onChange={changeLines} onNewOn={(date) => setEntry({ mode: "out", accountId, date })}
           month={month} onMonth={setMonth} lines={sheet} opening={opening} canLog={canLog} canLink={canLink}
@@ -901,7 +912,7 @@ export default function Cashbook() {
         </div>
       )}
       {deleting && <DeleteLines ids={deleting} accounts={wallets} invoiceNo={(id) => invoices.find((i) => i.id === id)?.number ?? ""} onClose={() => setDeleting(null)} onDone={load} />}
-      {bin && <DeletedLines accounts={wallets} onClose={() => setBin(false)} onDone={load} />}
+      {bin && canDelete && <DeletedLines accounts={wallets} onClose={() => setBin(false)} onDone={load} />}
     </FinancePage>
   );
 }
