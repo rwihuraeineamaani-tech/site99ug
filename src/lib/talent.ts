@@ -12,7 +12,8 @@ export type CT = { id: string; campaign_id: string; talent_id: string; fee_ugx: 
 export type Result = { id: string; campaign_id: string; talent_id: string | null; platform: string | null; reach: number; impressions: number; engagements: number; clicks: number; conversions: number; revenue_ugx: number; recorded_on: string };
 export type Forecast = { id: string; campaign_id: string | null; name: string; inputs: Record<string, unknown>; outputs: { reach?: number; engagements?: number; cost?: number }; created_at: string };
 export type Res = { id: string; name: string };
-export type Shoot = { id: string; resident_id: string | null; shoot_date: string | null };
+export type Shoot = { id: string; resident_id: string | null; project_id: string | null; shoot_date: string | null; status: string };
+export type Project = { id: string; title: string };
 export type Save = (p: PromiseLike<{ error: { message: string } | null }>, ok: string) => Promise<boolean>;
 
 export const num = (v: string) => Math.max(0, Number(v.replace(/[^\d.]/g, "")) || 0);
@@ -43,3 +44,16 @@ export function agreementTag(a: Agreement, today: string): { text: string; tone:
   const n = daysLeft(a.ends_on, today);
   return n < 0 ? { text: "Use has ended", tone: "stop" } : n <= 45 ? { text: n === 0 ? "Ends today" : `${n} ${n === 1 ? "day" : "days"} left`, tone: n <= 14 ? "stop" : "amber" } : { text: "Signed", tone: "teal" };
 }
+
+/* A booking has no place of its own for a project, so its name is kept as the first line of what they will do. People can read it anywhere the booking shows. */
+const PROJECT = /^Project: ([^\n]+)(?:\n([\s\S]*))?$/;
+export const projectOf = (b: Pick<Booking, "brief">) => b.brief?.match(PROJECT)?.[1].trim() ?? null;
+export const jobOf = (b: Pick<Booking, "brief">) => { const m = b.brief?.match(PROJECT); return (m ? m[2] ?? "" : b.brief ?? "").trim(); };
+export const withProject = (title: string | null, job: string) => [title && `Project: ${title.replace(/\s+/g, " ").trim()}`, job.trim()].filter(Boolean).join("\n") || null;
+
+export type Person = { id: string; fee: number };
+export type Plan = { people: Person[]; days: string[]; resident: string | null; shoot: string | null; campaign: string | null; project: string | null; job: string };
+/** One booking for each person on each day. */
+export const bookingRows = (p: Plan) => p.people.flatMap((x) => [...new Set(p.days)].sort().map((d) => ({ talent_id: x.id, resident_id: p.resident, campaign_id: p.campaign, shoot_day_id: p.shoot, booked_on: d, fee_ugx: x.fee, brief: withProject(p.project, p.job) })));
+/** Shoot days people can still be booked on, the soonest first and undated ones last. */
+export const openShoots = (l: Shoot[], today: string) => l.filter((s) => ["draft", "confirmed", "shooting"].includes(s.status) && (!s.shoot_date || s.shoot_date >= today)).sort((a, b) => (a.shoot_date ?? "9999").localeCompare(b.shoot_date ?? "9999"));

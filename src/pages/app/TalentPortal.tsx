@@ -59,7 +59,7 @@ export default function TalentPortal() {
             <StatusChip value={b.status} />
             <span className="ml-auto num">{formatUGX(b.fee_ugx)}</span>
           </div>
-          {b.brief && <p className="mt-2 text-ink-soft">{b.brief}</p>}
+          {b.brief && <p className="mt-2 whitespace-pre-line text-ink-soft">{b.brief}</p>}
         </li>
       ))}
       {!list.length && <li className="px-5 py-4 text-sm text-ink-soft">Nothing here yet.</li>}

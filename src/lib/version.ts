@@ -3,6 +3,19 @@ export type Release = { version: string; date: string; title: string; notes: str
 
 export const RELEASES: Release[] = [
   {
+    version: "3.4.6",
+    date: "2026-12-27",
+    title: "Book talent into a shoot day or a project",
+    notes: [
+      "Every person on the roster has a Book button, and Book talent is at the top of the page.",
+      "Choose a shoot day, or a project or campaign. If no shoot day exists yet, plan one from the same window.",
+      "Book several people at once, and as many days as a project needs. You see the total and anyone already busy.",
+      "A booking can be changed: where it goes, its date, what they will do, and its fee until it is confirmed.",
+      "Confirming asks for the agreed fee. Cancelling a confirmed booking also cancels the bill finance was sent.",
+      "If a shoot day moves, its bookings say so and can move with it. Shoot days have a Book talent link too.",
+    ],
+  },
+  {
     version: "3.4.5",
     date: "2026-12-27",
     title: "Payments rebuilt, and the finance pages put right",

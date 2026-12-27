@@ -32,7 +32,7 @@ const hhmm = (iso: string) => new Date(iso).toLocaleTimeString("en-GB", { hour: 
 /** One shoot day: the call sheet before it, the shot list on it, and where everything went after. */
 export default function ShootDayPage() {
   const { dayId = "" } = useParams(), go = useNavigate(), s = useShoots(), { st } = s;
-  const { isLeadership, canSeeFinance } = useMyRoles();
+  const { isLeadership, canSeeFinance, has } = useMyRoles();
   const [sheet, setSheet] = useState<Sheet>(null), [tab, setTab] = useState<"day" | "money" | "client">("day"), [openShot, setOpenShot] = useState<string | null>(null), [busy, setBusy] = useState(false), [sure, setSure] = useState(false), [toCrew, setToCrew] = useState(false), [stop, setStop] = useState<string | null>(null), [why, setWhy] = useState("");
   const [marked, setMarked] = useState<Record<string, Outcome>>({});
   useEffect(() => { window.scrollTo({ top: 0 }); setSheet(null); setTab("day"); setMarked({}); }, [dayId]);
@@ -132,6 +132,7 @@ export default function ShootDayPage() {
             <Box title="Crew" hint={edit && shots.length > 0 && !done ? add("Add", () => setSheet("crew")) : undefined}>
               <ul className="divide-y divide-rule">{crew.people.map((p) => { const m = st.person(p.user); return <li key={p.user ?? p.name} className="flex min-h-[58px] items-center gap-3 py-2"><Avatar name={p.name} photo={m?.photo} /><span className="min-w-0 flex-1"><span className="block truncate text-base font-bold">{p.name}</span><span className="block text-sm leading-snug text-ink-soft">{p.jobs.join(", ")}{p.shots < shots.length && `, ${p.shots} of ${shots.length} shots`}</span></span>{p.user && p.user !== st.userId && <button type="button" aria-label={`Message ${p.name}`} onClick={() => void openDirectChat(p.user as string).then((t) => go(`/app/chat/${t}`), (e: Error) => toast.error(e.message))} className="focus-ring grid h-11 w-11 shrink-0 place-items-center rounded-lg bg-paper-sunken"><MessageCircle className="h-5 w-5" aria-hidden /></button>}</li>; })}
                 {talent.map((t) => <li key={t.id} className="flex min-h-[58px] items-center gap-3 py-2"><Avatar name={t.name} /><span className="min-w-0 flex-1"><span className="block truncate text-base font-bold">{t.name}</span><span className="block text-sm text-ink-soft">Talent{t.status === "requested" && ", not confirmed yet"}</span></span></li>)}</ul>
+              {(isLeadership || has("talent_director")) && !done && <Link to={`/app/talent/roster?book=${day.id}`} className="focus-ring mt-1 inline-flex min-h-11 items-center gap-2 rounded-md text-[15px] font-bold text-signal"><Plus className="h-5 w-5" aria-hidden />Book talent</Link>}
               {!crew.people.length && !talent.length && <p className="text-[15px] text-ink-soft">{shots.length ? "Nobody yet." : "Add a shot first, then its crew."}</p>}
               {crew.open.length > 0 && !done && <p className="mt-2 text-[15px] font-semibold text-signal">Still needed: {crew.open.join(", ")}</p>}
             </Box>

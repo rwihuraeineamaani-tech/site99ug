@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type ReactNode } from "react";
-import { Link, useParams, useSearchParams } from "react-router-dom";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { ArrowLeft, CalendarPlus, ChevronRight, Mail, MessageCircle, Pencil, Phone, Plus, Search } from "lucide-react";
 import { toast } from "sonner";
 import Seo from "@/components/Seo";
@@ -11,11 +11,11 @@ import { Box, red, soft } from "@/components/content/bits";
 import { PlatformBadge } from "@/components/content/PlatformIcons";
 import PhotoPick from "@/components/studio/PhotoPick";
 import { Campaigns, Forecasts } from "@/components/talent/Campaigns";
-import { AgreementSheet, BookSheet, ConfirmSheet, db, LoginSheet, PersonSheet } from "@/components/talent/sheets";
+import { AgreementSheet, BookSheet, ChangeBooking, ConfirmSheet, db, LoginSheet, PersonSheet } from "@/components/talent/sheets";
 import { useMyRoles } from "@/hooks/useMyRoles";
 import { usePhotos } from "@/lib/studioPhotos";
 import { niceDay } from "@/lib/studio";
-import { agreementTag, bookingTag, daysLeft, handleLink, isOn, nextOf, owedTo, placeName, short, waNumber, type Agreement, type Booking, type Campaign, type CT, type Forecast, type Res, type Result, type Save, type Shoot, type Talent, type TLogin } from "@/lib/talent";
+import { agreementTag, bookingTag, daysLeft, handleLink, isOn, jobOf, nextOf, owedTo, placeName, projectOf, short, waNumber, type Agreement, type Booking, type Campaign, type CT, type Forecast, type Project, type Res, type Result, type Save, type Shoot, type Talent, type TLogin } from "@/lib/talent";
 import { kampalaToday } from "@/lib/todoDates";
 import { cn } from "@/lib/utils";
 
@@ -25,10 +25,10 @@ const TITLES: Record<string, [string, string]> = {
 };
 const ugx = (n: number) => `UGX ${n.toLocaleString("en-GB")}`;
 const fullDay = (d: string | null) => (d ? new Date(`${d.slice(0, 10)}T12:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }) : "");
-const EMPTY = { talent: [] as Talent[], logins: [] as TLogin[], bookings: [] as Booking[], contracts: [] as Agreement[], campaigns: [] as Campaign[], ct: [] as CT[], results: [] as Result[], forecasts: [] as Forecast[], residents: [] as Res[], shoots: [] as Shoot[] };
+const EMPTY = { talent: [] as Talent[], logins: [] as TLogin[], bookings: [] as Booking[], contracts: [] as Agreement[], campaigns: [] as Campaign[], ct: [] as CT[], results: [] as Result[], forecasts: [] as Forecast[], residents: [] as Res[], projects: [] as Project[], shoots: [] as Shoot[] };
 type Data = typeof EMPTY;
-type Sheet = { k: "person"; t: Talent | null } | { k: "book"; who?: string } | { k: "agree"; who?: string } | { k: "login"; t: Talent; l: TLogin | null } | { k: "confirm"; b: Booking } | null;
-type Ctx = Data & { today: string; canManage: boolean; canSign: boolean; photos: Record<string, string>; save: Save; load: () => void; open: (s: Sheet) => void; name: (id: string | null) => string; client: (id: string | null) => string };
+type Sheet = { k: "person"; t: Talent | null } | { k: "book"; who?: string; day?: string; shoot?: string } | { k: "change"; b: Booking } | { k: "agree"; who?: string } | { k: "login"; t: Talent; l: TLogin | null } | { k: "confirm"; b: Booking } | null;
+type Ctx = Data & { today: string; canManage: boolean; canSign: boolean; photos: Record<string, string>; save: Save; load: () => void; open: (s: Sheet) => void; name: (id: string | null) => string; client: (id: string | null) => string; place: (b: Booking) => string };
 
 /** Their photo, or their initials set large, so a card without a picture still looks finished. */
 const Portrait = ({ t, src, className }: { t: Talent; src?: string; className?: string }) => <span className={cn("hero-ink relative grid shrink-0 place-items-center overflow-hidden !shadow-none", className)}>{src ? <img src={src} alt="" loading="lazy" className="h-full w-full object-cover" /> : <span aria-hidden className="text-[clamp(1.4rem,38cqw,5rem)] font-black tracking-[-0.06em] text-white/90">{t.name.split(/\s+/).slice(0, 2).map((p) => p[0]?.toUpperCase()).join("")}</span>}</span>;
@@ -37,37 +37,41 @@ const None = ({ children }: { children: ReactNode }) => <p className="py-1 text-
 const page = (id: string) => `/app/talent/roster?who=${id}`;
 
 export default function TalentPage() {
-  const { tab = "overview" } = useParams(), [query] = useSearchParams(), { has, isLeadership } = useMyRoles();
+  const { tab = "overview" } = useParams(), [query] = useSearchParams(), go = useNavigate(), { has, isLeadership, canEditContent } = useMyRoles();
   const canManage = isLeadership || has("talent_director"), today = kampalaToday();
   const [d, setD] = useState<Data>(EMPTY), [ready, setReady] = useState(false), [bad, setBad] = useState(""), [sheet, open] = useState<Sheet>(null);
   const load = useCallback(async () => {
     const since = new Date(Date.now() - 30 * 86400000).toISOString().slice(0, 10);
-    const [t, l, b, c, cp, x, r, f, rs, sd] = await Promise.all([
+    const [t, l, b, c, cp, x, r, f, rs, sd, pj] = await Promise.all([
       db.from("talent").select("*").order("name"), db.from("talent_users").select("id, talent_id, user_id, email"), db.from("talent_bookings").select("*").order("booked_on", { ascending: false }), db.from("talent_contracts").select("*").order("ends_on"),
       db.from("campaigns").select("*").order("created_at", { ascending: false }), db.from("campaign_talent").select("*"), db.from("campaign_results").select("*").order("recorded_on", { ascending: false }), db.from("campaign_forecasts").select("*").order("created_at", { ascending: false }),
-      db.from("residents").select("id, name").is("archived_at", null).order("name"), db.from("shoot_days").select("id, resident_id, shoot_date").gte("shoot_date", since).order("shoot_date"),
+      db.from("residents").select("id, name").is("archived_at", null).order("name"), db.from("shoot_days").select("id, resident_id, project_id, shoot_date, status").or(`shoot_date.gte.${since},shoot_date.is.null`).order("shoot_date"), db.from("projects").select("id, title").order("display_order"),
     ]);
     setBad(t.error?.message ?? b.error?.message ?? "");
-    setD({ talent: (t.data ?? []).map((p: Talent) => ({ ...p, handles: Array.isArray(p.handles) ? p.handles : [] })), logins: l.data ?? [], bookings: b.data ?? [], contracts: c.data ?? [], campaigns: cp.data ?? [], ct: x.data ?? [], results: r.data ?? [], forecasts: f.data ?? [], residents: rs.data ?? [], shoots: sd.data ?? [] });
+    setD({ talent: (t.data ?? []).map((p: Talent) => ({ ...p, handles: Array.isArray(p.handles) ? p.handles : [] })), logins: l.data ?? [], bookings: b.data ?? [], contracts: c.data ?? [], campaigns: cp.data ?? [], ct: x.data ?? [], results: r.data ?? [], forecasts: f.data ?? [], residents: rs.data ?? [], projects: pj.data ?? [], shoots: sd.data ?? [] });
     setReady(true);
   }, []);
   useEffect(() => { void load(); }, [load]);
   const save: Save = async (p, ok) => { const { error } = await p; if (error) { toast.error(error.message); return false; } toast.success(ok); void load(); return true; };
+  /* A shoot day sends people here to pick its talent, then gets them back. */
+  const wanted = query.get("book"); useEffect(() => { if (ready && wanted && canManage) open({ k: "book", shoot: wanted }); }, [ready, wanted, canManage]);
   const photos = usePhotos(d.talent.map((t) => t.photo_path)), who = tab === "roster" ? d.talent.find((t) => t.id === query.get("who")) : undefined;
-  const c: Ctx = { ...d, today, canManage, canSign: canManage || has("legal"), photos, save, load: () => void load(), open, name: (id) => d.talent.find((t) => t.id === id)?.name ?? "Someone", client: (id) => d.residents.find((r) => r.id === id)?.name ?? "" };
+  const c: Ctx = { ...d, today, canManage, canSign: canManage || has("legal"), photos, save, load: () => void load(), open, name: (id) => d.talent.find((t) => t.id === id)?.name ?? "Someone", client: (id) => d.residents.find((r) => r.id === id)?.name ?? "",
+    place: (b) => { const s = d.shoots.find((x) => x.id === b.shoot_day_id), who = d.residents.find((r) => r.id === b.resident_id)?.name ?? d.projects.find((p) => p.id === s?.project_id)?.title; return b.shoot_day_id ? `${who ?? "A"} shoot day` : projectOf(b) ?? d.campaigns.find((x) => x.id === b.campaign_id)?.name ?? who ?? ""; } };
   const [title, lede] = TITLES[tab] ?? TITLES.overview;
-  const act = tab === "roster" && canManage ? ["Add talent", () => open({ k: "person", t: null })] as const : ["overview", "bookings"].includes(tab) && canManage && d.talent.length ? ["Book talent", () => open({ k: "book" })] as const : tab === "contracts" && c.canSign ? ["New agreement", () => open({ k: "agree" })] as const : null;
-  const btn = act && <button type="button" onClick={act[1]} className={cn(red, "max-md:w-full")}><Plus className="h-5 w-5" aria-hidden />{act[0]}</button>;
+  const act = ["overview", "roster", "bookings"].includes(tab) && canManage && d.talent.length ? ["Book talent", () => open({ k: "book" })] as const : tab === "contracts" && c.canSign ? ["New agreement", () => open({ k: "agree" })] as const : null;
+  const btn = act && <button type="button" onClick={act[1]} className={cn(red, "max-md:flex-1")}>{act[0] === "Book talent" ? <CalendarPlus className="h-5 w-5" aria-hidden /> : <Plus className="h-5 w-5" aria-hidden />}{act[0]}</button>, add = tab === "roster" && canManage && <button type="button" onClick={() => open({ k: "person", t: null })} className={cn(d.talent.length ? soft : red, "max-md:flex-1")}><Plus className="h-5 w-5" aria-hidden />Add talent</button>;
   return (
     <AppShell eyebrow="Talent & Campaigns">
       <Seo title="Talent · Site 99" description="Talent roster, bookings, campaigns and forecasts." path="/app/talent" noindex />
-      {!who && <><PageHeader eyebrow="Talent" title={title} lede={lede} actions={btn || undefined} /></>}
+      {!who && <><PageHeader eyebrow="Talent" title={title} lede={lede} actions={btn || add ? <div className="flex gap-2 max-md:w-full">{add}{btn}</div> : undefined} /></>}
       {bad && <p role="alert" className="surface mb-4 p-4 font-semibold text-signal">The talent list did not load. {bad}</p>}
       {!ready ? <p className="py-10 text-base text-ink-soft">Loading.</p> : who ? <Profile c={c} t={who} /> : tab === "roster" ? <Roster c={c} /> : tab === "bookings" ? <Bookings c={c} /> : tab === "contracts" ? <Agreements c={c} />
         : tab === "campaigns" ? <Campaigns talent={d.talent} campaigns={d.campaigns} ct={d.ct} results={d.results} forecasts={d.forecasts} residents={d.residents} canManage={canManage} save={save} tName={c.name} rName={c.client} />
           : tab === "forecasts" ? <Forecasts talent={d.talent} campaigns={d.campaigns} ct={d.ct} results={d.results} forecasts={d.forecasts} canManage={canManage} save={save} cName={(id) => d.campaigns.find((x) => x.id === id)?.name ?? ""} /> : <Overview c={c} />}
       {sheet?.k === "person" && <PersonSheet t={sheet.t} save={save} onClose={() => open(null)} />}
-      {sheet?.k === "book" && <BookSheet who={sheet.who} {...d} today={today} save={save} onClose={() => open(null)} />}
+      {sheet?.k === "book" && <BookSheet key={`${sheet.who}${sheet.shoot}`} who={sheet.who} day={sheet.day} shoot={sheet.shoot} canPlan={canEditContent} {...d} today={today} save={save} onClose={() => { open(null); if (wanted) go(-1); }} />}
+      {sheet?.k === "change" && <ChangeBooking b={sheet.b} name={c.name(sheet.b.talent_id)} {...d} today={today} save={save} onClose={() => open(null)} />}
       {sheet?.k === "agree" && <AgreementSheet who={sheet.who} talent={d.talent} save={save} onClose={() => open(null)} />}
       {sheet?.k === "login" && <LoginSheet t={sheet.t} login={sheet.l} onDone={() => void load()} onClose={() => open(null)} />}
       {sheet?.k === "confirm" && <ConfirmSheet b={sheet.b} name={c.name(sheet.b.talent_id)} today={today} save={save} onClose={() => open(null)} />}
@@ -76,11 +80,18 @@ export default function TalentPage() {
 }
 
 function BookingRow({ c, b, solo }: { c: Ctx; b: Booking; solo?: boolean }) {
-  const t = bookingTag(b, c.today), set = (status: string, ok: string) => void c.save(db.from("talent_bookings").update({ status }).eq("id", b.id), ok), [sure, setSure] = useState(false);
-  const about = [c.client(b.resident_id), c.campaigns.find((x) => x.id === b.campaign_id)?.name, b.brief].filter(Boolean).join(", ");
-  return <li className="py-3"><div className="flex items-center gap-3.5"><DateTile date={b.booked_on} /><span className="min-w-0 flex-1">{solo ? <span className="line-clamp-1 text-base font-bold">{c.client(b.resident_id) || "No client"}</span> : <Link to={page(b.talent_id)} className="focus-ring line-clamp-1 rounded text-base font-bold hover:text-signal">{c.name(b.talent_id)}</Link>}<span className="mt-0.5 line-clamp-2 text-sm text-ink-soft">{(solo ? b.brief : about) || niceDay(b.booked_on, c.today)}</span></span><span className="flex shrink-0 flex-col items-end gap-1.5"><span className="num text-[15px] font-bold">{ugx(b.fee_ugx)}</span><StatusChip value={t.text} tone={t.tone} /></span></div>
-    {(b.shoot_day_id || (c.canManage && isOn(b))) && <div className="mt-2.5 flex flex-wrap gap-2 md:pl-[66px]">{c.canManage && b.status === "requested" && <button type="button" onClick={() => c.open({ k: "confirm", b })} className="btn-red focus-ring min-h-11 rounded-lg bg-signal px-4 text-[15px] font-bold !text-white">Confirm</button>}{c.canManage && b.status === "confirmed" && b.booked_on <= c.today && <button type="button" onClick={() => set("done", "Marked done.")} className="hero-ink focus-ring min-h-11 rounded-lg px-4 text-[15px] font-bold">It happened</button>}{b.shoot_day_id && <Link to={`/app/shoots/${b.shoot_day_id}`} className="tab-btn focus-ring">Shoot day</Link>}{c.canManage && isOn(b) && <button type="button" onClick={() => (sure ? set("cancelled", "Cancelled.") : setSure(true))} onBlur={() => setSure(false)} className="focus-ring min-h-11 rounded-lg px-3 text-[15px] font-bold text-signal">{sure ? "Press again to cancel it" : "Cancel"}</button>}</div>}
-    {sure && b.status === "confirmed" && <p className="mt-1 text-sm text-ink-soft md:pl-[66px]">Finance already has the bill. Tell them too.</p>}</li>;
+  const t = bookingTag(b, c.today), [sure, setSure] = useState(false), place = c.place(b), job = jobOf(b), sd = c.shoots.find((s) => s.id === b.shoot_day_id), moved = isOn(b) && sd?.shoot_date && sd.shoot_date !== b.booked_on ? sd.shoot_date : null, on = c.canManage && isOn(b);
+  const set = (x: object, ok: string) => c.save(db.from("talent_bookings").update(x).eq("id", b.id), ok);
+  const cancel = async () => {
+    if (!sure) return setSure(true);
+    if (!(await set({ status: "cancelled" }, "Cancelled.")) || b.status !== "confirmed" || !b.fee_ugx) return;
+    /* Confirming sent finance a bill, so it has to go too. */
+    const { data } = await db.from("invoices").update({ status: "void" }).eq("talent_booking_id", b.id).eq("status", "approved").select("id");
+    if (data?.length) toast.success("Finance's bill is cancelled too."); else toast.warning("Finance may still have the bill. Tell them it is cancelled.");
+  };
+  return <li className="py-3"><div className="flex items-center gap-3.5"><DateTile date={b.booked_on} /><span className="min-w-0 flex-1">{solo ? <span className="line-clamp-1 text-base font-bold">{place || "Only a date"}</span> : <Link to={page(b.talent_id)} className="focus-ring line-clamp-1 rounded text-base font-bold hover:text-signal">{c.name(b.talent_id)}</Link>}<span className="mt-0.5 line-clamp-2 text-sm text-ink-soft">{[!solo && place, job].filter(Boolean).join(", ") || niceDay(b.booked_on, c.today)}</span></span><span className="flex shrink-0 flex-col items-end gap-1.5"><span className="num text-[15px] font-bold">{b.fee_ugx ? ugx(b.fee_ugx) : "No fee"}</span><StatusChip value={t.text} tone={t.tone} /></span></div>
+    {moved && c.canManage && <p className="mt-2 flex flex-wrap items-center gap-x-3 text-[15px] font-semibold text-signal md:pl-[66px]">The shoot moved to {niceDay(moved, c.today)}.<button type="button" onClick={() => void set({ booked_on: moved }, "Moved with the shoot.")} className="focus-ring min-h-11 rounded-md underline underline-offset-4">Move them too</button></p>}
+    {(b.shoot_day_id || on) && <div className="mt-2.5 flex flex-wrap gap-2 md:pl-[66px]">{c.canManage && b.status === "requested" && <button type="button" onClick={() => c.open({ k: "confirm", b })} className="btn-red focus-ring min-h-11 rounded-lg bg-signal px-4 text-[15px] font-bold !text-white">Confirm</button>}{c.canManage && b.status === "confirmed" && b.booked_on <= c.today && <button type="button" onClick={() => void set({ status: "done" }, "Marked done.")} className="hero-ink focus-ring min-h-11 rounded-lg px-4 text-[15px] font-bold">It happened</button>}{on && <button type="button" onClick={() => c.open({ k: "change", b })} className="tab-btn focus-ring">Change</button>}{b.shoot_day_id && <Link to={`/app/shoots/${b.shoot_day_id}`} className="tab-btn focus-ring">Shoot day</Link>}{on && <button type="button" onClick={() => void cancel()} onBlur={() => setSure(false)} className="focus-ring min-h-11 rounded-lg px-3 text-[15px] font-bold text-signal">{sure ? "Press again to cancel it" : "Cancel"}</button>}</div>}</li>;
 }
 
 function Overview({ c }: { c: Ctx }) {
@@ -109,8 +120,8 @@ function Roster({ c }: { c: Ctx }) {
     <div className="grid gap-2 md:flex md:items-end"><label className="relative block md:w-72"><span className="sr-only">Find talent</span><Search className="absolute left-3.5 top-3.5 h-5 w-5 text-ink-faint" aria-hidden /><input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Find talent" className="field min-h-12 w-full !pl-11 text-base" /></label>
       <div className="grid grid-cols-2 gap-2 md:ml-auto md:flex"><label className="block text-sm font-semibold text-ink-soft">Free on<input type="date" min={c.today} value={free} onChange={(e) => setFree(e.target.value)} className="field mt-1 min-h-12 w-full text-base font-normal text-ink" /></label><label className="block text-sm font-semibold text-ink-soft">Order<select value={sort} onChange={(e) => setSort(e.target.value)} className="field mt-1 min-h-12 w-full text-base font-normal text-ink"><option value="name">Name</option><option value="reach">Most followers</option><option value="rate">Lowest rate</option></select></label></div></div>
     <div className="no-scrollbar mt-3 flex gap-2 overflow-x-auto p-0.5">{chips.map(([k, l]) => <button key={k} type="button" aria-pressed={kind === k} onClick={() => setKind(k)} className={cn("tab-btn focus-ring shrink-0", kind === k && "hero-ink")}>{l}</button>)}</div>
-    {list.length ? <ul className="mt-4 grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-4 xl:grid-cols-4">{list.map((t) => { const n = nextOf(c.bookings, t.id, c.today); return <li key={t.id} className="min-w-0"><Link to={page(t.id)} className="surface focus-ring group block h-full overflow-hidden !p-0"><span className="relative block"><Portrait t={t} src={c.photos[t.photo_path ?? ""]} className={cn("w-full !rounded-none [container-type:inline-size]", list.some((x) => x.photo_path) ? "aspect-[4/5]" : "aspect-[5/4] md:aspect-[5/3]")} /><span className="absolute left-2 top-2"><StatusChip value={n?.booked_on === c.today ? "Booked today" : t.kind === "roster" ? "Signed" : "Freelance"} tone={n?.booked_on === c.today ? "amber" : t.kind === "roster" ? "teal" : "neutral"} /></span></span>
-      <span className="block p-3 md:p-4"><span className="line-clamp-2 text-base font-extrabold leading-snug md:text-lg">{t.name}</span><span className="block truncate text-sm text-ink-soft">{t.category ?? "Talent"}</span><span className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">{t.followers_total > 0 && <span className="num font-bold">{short(t.followers_total)} followers</span>}<span className="num text-ink-soft">{t.day_rate_ugx ? `${ugx(t.day_rate_ugx)} a day` : "No rate yet"}</span></span>{n && n.booked_on !== c.today && <span className="mt-1.5 block text-sm font-semibold">Booked {niceDay(n.booked_on, c.today)}</span>}</span></Link></li>; })}</ul>
+    {list.length ? <ul className="mt-4 grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-4 xl:grid-cols-4">{list.map((t) => { const n = nextOf(c.bookings, t.id, c.today); return <li key={t.id} className="surface flex min-w-0 flex-col overflow-hidden !p-0"><Link to={page(t.id)} className="focus-ring group block flex-1"><span className="relative block"><Portrait t={t} src={c.photos[t.photo_path ?? ""]} className={cn("w-full !rounded-none [container-type:inline-size]", list.some((x) => x.photo_path) ? "aspect-[4/5]" : "aspect-[5/4] md:aspect-[5/3]")} /><span className="absolute left-2 top-2"><StatusChip value={n?.booked_on === c.today ? "Booked today" : t.kind === "roster" ? "Signed" : "Freelance"} tone={n?.booked_on === c.today ? "amber" : t.kind === "roster" ? "teal" : "neutral"} /></span></span>
+      <span className="block p-3 md:p-4"><span className="line-clamp-2 text-base font-extrabold leading-snug md:text-lg">{t.name}</span><span className="block truncate text-sm text-ink-soft">{t.category ?? "Talent"}</span><span className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">{t.followers_total > 0 && <span className="num font-bold">{short(t.followers_total)} followers</span>}<span className="num text-ink-soft">{t.day_rate_ugx ? `${ugx(t.day_rate_ugx)} a day` : "No rate yet"}</span></span>{n && n.booked_on !== c.today && <span className="mt-1.5 block text-sm font-semibold">Booked {niceDay(n.booked_on, c.today)}{c.place(n) ? `, ${c.place(n)}` : ""}</span>}</span></Link>{c.canManage && t.active && <div className="px-3 pb-3 md:px-4 md:pb-4"><button type="button" aria-label={`Book ${t.name}`} onClick={() => c.open({ k: "book", who: t.id, day: free || undefined })} className={cn(soft, "w-full")}><CalendarPlus className="h-5 w-5" aria-hidden />Book</button></div>}</li>; })}</ul>
       : <p className="surface mt-4 p-6 text-base text-ink-soft">{c.talent.length ? (free ? "Nobody here is free that day." : "Nobody matches that.") : "Nobody is on file yet. Add the first person."}</p>}
   </>;
 }
@@ -149,7 +160,7 @@ function Bookings({ c }: { c: Ctx }) {
   const any = groups.some((g) => g[2].length);
   return <><div className="flex flex-wrap items-center gap-2"><div role="group" aria-label="Which bookings" className="flex gap-2">{[["open", "Open"], ["past", "Finished"]].map(([k, n]) => <button key={k} type="button" aria-pressed={tab === k} onClick={() => setTab(k)} className={cn("tab-btn focus-ring !min-h-12", tab === k && "hero-ink")}>{n}</button>)}</div><label className="max-md:flex-1 md:ml-auto"><span className="sr-only">Talent</span><select value={who} onChange={(e) => setWho(e.target.value)} className="field min-h-12 w-full text-base"><option value="">Everyone</option>{c.talent.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}</select></label></div>
     {groups.map(([k, n, g]) => g.length > 0 && <section key={k}><div className="mb-2 mt-6 flex items-baseline justify-between"><h2 className="text-lg font-extrabold tracking-tight">{n}</h2><span className="num text-sm text-ink-soft">{ugx(g.reduce((a, b) => a + b.fee_ugx, 0))}</span></div><ul className="surface divide-y divide-rule !px-4 !py-1">{g.map((b) => <BookingRow key={b.id} c={c} b={b} />)}</ul></section>)}
-    {!any && <p className="surface mt-4 p-6 text-base text-ink-soft">{tab === "open" ? "No open bookings. Open someone on the roster to book them." : "Nothing finished yet."}</p>}</>;
+    {!any && <p className="surface mt-4 p-6 text-base text-ink-soft">{tab === "open" ? "No open bookings. Press Book talent to make one." : "Nothing finished yet."}</p>}</>;
 }
 
 function DealRow({ c, a, solo }: { c: Ctx; a: Agreement; solo?: boolean }) {
