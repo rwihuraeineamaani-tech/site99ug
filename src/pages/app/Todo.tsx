@@ -5,7 +5,6 @@ import { toast } from "sonner";
 import Seo from "@/components/Seo";
 import AppShell from "@/components/system/AppShell";
 import { Segmented, StatusChip } from "@/components/system";
-import mark from "@/assets/site99-mark.png";
 import AssignWorkDialog from "@/components/todo/AssignWorkDialog";
 import { AlertsOffCard, ReminderSettingsDialog } from "@/components/todo/Alerts";
 import DueNowCard from "@/components/todo/DueNowCard";
@@ -227,8 +226,8 @@ export default function TodoPage() {
         <li key={row.key} className={cn("relative flex items-center gap-1 pr-1", row.bucket === "late" && "todo-late")} data-source="site">
           <Link to={row.item.to} className="focus-ring flex min-h-[64px] min-w-0 flex-1 items-center gap-1 rounded-lg py-2.5 pr-2 hover:bg-paper-sunken">
             <span className="grid h-11 w-11 shrink-0 place-items-center">
-              <span title="Site 99 work" className="grid h-6 min-w-6 place-items-center rounded-md bg-signal px-1 text-[11px] font-bold leading-none text-[hsl(var(--signal-foreground))]">
-                <span aria-hidden>99</span><span className="sr-only">Site 99 work.</span>
+              <span title="Site 99 work" className="mark-99 h-6 w-7 rounded-md">
+                <span className="sr-only">Site 99 work.</span>
               </span>
             </span>
             <span className="min-w-0 flex-1">
@@ -284,7 +283,6 @@ export default function TodoPage() {
   return <AppShell eyebrow="To-Do">
     <Seo title="To-Do · Site 99" description="Your Site 99 work and your own to-dos in one list." path="/app/todo" noindex />
     <header className="hero-ink rise mb-5 p-5 max-md:hidden md:p-7">
-      <img src={mark} alt="" aria-hidden className="hero-mark" />
       <div className="relative flex flex-wrap items-end justify-between gap-4">
         <div className="min-w-0">
           <div className="mb-1.5 text-xs font-semibold">To-Do</div>

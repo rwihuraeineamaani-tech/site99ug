@@ -5,7 +5,6 @@ import {
 } from "lucide-react";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
 import { isFestiveSeason } from "@/components/festive/Festive";
-import ClockInCard from "@/components/dashboard/ClockInCard";
 import { itemIsActive, type CreateChoice, type ShellNavGroup } from "@/lib/shellNav";
 import { THEME_LABELS, type ThemeMode } from "@/lib/theme";
 import { cn } from "@/lib/utils";
@@ -118,7 +117,6 @@ export function PhoneMenu({ groups, groupIcon, name, sub, note, photo, userId, i
           <div className="min-w-0 flex-1"><strong className="block text-xl font-extrabold leading-tight">{name}</strong><span className="block text-[15px]">{sub}</span><span className="mt-1.5 block text-sm opacity-85">{note}</span></div>
           {photo && <img src={photo} alt="" className="h-14 w-14 shrink-0 rounded-full object-cover" />}
         </div>
-        {isStaff && <ClockInCard userId={userId} look="ink" />}
       </section>
 
       {!!actions.length && (
@@ -171,8 +169,8 @@ export function PhoneMenu({ groups, groupIcon, name, sub, note, photo, userId, i
                 {!isOpen && waiting > 0 && <span className="grid h-[22px] min-w-[22px] place-items-center rounded-[5px] bg-signal px-1.5 text-[13px] font-bold text-white">{countText(waiting)}</span>}
                 <span className="num text-sm font-semibold text-ink-soft">{g.items.length}</span><ChevronDown className={cn("h-5 w-5 text-ink-soft transition-transform", isOpen && "rotate-180")} aria-hidden />
               </button></h3>
-              {isOpen && <ul className="divide-y divide-rule border-t border-rule">{g.items.map((i) => { const on = itemIsActive(i, pathname, search); return (
-                <li key={i.to + i.label}><Link to={i.to} onClick={onClose} aria-current={on ? "page" : undefined} className={cn("focus-ring flex min-h-[50px] items-center gap-3 pl-[34px] text-[15px] font-semibold", on ? "text-signal" : "text-ink")}><span className="min-w-0 flex-1 truncate">{i.label}</span>{!!i.badge && <span className="grid h-[22px] min-w-[22px] place-items-center rounded-[5px] bg-signal px-1.5 text-[13px] font-bold text-white">{countText(i.badge)}</span>}</Link></li>
+              {isOpen && <ul className="divide-y divide-rule border-t border-rule">{g.items.map((i) => { const on = itemIsActive(i, pathname, search), ItemIcon = i.icon; return (
+                <li key={i.to + i.label}><Link to={i.to} onClick={onClose} aria-current={on ? "page" : undefined} className={cn("focus-ring flex min-h-[50px] items-center gap-3 pl-[30px] text-[15px] font-semibold", on ? "text-signal" : "text-ink")}>{ItemIcon && <ItemIcon className={cn("h-[18px] w-[18px] shrink-0", !on && "text-ink-soft")} aria-hidden />}<span className="min-w-0 flex-1 truncate">{i.label}</span>{!!i.badge && <span className="grid h-[22px] min-w-[22px] place-items-center rounded-[5px] bg-signal px-1.5 text-[13px] font-bold text-white">{countText(i.badge)}</span>}</Link></li>
               ); })}</ul>}
             </section>
           );

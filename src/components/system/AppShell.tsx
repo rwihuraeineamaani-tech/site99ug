@@ -3,7 +3,9 @@ import { ReactNode, createContext, useContext, useEffect, useRef, useState } fro
 import { Link, NavLink, Outlet, useNavigate, useLocation } from "react-router-dom";
 import {
   Building2,
-  Clock,
+  Archive,
+  Coins,
+  ReceiptText,
   LayoutDashboard,
   CalendarDays,
   ScanLine,
@@ -74,7 +76,6 @@ import {
 import { SALES_PAGES, type SalesPageKey } from "@/lib/salesPages";
 import { createChoices, currentItem, designMenu, findPages, menuAllows, pickPhoneTabs, type PhoneTab, type ShellNavGroup, type ShellNavItem } from "@/lib/shellNav";
 import { CreateSheet, HomeIcon, PhoneMenu, PhoneTabBar, type PhoneTabItem } from "@/components/system/PhoneShell";
-import mark from "@/assets/site99-mark.png";
 
 import { ROLE_LABELS, useMyRoles, type StaffRole } from "@/hooks/useMyRoles";
 import { useStrategyWaiting } from "@/hooks/useStrategyWaiting";
@@ -258,7 +259,6 @@ function useNavGroups(nav?: ShellNavItem[]): ShellNavGroup[] {
         { to: "/app/ops/people", label: "People", icon: Users },
         { to: "/app/ops/workload", label: "Workload", icon: Gauge },
         { to: "/app/ops/deadlines", label: "Deadlines", icon: CalendarClock },
-        { to: "/app/ops/attendance", label: "Clock-in", icon: Clock },
         { to: "/app/ops/report", label: "Weekly report", icon: FileText },
         { to: "/app/ops/announcements", label: "Announcements", icon: Megaphone },
         { to: "/app/equipment", label: "Equipment", icon: Package }, { to: "/app/sops?dept=ops", label: "SOPs", icon: BookMarked }
@@ -277,17 +277,17 @@ function useNavGroups(nav?: ShellNavItem[]): ShellNavGroup[] {
         { to: "/app/finance/cashbook", label: "Cashbook", icon: BookOpen },
         { to: "/app/finance/accounts", label: "Accounts", icon: Landmark },
         { to: "/app/finance/match", label: "Match a statement", icon: FileCheck2 },
-        { to: "/app/finance/production-fund", label: "Production fund", icon: HandCoins },
-        { to: "/app/finance/old-sheet", label: "Old sheet archive", icon: FileText },
+        { to: "/app/finance/production-fund", label: "Production fund", icon: Clapperboard },
+        { to: "/app/finance/old-sheet", label: "Old sheet archive", icon: Archive },
         { to: "/app/finance/requests", label: "Requests", icon: HandCoins },
         { to: "/app/finance/payments", label: "Payments", icon: Banknote },
         { to: "/app/finance/monthly", label: "This month", icon: CalendarDays },
-        { to: "/app/finance/loans", label: "Loans", icon: Landmark },
+        { to: "/app/finance/loans", label: "Loans", icon: Coins },
         { to: "/app/finance/budgets", label: "Budgets", icon: PieChart },
-        { to: "/app/finance/invoices", label: "Invoices", icon: FileText },
-        { to: "/app/finance/filing", label: "Filing", icon: FileText },
-        { to: "/app/finance/projections", label: "Projections", icon: PieChart },
-        { to: "/app/finance/reports", label: "Reports", icon: FileText },
+        { to: "/app/finance/invoices", label: "Invoices", icon: ReceiptText },
+        { to: "/app/finance/filing", label: "Filing", icon: FolderUp },
+        { to: "/app/finance/projections", label: "Projections", icon: TrendingUp },
+        { to: "/app/finance/reports", label: "Reports", icon: BarChart3 },
         { to: "/app/finance/lookup", label: "Look up", icon: Search },
         { to: "/app/finance/office", label: "Finance office", icon: Building2 },
         { to: "/app/sops?dept=finance", label: "SOPs", icon: BookMarked }
@@ -372,7 +372,7 @@ function ShellSidebar({ groups, compact = false, homeTo }: { groups: ShellNavGro
       <SidebarHeader className={cn("h-16 shrink-0 justify-center px-3.5 py-0", collapsed && "items-center px-0")}>
         <Link to={homeTo} aria-label="Site 99, home" className="focus-ring inline-flex items-center rounded-lg">
           {collapsed ? (
-            <img src={mark} alt="" className="h-11 w-11 rounded-lg" />
+            <span aria-hidden className="mark-99 h-11 w-11 rounded-lg" />
           ) : (
             <>
               <img src={logo} alt="Site 99" className="hidden h-8 w-auto [.deck-light_&]:block" />
@@ -407,7 +407,7 @@ function ShellSidebar({ groups, compact = false, homeTo }: { groups: ShellNavGro
                 </CollapsibleTrigger>
               )}
               <CollapsibleContent forceMount={collapsed ? true : undefined}>
-                <SidebarMenu className={cn("gap-0", !collapsed && "pb-2 pl-7", collapsed && "items-center")}>
+                <SidebarMenu className={cn("gap-0", !collapsed && "pb-2 pl-4", collapsed && "items-center")}>
                   {group.items.map((item) => {
                     const active = here === item;
                     const Icon = item.icon ?? LayoutDashboard;
@@ -418,12 +418,12 @@ function ShellSidebar({ groups, compact = false, homeTo }: { groups: ShellNavGro
                             to={item.to}
                             aria-current={active ? "page" : undefined}
                             className={cn(
-                              "relative flex h-auto min-h-[38px] items-center gap-2 rounded-lg px-3 py-1.5 text-sm font-semibold focus-ring",
+                              "relative flex h-auto min-h-[38px] items-center gap-2.5 rounded-lg px-3 py-1.5 text-sm font-semibold focus-ring",
                               compact && "min-h-[32px] py-1 text-[13px]",
                               active ? "btn-red !bg-signal !text-white hover:!text-white" : "text-ink hover:bg-paper-sunken",
                             )}
                           >
-                            {collapsed && <Icon className="!h-[18px] !w-[18px] shrink-0" />}
+                            <Icon className={cn("shrink-0", collapsed ? "!h-[18px] !w-[18px]" : "!h-4 !w-4", !active && "text-ink-soft")} strokeWidth={2.1} aria-hidden />
                             {!collapsed && <span className="min-w-0 flex-1 truncate">{item.label}</span>}
                             {!!item.badge && (
                               <span className={cn("num text-[13px] font-bold", active ? "text-white" : "text-signal", collapsed && "absolute right-0 top-0 text-[10px]")}>{countText(item.badge)}</span>
@@ -679,7 +679,7 @@ function ShellFrame({
               </>
             ) : (
               <Link to="/" className="focus-ring shrink-0 rounded-md" aria-label="Site 99">
-                <img src={mark} alt="" className="h-9 w-9 rounded-md" />
+                <span aria-hidden className="mark-99 h-9 w-9 rounded-md" />
               </Link>
             )}
             <div className="min-w-0 flex-1 md:hidden">

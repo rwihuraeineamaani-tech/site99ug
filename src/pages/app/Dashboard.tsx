@@ -26,7 +26,6 @@ import { loadDashboardLayout, defaultLayoutFor, type PanelItem, type PanelKey } 
 import { AssignedWorkPanel, SignOffPanel, TeamLoadPanel, useAssignedWork } from "@/components/dashboard/LeadershipPanels";
 import { RolePanel } from "@/components/dashboard/RolePanels";
 import DeptDashboard from "@/components/dashboard/DeptDashboard";
-import ClockInCard from "@/components/dashboard/ClockInCard";
 import PhoneHome from "@/components/phone/PhoneHome";
 import { useIsMobile } from "@/hooks/use-mobile";
 import TopJobs from "@/components/dashboard/TopJobs";
@@ -315,7 +314,6 @@ function DeskDashboard() {
 
       <PushPromptBanner userId={userId} />
       <TopJobs userId={userId} items={todoItems} />
-      <div className="mt-3.5"><ClockInCard userId={userId} /></div>
 
       <DeptDashboard dept={deptFor(viewRole, positions)} userId={userId} canSeeFinance={canSeeFinance} />
 

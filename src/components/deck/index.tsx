@@ -1,7 +1,6 @@
 import { ReactNode, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { cn } from "@/lib/utils";
-import mark from "@/assets/site99-mark.png";
 
 /** Count a number up once, on first paint. Respects reduced motion. */
 export function useCountUp(target: number, ms = 700) {
@@ -81,7 +80,6 @@ export function DeckHeader({
 
   return (
     <header className="hero-red rise mb-5 p-5 md:p-7">
-      <img src={mark} alt="" aria-hidden className="hero-mark" />
       <div className="relative flex flex-wrap items-end justify-between gap-4">
         <div className="min-w-0">
           <div className="mb-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-semibold">

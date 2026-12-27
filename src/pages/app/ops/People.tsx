@@ -38,7 +38,6 @@ export default function People() {
   const [presence, setPresence] = useState<Map<string, string>>(new Map());
   const [pushOn, setPushOn] = useState<Set<string>>(new Set());
   const [kpi, setKpi] = useState<Map<string, PersonKpi>>(new Map());
-  const [att, setAtt] = useState<Map<string, number | null>>(new Map());
   const [work, setWork] = useState<Map<string, { open: number; late: number }>>(new Map());
   const [clients, setClients] = useState<Map<string, number>>(new Map());
   const [fileStatus, setFileStatus] = useState<Map<string, FileStatus>>(new Map());
@@ -64,14 +63,13 @@ export default function People() {
       setAllowed(Boolean(ok.data));
       if (!ok.data) { setLoading(false); return; }
       const month = new Date().toISOString().slice(0, 7);
-      const [m, pr, pay, tasks, asg, cr, att, em, sp, sv, sd, kp] = await Promise.all([
+      const [m, pr, pay, tasks, asg, cr, em, sp, sv, sd, kp] = await Promise.all([
         supabase.from("team_members").select("*").order("display_name"),
         supabase.from("user_presence").select("user_id,last_seen_at"),
         t("staff_pay").select("user_id,department,is_head"),
         supabase.from("leadership_tasks").select("id,status,due_at"),
         supabase.from("client_assignments").select("user_id"),
         supabase.from("content_crew").select("user_id"),
-        t("attendance_records").select("user_id,status,day").gte("day", `${month}-01`),
         t("staff_employment").select("*"),
         hrLevel ? t("staff_profiles").select("*") : Promise.resolve({ data: [] }),
         hrLevel ? t("staff_private").select("*") : Promise.resolve({ data: [] }),
@@ -106,13 +104,6 @@ export default function People() {
       const count = (rows: { user_id: string | null }[]) => rows.reduce((mp, r) => (r.user_id ? mp.set(r.user_id, (mp.get(r.user_id) ?? 0) + 1) : mp), new Map<string, number>());
       setClients(count((asg.data as { user_id: string }[]) ?? []));
       setCrew(count((cr.data as { user_id: string | null }[]) ?? []));
-      const recs = (att.data as unknown as { user_id: string; status: string }[]) ?? [];
-      const am = new Map<string, number | null>();
-      mem.forEach((x) => {
-        const mine = recs.filter((r) => r.user_id === x.user_id && r.status !== "excused");
-        am.set(x.user_id, mine.length ? Math.round((mine.filter((r) => r.status === "on_time").length / mine.length) * 100) : null);
-      });
-      setAtt(am);
       if (kp) setKpi(new Map(kp.people.map((p) => [p.member.user_id, p])));
       if (hrLevel) {
         const sps = (sp.data as unknown as Row[]) ?? [], svs = (sv.data as unknown as Row[]) ?? [], sds = (sd.data as unknown as { user_id: string; kind: string }[]) ?? [];
@@ -213,7 +204,7 @@ export default function People() {
       {loading ? <div className="surface h-40 animate-pulse rounded-xl" /> : view === "cards" ? (
         <ul className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
           {shown.map((m) => {
-            const k = kpi.get(m.user_id), w = work.get(m.user_id), a = att.get(m.user_id), e = emp.get(m.user_id);
+            const k = kpi.get(m.user_id), w = work.get(m.user_id), e = emp.get(m.user_id);
             return (
               <li key={m.user_id} onClick={() => open(m.user_id)} className="surface card-lift cursor-pointer rounded-2xl p-5">
                 <div className="flex items-start gap-3">
@@ -227,7 +218,6 @@ export default function People() {
                 </div>
                 <div className="mt-4 grid grid-cols-4 gap-2 text-center">
                   <div><div className="display num text-xl">{k ? k.score : "—"}</div><div className="text-[10px] text-ink-soft">KPI</div></div>
-                  <div><div className="display num text-xl">{a ?? "—"}{a !== null && a !== undefined ? "%" : ""}</div><div className="text-[10px] text-ink-soft">On time</div></div>
                   <div><div className="display num text-xl">{w?.open ?? 0}</div><div className="text-[10px] text-ink-soft">Open tasks</div></div>
                   <div><div className={`display num text-xl ${w?.late ? "text-signal" : ""}`}>{w?.late ?? 0}</div><div className="text-[10px] text-ink-soft">Late</div></div>
                 </div>
@@ -243,14 +233,13 @@ export default function People() {
       ) : (
         <div className="surface overflow-x-auto rounded-xl">
           <table className="w-full text-sm">
-            <thead className="text-left text-xs text-ink-soft"><tr><th className="p-3">Person</th><th>Last active</th><th>KPI</th><th>On time</th><th>Open / late</th><th>Clients</th>{hrLevel && <th>File</th>}<th /></tr></thead>
+            <thead className="text-left text-xs text-ink-soft"><tr><th className="p-3">Person</th><th>Last active</th><th>KPI</th><th>Open / late</th><th>Clients</th>{hrLevel && <th>File</th>}<th /></tr></thead>
             <tbody>
               {shown.map((m) => (
                 <tr key={m.user_id} onClick={() => open(m.user_id)} className="cursor-pointer border-t border-rule hover:bg-muted/40">
                   <td className="p-3"><span className="flex items-center gap-2"><Avatar m={m} size={28} /><span><span className="font-medium">{name(m)}</span><span className="block text-xs text-ink-soft">{m.title}</span></span></span></td>
                   <td className="text-xs">{ago(presence.get(m.user_id))}<span className={`block text-[11px] ${pushOn.has(m.user_id) ? "text-ink-faint" : "text-destructive"}`}>{pushOn.has(m.user_id) ? "Alerts on" : "Alerts off"}</span></td>
                   <td>{kpi.get(m.user_id)?.score ?? "—"}</td>
-                  <td>{att.get(m.user_id) ?? "—"}</td>
                   <td>{work.get(m.user_id)?.open ?? 0} / {work.get(m.user_id)?.late ?? 0}</td>
                   <td>{clients.get(m.user_id) ?? 0}</td>
                   {hrLevel && <td>{statusLabel(fileStatus.get(m.user_id) ?? "incomplete")} · {files.get(m.user_id) ?? 0}%</td>}
@@ -274,7 +263,7 @@ export default function People() {
               <section className="surface mt-5 rounded-xl p-4">
                 <h3 className="display text-base">This month</h3>
                 <div className="mt-2 grid grid-cols-2 gap-2 text-sm sm:grid-cols-4">
-                  <div>KPI <b>{selKpi?.score ?? "—"}</b></div><div>On time <b>{att.get(sel.user_id) ?? "—"}%</b></div>
+                  <div>KPI <b>{selKpi?.score ?? "—"}</b></div>
                   <div>Open tasks <b>{work.get(sel.user_id)?.open ?? 0}</b></div><div>Late <b>{work.get(sel.user_id)?.late ?? 0}</b></div>
                 </div>
                 {mgmt && selKpi && (

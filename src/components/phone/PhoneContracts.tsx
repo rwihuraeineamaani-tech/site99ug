@@ -52,7 +52,7 @@ export default function PhoneContracts<C extends PhoneContract>({
       </div>
       {canWrite && (
         <>
-          <button type="button" onClick={onScan} className="hero-red focus-ring mt-3 flex w-full items-center gap-4 p-4 text-left">
+          <button type="button" onClick={onScan} className="hero-red has-99 small-99 focus-ring mt-3 flex w-full items-center gap-4 p-4 text-left">
             <span className="hero-chip grid h-12 w-12 shrink-0 place-items-center"><ScanLine className="h-6 w-6" aria-hidden /></span>
             <span><strong className="block text-lg font-extrabold leading-tight">Scan a contract</strong><span className="text-sm">Take a photo and it becomes a PDF</span></span>
           </button>

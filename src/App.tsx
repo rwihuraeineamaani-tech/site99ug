@@ -1,3 +1,4 @@
+import { useLayoutEffect } from "react";
 import { AppLayout } from "@/components/system/AppShell";
 import RelationsOverview from "./pages/app/Relations";
 import TalentPage from "./pages/app/Talent";
@@ -66,7 +67,6 @@ import OpsOverview from "./pages/app/ops/Overview.tsx";
 import OpsPeople from "./pages/app/ops/People.tsx";
 import OpsWorkload from "./pages/app/ops/Workload.tsx";
 import OpsDeadlines from "./pages/app/ops/Deadlines.tsx";
-import OpsAttendance from "./pages/app/ops/Attendance.tsx";
 import OpsWeeklyReport from "./pages/app/ops/WeeklyReport.tsx";
 import OpsAnnouncements from "./pages/app/ops/Announcements.tsx";
 import FinishedVideos from "./pages/app/FinishedVideos.tsx";
@@ -370,14 +370,8 @@ const AnimatedRoutes = () => {
             </RequireRole>
           }
         />
-        <Route
-          path="/app/ops/attendance"
-          element={
-            <RequireRole gate="ops">
-              <OpsAttendance />
-            </RequireRole>
-          }
-        />
+        <Route path="/app/ops/attendance" element={<Navigate to="/app/ops" replace />} />
+        <Route path="/app/attendance" element={<Navigate to="/app/ops" replace />} />
         <Route
           path="/app/ops/report"
           element={
@@ -569,6 +563,12 @@ const AnimatedRoutes = () => {
   );
 };
 
+/** The signed-in app is drawn a little smaller than the public website. */
+function AppSize() {
+  const { pathname } = useLocation(), inApp = /^\/(app|portal|talent-portal)(\/|$)/.test(pathname);
+  useLayoutEffect(() => { document.documentElement.classList.toggle("app-size", inApp); }, [inApp]);
+  return null;
+}
 /** Older alerts point at /app/post. The whole post now lives on one page. */
 function PostDoor() { const { id } = useParams(); return <Navigate to={`/app/content/${id}`} replace />; }
 
@@ -586,6 +586,7 @@ const App = () => (
       <Toaster />
       <Sonner />
       <BrowserRouter>
+        <AppSize />
         <RolesProvider>
         <ScrollToTop />
         <AnimatedRoutes />

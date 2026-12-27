@@ -3,7 +3,6 @@ import { Link } from "react-router-dom";
 import { ArrowLeftRight, Banknote, Check, Hash, Plus, ReceiptText, type LucideIcon } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
-import ClockInCard from "@/components/dashboard/ClockInCard";
 import PushPromptBanner from "@/components/dashboard/PushPromptBanner";
 import { OnboardingSignoffs } from "@/components/residents/OnboardingPanel";
 import Scene from "@/components/phone/Scene";
@@ -42,7 +41,7 @@ export function NeedsYou({ rows, today }: { rows: Row[]; today: string }) {
       <ul className="no-scrollbar -mx-4 -mb-5 flex snap-x snap-mandatory scroll-pl-4 gap-3 overflow-x-auto px-4 pb-8 pt-1">
         {list.slice(0, 8).map((r, i) => (
           <li key={r.key} className="w-[292px] max-w-[82vw] shrink-0 snap-start">
-            <Link to={r.item?.to ?? "/app/todo"} className={cn("focus-ring flex min-h-[155px] gap-3.5 rounded-xl p-3", i ? "pane text-ink" : "hero-red")}>
+            <Link to={r.item?.to ?? "/app/todo"} className={cn("focus-ring flex min-h-[155px] gap-3.5 rounded-xl p-3", i ? "pane text-ink" : "hero-red has-99")}>
               <Scene kind={r.kind} seed={r.kind === "content" ? r.key : undefined} className="h-[131px] w-[84px]" />
               <span className="flex min-w-0 flex-1 flex-col">
                 <span className="line-clamp-1 text-sm font-semibold">{r.sub ? r.title : "To do"}</span>
@@ -150,7 +149,6 @@ export default function PhoneHome({ userId, items, job, canSeeFinance }: { userI
     <div>
       <OnboardingSignoffs />
       <PushPromptBanner userId={userId} />
-      <ClockInCard userId={userId} look="nudge" />
       <NeedsYou rows={rows} today={today} />
       <MyTodos mine={mine} today={today} />
       <JobNumbers job={job} canSeeFinance={canSeeFinance} today={today} />
@@ -230,12 +228,11 @@ export function FinanceHome({ userId }: { userId: string | null }) {
   return (
     <div>
       <PushPromptBanner userId={userId} />
-      <ClockInCard userId={userId} look="nudge" />
       <p className="text-sm font-semibold text-ink-soft">Cash today, UGX</p>
       <p className="num text-[44px] font-black leading-[1.05] tracking-[-0.03em] text-ink">{ugx(total)}</p>
       <p className="num mt-1.5 text-sm font-semibold"><span className="money-in">In {ugx(sum("in"))}</span><span className="ml-3 text-ink">Out {ugx(sum("out"))}</span><span className="ml-3 text-ink-soft">this month</span></p>
       <ul className="no-scrollbar -mx-4 -mb-3 flex gap-2.5 overflow-x-auto px-4 pb-6 pt-4">
-        {use.map((a) => <li key={a.id} className="shrink-0"><Link to={`/app/finance/cashbook?account=${a.id}`} className="hero-ink focus-ring block min-w-[126px] px-4 py-3.5"><span className="block text-[13px] font-semibold">{a.name}</span><strong className="num mt-0.5 block text-[17px] font-extrabold">{ugx(bal[a.id] ?? 0)}</strong></Link></li>)}
+        {use.map((a) => <li key={a.id} className="shrink-0"><Link to={`/app/finance/cashbook?account=${a.id}`} className="hero-ink has-99 small-99 focus-ring block min-w-[126px] px-4 py-3.5"><span className="block text-[13px] font-semibold">{a.name}</span><strong className="num mt-0.5 block text-[17px] font-extrabold">{ugx(bal[a.id] ?? 0)}</strong></Link></li>)}
       </ul>
       <ul className="grid grid-cols-4 gap-2 pt-1">{quick.map(([l, I, to]) => <li key={l}><Link to={to} className="pane focus-ring flex min-h-[78px] flex-col items-center justify-center gap-1.5 rounded-[9px] text-[13px] font-bold text-ink"><I className="h-[22px] w-[22px]" aria-hidden />{l}</Link></li>)}</ul>
       <h2 className="mb-2 mt-6 text-lg font-extrabold tracking-tight">To do today</h2>
