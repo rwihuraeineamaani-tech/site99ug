@@ -1,9 +1,12 @@
 import AttachFile from "@/components/system/AttachFile";
 import EntryForm, { type EntryStart } from "@/components/finance/EntryForm";
-import { EditEntry, SortAccountsLoader } from "@/components/finance/EntryFix";
+import { EditEntry, moveLines, SortAccountsLoader } from "@/components/finance/EntryFix";
 import { accountHint, balanceBefore, balancesNow, everyRow, loadAccounts, type Account, type Move } from "@/lib/accounts";
 import type { PastEntry } from "@/lib/entries";
-import CashbookSheet, { type SheetLine } from "@/components/finance/CashbookSheet";
+import CashMonth from "@/components/finance/CashMonth";
+import { categoriesFor, planChange, toRow, whyNot, type CashField } from "@/lib/cashEdit";
+import { logActivity } from "@/lib/activity";
+import CashbookSheet, { type Choices, type SheetLine } from "@/components/finance/CashbookSheet";
 import { missingReceipts } from "@/lib/receipts";
 import PhoneCashbook, { type PhoneBookFilter } from "@/components/phone/PhoneCashbook";
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -313,10 +316,31 @@ export default function Cashbook() {
         what: r.note ?? "", category: catLabel(r.category), account: acct[r.wallet_id] ?? "", in: isIn ? r.amount_ugx : null, out: isIn ? null : r.amount_ugx, balance: l.balance, matched: l.matched,
         receipt: l.hasReceipt ? "yes" : l.needsReceipt ? "missing" : "not needed", tid: x.tid ?? "", reference: r.reference || txn?.txn_ref || "",
         invoice: r.invoice_id ? invoices.find((i) => i.id === r.invoice_id)?.number ?? "Draft" : "", contract: deal ? contractLabel(deal) : "", reversal: !!r.reverses_id, fromBoard: !!r.transaction_id,
+        iso: r.entry_date.slice(0, 10), dir: r.direction, cat: r.category, wallet: r.wallet_id, owner: r.resident_id ? `r:${r.resident_id}` : r.project_id ? `p:${r.project_id}` : "",
+        client: residents.find((c) => c.id === r.resident_id)?.name ?? projects.find((c) => c.id === r.project_id)?.title ?? "",
       };
     });
-  }, [rows, phone, wallets, txns, contracts, invoices]);
+  }, [rows, phone, wallets, txns, contracts, invoices, residents, projects]);
   const byId = (id: string) => rows.find((x) => x.id === id);
+  const sheetChoices = useMemo<Choices>(() => ({
+    category: (dir) => categoriesFor(dir).map((c) => ({ v: c, label: catLabel(c), hint: dir === "in" ? undefined : spendChip(spendKind(c)) })),
+    account: wallets.filter((w) => w.active).map((w) => ({ v: w.id, label: w.name, dot: w.color || undefined })),
+    client: [{ v: "", label: "None" }, ...residents.map((r) => ({ v: `r:${r.id}`, label: r.name, hint: "Client", group: "Clients" })), ...projects.map((r) => ({ v: `p:${r.id}`, label: r.title, hint: "Project", group: "Projects" }))],
+  }), [wallets, residents, projects]);
+  /** Changes one thing on one or many lines from the sheet, under the same rules as the edit form. */
+  const changeLines = async (ids: string[], field: CashField, value: string): Promise<boolean> => {
+    const list = rows.filter((r) => ids.includes(r.id)), plan = planChange(list, field, value, wallets);
+    if (!plan.ids.length) { toast.error(plan.left[0] ?? "Nothing to change."); return false; }
+    if (!(await requirePin())) return false;
+    try {
+      if (field === "matched") for (const id of plan.ids) { const { error } = await supabase.rpc("set_entry_reconciled", { _id: id, _on: value === "Yes" }); if (error) throw new Error(error.message); }
+      else if (field === "wallet_id") await moveLines(plan.ids, value);
+      else { const { data, error } = await supabase.from("cashbook_entries").update(toRow(field, value) as never).in("id", plan.ids).select("id"); if (error || (data?.length ?? 0) < plan.ids.length) throw new Error(error?.message ?? "Some lines were not changed. Only Finance and Co-founders can do this."); }
+      if (field !== "matched") await logActivity({ action: "entry_edited", summary: plan.ids.length === 1 ? `Changed cashbook line ${list.find((r) => r.id === plan.ids[0])?.doc_number ?? ""}` : `Changed ${plan.ids.length} cashbook lines`, entityType: "cashbook_entry", entityId: plan.ids.length === 1 ? plan.ids[0] : undefined, detail: { field, to: value, before: list.filter((r) => plan.ids.includes(r.id)).map((r) => ({ id: r.id, value: field === "owner" ? r.resident_id ?? r.project_id : (r as unknown as Record<string, unknown>)[field] })) } });
+      if (plan.left.length) toast.warning(`${plan.ids.length} changed, ${plan.left.length} left as they were. ${plan.left[0]}`); else toast.success(plan.ids.length === 1 ? "Saved." : `${plan.ids.length} lines changed.`);
+      return true;
+    } catch (x) { toast.error((x as Error).message); return false; } finally { await load(); }
+  };
   const phoneShown = phone.lines.filter((l) =>
     phoneFilter === "all" ? true : phoneFilter === "open" ? !l.matched : phoneFilter === "norec" ? l.needsReceipt : l.dir === phoneFilter,
   );
@@ -417,6 +441,7 @@ export default function Cashbook() {
       )}
       <div className="md:hidden">
         <PhoneCashbook
+          calendar={<CashMonth key={month} compact month={month} lines={sheet} canLog={canLog} onNew={(date) => setEntry({ mode: "out", accountId, date })} onEdit={(id) => setEditing(byId(id) ?? null)} />}
           month={month}
           onMonth={setMonth}
           closing={phone.closing}
@@ -442,7 +467,7 @@ export default function Cashbook() {
             if (r) await addReceipt(r, f);
           }}
         />
-        <button type="button" className="tab-btn focus-ring mt-4 w-full" onClick={() => setFull(true)}><Maximize2 className="h-4 w-4" aria-hidden /> Open the sheet full screen</button>
+        <button type="button" className="tab-btn focus-ring mt-2 w-full" onClick={() => setFull(true)}><Maximize2 className="h-4 w-4" aria-hidden /> Open the sheet full screen</button>
         <button className="tab-btn focus-ring mb-5 mt-2 w-full" onClick={() => setFullBook((v) => !v)} aria-expanded={fullBook}>
           {fullBook ? "Hide totals and tax" : "Totals, tax and month end"}
         </button>
@@ -450,6 +475,7 @@ export default function Cashbook() {
       <div className={full ? undefined : "max-md:hidden"}>
         <CashbookSheet
           full={full} onFull={setFull}
+          choices={sheetChoices} can={(id, f) => { const r = byId(id); return r ? whyNot(r, f, f === "counterparty_name" ? r.counterparty_name || "-" : "", wallets) : "That line has gone."; }} onChange={changeLines} onNewOn={(date) => setEntry({ mode: "out", accountId, date })}
           month={month} onMonth={setMonth} lines={sheet} opening={opening} canLog={canLog} canLink={canLink}
           showTotals={showTotals} showHelp={showHelp} onTotals={() => setShowTotals((v) => !v)} onHelp={() => setShowHelp((v) => !v)}
           title={account ? account.name : "All accounts"} onNew={() => setEntry({ mode: "out", accountId })} onMove={() => setEntry({ mode: "move", accountId })} onEdit={(id) => setEditing(byId(id) ?? null)} onSort={() => setSorting(true)} onMatch={toggleMatched} onExport={exportCsv}

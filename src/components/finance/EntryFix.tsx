@@ -18,7 +18,7 @@ const cap = "block text-sm font-semibold text-ink-soft";
 export const stuck = (e: FixEntry) => (e.transfer_group_id ? "This is a move between accounts. Reverse it and move the money again." : e.charge_for_id ? "This charge follows its payment. Change the payment instead." : e.reconciled_at ? "This line is matched to a statement. Unmatch it first." : null);
 
 /** Moves lines, and any charge that belongs to them, to another account. Everything in one go is saved together. */
-async function moveLines(ids: string[], wallet: string) {
+export async function moveLines(ids: string[], wallet: string) {
   const list = ids.join(",");
   const { data, error } = await supabase.from("cashbook_entries").update({ wallet_id: wallet }).or(`id.in.(${list}),charge_for_id.in.(${list})`).select("id");
   if (error || (data?.length ?? 0) < ids.length) throw new Error(error?.message ?? "Some lines were not changed. Only Finance and Co-founders can do this.");

@@ -1,3 +1,4 @@
+import { useState, type ReactNode } from "react";
 import AttachFile from "@/components/system/AttachFile";
 import { cn } from "@/lib/utils";
 import { PhoneButton, PhoneChips, PhoneEmpty, PhoneHeading, PhoneHero, PhoneTag, ugx } from "./kit";
@@ -7,7 +8,7 @@ export type PhoneBookFilter = "all" | "in" | "out" | "open" | "norec";
 
 /** The cashbook on a phone: money today, one card for each line, tick to match, add a receipt. */
 export default function PhoneCashbook({
-  month, onMonth, closing, inn, out, entries, filter, onFilter, counts, canLog, onLog, onMove, onEdit, account, onMatch, onReceipt, onAttach,
+  month, onMonth, closing, inn, out, entries, filter, onFilter, counts, canLog, onLog, onMove, onEdit, account, onMatch, onReceipt, onAttach, calendar,
 }: {
   month: string;
   onMonth: (m: string) => void;
@@ -26,7 +27,10 @@ export default function PhoneCashbook({
   onMatch: (id: string, on: boolean) => void;
   onReceipt: (id: string) => void;
   onAttach: (id: string, f: File) => Promise<unknown>;
+  /** The month as a calendar. It takes the place of the list when chosen. */
+  calendar: ReactNode;
 }) {
+  const [cal, setCal] = useState(false);
   return (
     <div>
       <PhoneHero label={account ? `${account}, end of this month` : "All accounts, end of this month"} value={`UGX ${ugx(closing)}`} facts={[{ label: "Money in", value: ugx(inn) }, { label: "Money out", value: ugx(out) }]} />
@@ -35,6 +39,8 @@ export default function PhoneCashbook({
         <PhoneChips<PhoneBookFilter> label="Show" value={filter} onChange={onFilter} options={[{ value: "all", label: "All" }, { value: "in", label: "In" }, { value: "out", label: "Out" }, { value: "open", label: `Not matched ${counts.open}` }, { value: "norec", label: `No receipt ${counts.norec}` }]} />
       </div>
       <label className="mt-2 block text-sm font-semibold text-ink-soft">Month<input type="month" value={month} onChange={(e) => e.target.value && onMonth(e.target.value)} className="field mt-1 min-h-12 text-base" /></label>
+      <div role="group" aria-label="See it as" className="mt-4 grid grid-cols-2 gap-1 rounded-lg bg-paper-sunken p-1">{(["List", "Calendar"] as const).map((k) => <button key={k} type="button" aria-pressed={cal === (k === "Calendar")} onClick={() => setCal(k === "Calendar")} className={`focus-ring min-h-11 rounded-md text-[15px] font-bold ${cal === (k === "Calendar") ? "bg-paper-raised text-signal shadow-sm" : "text-ink"}`}>{k}</button>)}</div>
+      {cal ? <div className="surface mt-3 overflow-hidden !p-0">{calendar}</div> : <>
       <PhoneHeading hint={canLog ? "Tick what is on the statement" : undefined}>Entries</PhoneHeading>
       {entries.length ? (
         <ul className="surface divide-y divide-rule px-4">
@@ -66,7 +72,7 @@ export default function PhoneCashbook({
         </ul>
       ) : (
         <PhoneEmpty>No entries here.</PhoneEmpty>
-      )}
+      )}</>}
     </div>
   );
 }

@@ -27,12 +27,12 @@ export function calculate(text: string, cell: CellReader): number {
   const args = () => {
     const out: (number | string | null)[] = [];
     do {
-      const r = eat(/^([A-K])(\d{1,5}):([A-K])(\d{1,5})(?=[,)])/);
+      const r = eat(/^([A-M])(\d{1,5}):([A-M])(\d{1,5})(?=[,)])/);
       if (r) {
         const a = r[1].charCodeAt(0), b = r[3].charCodeAt(0), x = +r[2], y = +r[4];
         for (let c = Math.min(a, b); c <= Math.max(a, b); c++) for (let n = Math.min(x, y); n <= Math.min(Math.max(x, y), Math.min(x, y) + 5000); n++) out.push(cell(String.fromCharCode(c), n));
       } else {
-        const s = eat(/^([A-K])(\d{1,5})(?=[,)])/);
+        const s = eat(/^([A-M])(\d{1,5})(?=[,)])/);
         out.push(s ? cell(s[1], +s[2]) : sum());
       }
     } while (eat(/^,/));
@@ -43,7 +43,7 @@ export function calculate(text: string, cell: CellReader): number {
     let m = eat(/^([A-Z]+)\(/);
     if (m) { const f = FNS[m[1]]; if (!f) throw bad(); const v = f(args()); if (!eat(/^\)/)) throw bad(); return v; }
     if (eat(/^\(/)) { const v = sum(); if (!eat(/^\)/)) throw bad(); return v; }
-    if ((m = eat(/^([A-K])(\d{1,5})/))) { const v = cell(m[1], +m[2]); if (typeof v === "string") throw new Error(`${m[0]} is words, not an amount.`); return v ?? 0; }
+    if ((m = eat(/^([A-M])(\d{1,5})/))) { const v = cell(m[1], +m[2]); if (typeof v === "string") throw new Error(`${m[0]} is words, not an amount.`); return v ?? 0; }
     if ((m = eat(/^\d+(\.\d+)?/))) { const v = Number(m[0]); return eat(/^%/) ? v / 100 : v; }
     throw bad();
   };

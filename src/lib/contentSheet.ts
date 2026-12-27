@@ -1,5 +1,5 @@
 import type { Item } from "@/hooks/useStudio";
-import { POST_WINDOWS, contentKind } from "@/lib/contentFlow";
+import { PLATFORMS, POST_WINDOWS, contentKind } from "@/lib/contentFlow";
 import { buildMetrics, readNumber, toByPlatform } from "@/lib/contentMetrics";
 import { postDay, postTime, webLink } from "@/lib/studio";
 
@@ -17,7 +17,7 @@ export const windowTime = (key: string) => { const w = POST_WINDOWS.find((x) => 
 
 export type Num = "views" | "likes" | "comments" | "shares" | "reposts" | "avg_watch_time";
 export const NUMS: { k: Num; l: string }[] = [{ k: "views", l: "Views" }, { k: "likes", l: "Likes" }, { k: "comments", l: "Comments" }, { k: "shares", l: "Shares" }, { k: "reposts", l: "Reposts" }, { k: "avg_watch_time", l: "Watch time (s)" }];
-export type Col = { id: string; l: string; group: string; w: number; kind: "date" | "status" | "text" | "window" | "type" | "long" | "link" | "num" | "rate"; app?: string; num?: Num };
+export type Col = { id: string; l: string; group: string; w: number; kind: "date" | "status" | "text" | "window" | "type" | "long" | "link" | "num" | "rate" | "apps" | "person"; app?: string; num?: Num };
 /** The columns of the calendar: the same as the shared Google Sheet, with one block of numbers for each app. */
 export function columns(apps: string[], readyBy: boolean): Col[] {
   return [
@@ -26,6 +26,8 @@ export function columns(apps: string[], readyBy: boolean): Col[] {
     { id: "drive", l: "Drive link", group: "Links", w: 112, kind: "link" }, ...apps.map((a): Col => ({ id: `link:${a}`, l: `${a} link`, group: "Links", w: 122, kind: "link", app: a })),
     ...apps.flatMap((a): Col[] => [...NUMS.map((n): Col => ({ id: `${a}:${n.k}`, l: n.l, group: a, w: n.k === "avg_watch_time" ? 104 : 82, kind: "num", app: a, num: n.k })), { id: `${a}:rate`, l: "Engagement", group: a, w: 98, kind: "rate", app: a }]),
     { id: "notes", l: "Notes", group: "Notes", w: 220, kind: "long" },
+    /* Last, so a row copied from the Google Sheet still lines up. */
+    { id: "apps", l: "Posting on", group: "Team", w: 168, kind: "apps" }, { id: "editor", l: "Editor", group: "Team", w: 150, kind: "person" },
   ];
 }
 export const linkOf = (i: Pick<Item, "posted_links">, app: string) => { const l = i.posted_links.find((x) => x.startsWith(`${app}: `)); return l ? l.slice(app.length + 2) : ""; };
@@ -49,6 +51,8 @@ export function value(i: Item, c: Col): string {
     case "caption": return i.client_caption || i.caption_suggestions || "";
     case "drive": return i.edit_file_url ?? "";
     case "notes": return i.notes ?? "";
+    case "apps": return i.platforms.join(", ");
+    case "editor": return "";
   }
   if (c.kind === "link") return linkOf(i, c.app as string);
   const n = toByPlatform(i.metrics, i.platforms)[c.app as string];
@@ -128,6 +132,12 @@ export function toSave(i: Item, c: Col, text: string, month: string): Record<str
   if (c.id === "ready") { const d = t ? readDay(t, month) : null; if (t && !d) throw new Error("That is not a date. Try 30 Oct."); return { ready_by: d }; }
   if (c.id === "caption") return i.client_caption ? { client_caption: t || null } : { caption_suggestions: t || null };
   if (c.id === "notes") return { notes: t || null };
+  if (c.id === "editor") throw new Error("Choose the editor from the list.");
+  if (c.id === "apps") {
+    const want = t.split(/[,/+]/).map((x) => x.trim()).filter(Boolean), l = want.map((x) => PLATFORMS.find((p) => p.toLowerCase() === x.toLowerCase()));
+    if (l.some((x) => !x)) throw new Error("Use app names, like Instagram, TikTok.");
+    return { platforms: [...new Set(l)] };
+  }
   if (c.kind === "link") {
     const u = t ? webLink(t) : null;
     if (t && !u) throw new Error("That is not a web link.");

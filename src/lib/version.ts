@@ -3,6 +3,21 @@ export type Release = { version: string; date: string; title: string; notes: str
 
 export const RELEASES: Release[] = [
   {
+    version: "3.4.1",
+    date: "2026-12-27",
+    title: "Calendars and dropdowns in both sheets",
+    notes: [
+      "The content calendar and the cashbook each have a Calendar view next to the sheet, on a computer and on a phone.",
+      "In the content calendar, drag a post to another day to move it, or press + on a day to add one. Shoot days show too.",
+      "Status, window, type, apps and editor are dropdowns you can type in to find. So are the cashbook's category, account, client and matched.",
+      "Press a column heading to order it, show only some values, or hide it.",
+      "Press row numbers to pick several rows, then change them all at once. Ctrl+D copies one cell down them.",
+      "Repeat makes the same post every week, for quiz nights and Tax Free Tuesdays.",
+      "In the cashbook you can fix who, what for and the transaction ID in the cell. Amounts and dates still never change, and Undo is under Rows.",
+      "Picked cashbook lines add up at the top.",
+    ],
+  },
+  {
     version: "3.4.0",
     date: "2026-12-27",
     title: "Shoot days, equipment and talent, rebuilt",
