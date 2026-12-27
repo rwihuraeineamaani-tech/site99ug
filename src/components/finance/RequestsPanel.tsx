@@ -42,6 +42,7 @@ export default function RequestsPanel({
   const [rows, setRows] = useState<CashRequest[]>([]);
   const [names, setNames] = useState<Record<string, string>>({});
   const [residents, setResidents] = useState<{ id: string; name: string }[]>([]);
+  const [dropped, setDropped] = useState<Set<string>>(new Set());
   const [loading, setLoading] = useState(true);
   const [view, setView] = useState<"waiting" | "all" | "done" | "mine">("waiting");
   const [busy, setBusy] = useState(false);
@@ -55,11 +56,14 @@ export default function RequestsPanel({
   const [file, setFile] = useState<File | null>(null);
 
   const load = async () => {
-    const [{ data: reqs }, { data: team }, { data: res }] = await Promise.all([
+    const [{ data: reqs }, { data: team }, { data: res }, { data: gone }] = await Promise.all([
       supabase.from("cash_requests").select("*").order("created_at", { ascending: false }),
       supabase.from("team_members").select("user_id, display_name, email"),
       supabase.rpc("resident_options"),
+      supabase.from("invoices").select("cash_request_id").eq("status", "void").not("cash_request_id", "is", null),
     ]);
+    /* Finance cancelled the bill, so an approved request will not be paid. */
+    setDropped(new Set((gone ?? []).map((g) => g.cash_request_id as string)));
     setRows((reqs as CashRequest[]) ?? []);
     const map: Record<string, string> = {};
     (team ?? []).forEach((t) => {
@@ -108,7 +112,7 @@ export default function RequestsPanel({
     setFile(null);
     setAsking(false);
     setView("mine");
-    toast.success("Sent to the Managing Director.");
+    toast.success("Sent for approval.");
     load();
     onChanged?.();
   };
@@ -141,11 +145,11 @@ export default function RequestsPanel({
   };
 
   const mineToDo = (r: CashRequest) => (r.status === "submitted" && isMd) || (r.status === "md_approved" && isFounder);
-  const waiting = rows.filter(mineToDo), cleared = rows.filter((r) => r.status === "approved");
+  const waiting = rows.filter(mineToDo), cleared = rows.filter((r) => r.status === "approved" && !dropped.has(r.id));
   const TABS = [
     ...(isMd ? [["waiting", "Your decision", waiting] as const] : []),
-    ["all", canSeeFinance || isLeadership || isMd ? "Everyone" : "Open", rows.filter((r) => ["submitted", "md_approved", "approved"].includes(r.status))] as const,
-    ["done", "Finished", rows.filter((r) => ["paid", "declined"].includes(r.status))] as const,
+    ["all", canSeeFinance || isLeadership || isMd ? "Everyone" : "Open", rows.filter((r) => ["submitted", "md_approved", "approved"].includes(r.status) && !dropped.has(r.id))] as const,
+    ["done", "Finished", rows.filter((r) => ["paid", "declined"].includes(r.status) || dropped.has(r.id))] as const,
     ["mine", "What you asked for", rows.filter((r) => r.requester === userId)] as const,
   ];
   const tab = TABS.find((x) => x[0] === view) ?? TABS[0];
@@ -160,7 +164,7 @@ export default function RequestsPanel({
       </div>
       {isStaff && asking && (
         <div className="mb-3.5">
-          <p className="mb-2 text-sm text-ink-soft">It goes to the Managing Director, then a founder, then Finance pays it.</p>
+          <p className="mb-2 text-sm text-ink-soft">A founder approves it, then Finance pays it.</p>
           <div className="surface rounded-2xl p-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <label className="text-sm">
               <span className="eyebrow text-ink-faint">How much (UGX)</span>
@@ -226,8 +230,8 @@ export default function RequestsPanel({
             key: r.id,
             title: r.purpose,
             sub: `${names[r.requester] ?? "Team member"}, ${dayLabel(r.created_at)}${r.needed_on ? `, needed ${dayLabel(r.needed_on)}` : ""}${r.decline_reason ? `. Declined: ${r.decline_reason}` : ""}`,
-            tag: REQUEST_STATUS_LABEL[r.status] ?? r.status,
-            tone: REQUEST_STATUS_TONE[r.status],
+            tag: dropped.has(r.id) ? "Cancelled" : REQUEST_STATUS_LABEL[r.status] ?? r.status,
+            tone: dropped.has(r.id) ? "stop" : REQUEST_STATUS_TONE[r.status],
             amount: r.amount_ugx.toLocaleString("en-GB"),
             action: (
               <>

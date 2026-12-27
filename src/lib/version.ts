@@ -3,6 +3,22 @@ export type Release = { version: string; date: string; title: string; notes: str
 
 export const RELEASES: Release[] = [
   {
+    version: "3.4.5",
+    date: "2026-12-27",
+    title: "Payments rebuilt, and the finance pages put right",
+    notes: [
+      "Payments shows what is overdue, due this week and later, with who asked and who approved.",
+      "Bills that look paid already are matched to the cashbook line that paid them, so nobody pays twice.",
+      "Pick the account and the page asks for the right proof: a transaction ID, a bank reference, or who received the cash. Charges are saved too.",
+      "Paid lists everything that went out, by month, with a payment voucher to print and sign.",
+      "A bill can be cancelled with a reason. Reversing a payment puts its bill back under To pay.",
+      "Look up now searches the cashbook, invoices, bills, requests and loans.",
+      "Monthly bills: holding a bill also takes it off Payments. Budgets shows spending without a cap and can copy last month.",
+      "Supplier bills are approved by a founder or the managing director, not by the person who entered them.",
+      "The Finance menu is grouped by job: paying out, getting paid, keeping it right, reporting and set up.",
+    ],
+  },
+  {
     version: "3.4.4",
     date: "2026-12-27",
     title: "Money alerts open the right line",

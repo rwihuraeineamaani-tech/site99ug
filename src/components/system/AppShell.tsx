@@ -275,21 +275,21 @@ function useNavGroups(nav?: ShellNavItem[]): ShellNavGroup[] {
     ? [
         { to: "/app/finance", label: "Overview", end: true, icon: Wallet },
         { to: "/app/finance/cashbook", label: "Cashbook", icon: BookOpen },
-        { to: "/app/finance/accounts", label: "Accounts", icon: Landmark },
-        { to: "/app/finance/match", label: "Match a statement", icon: FileCheck2 },
-        { to: "/app/finance/production-fund", label: "Production fund", icon: Clapperboard },
-        { to: "/app/finance/old-sheet", label: "Old sheet archive", icon: Archive },
-        { to: "/app/finance/requests", label: "Requests", icon: HandCoins },
+        { to: "/app/finance/requests", label: "Requests", icon: HandCoins, head: "Paying out" },
         { to: "/app/finance/payments", label: "Payments", icon: Banknote },
-        { to: "/app/finance/monthly", label: "This month", icon: CalendarDays },
-        { to: "/app/finance/loans", label: "Loans", icon: Coins },
+        { to: "/app/finance/monthly", label: "Monthly bills", icon: CalendarDays },
+        { to: "/app/finance/production-fund", label: "Production fund", icon: Clapperboard },
+        { to: "/app/finance/invoices", label: "Invoices", icon: ReceiptText, head: "Getting paid" },
+        { to: "/app/finance/accounts", label: "Accounts", icon: Landmark, head: "Keeping it right" },
+        { to: "/app/finance/match", label: "Match a statement", icon: FileCheck2 },
         { to: "/app/finance/budgets", label: "Budgets", icon: PieChart },
-        { to: "/app/finance/invoices", label: "Invoices", icon: ReceiptText },
+        { to: "/app/finance/loans", label: "Loans", icon: Coins },
+        { to: "/app/finance/reports", label: "Reports", icon: BarChart3, head: "Reporting" },
         { to: "/app/finance/filing", label: "Filing", icon: FolderUp },
         { to: "/app/finance/projections", label: "Projections", icon: TrendingUp },
-        { to: "/app/finance/reports", label: "Reports", icon: BarChart3 },
         { to: "/app/finance/lookup", label: "Look up", icon: Search },
-        { to: "/app/finance/office", label: "Finance office", icon: Building2 },
+        { to: "/app/finance/office", label: "Finance office", icon: Building2, head: "Set up" },
+        { to: "/app/finance/old-sheet", label: "Old sheet archive", icon: Archive },
         { to: "/app/sops?dept=finance", label: "SOPs", icon: BookMarked }
       ]
     : [...(has("creative_director", "strategist") ? [{ to: "/app/finance/production-fund", label: "Production fund", icon: HandCoins }] : []), { to: "/app/finance/requests", label: "Requests", icon: HandCoins }, { to: "/app/sops?dept=finance", label: "SOPs", icon: BookMarked }];
@@ -413,6 +413,7 @@ function ShellSidebar({ groups, compact = false, homeTo }: { groups: ShellNavGro
                     const Icon = item.icon ?? LayoutDashboard;
                     return (
                       <SidebarMenuItem key={`${item.to}-${item.label}`}>
+                        {item.head && !collapsed && <p className="px-3 pb-0.5 pt-2.5 text-xs font-semibold text-ink-soft">{item.head}</p>}
                         <SidebarMenuButton asChild isActive={active} tooltip={item.label}>
                           <Link
                             to={item.to}

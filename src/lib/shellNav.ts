@@ -1,7 +1,7 @@
 /** Shared menu shapes and phone bar rules. Phone and desktop both read the same groups. */
 import type { LucideIcon } from "lucide-react";
 
-export type ShellNavItem = { to: string; label: string; end?: boolean; icon?: LucideIcon; badge?: number };
+export type ShellNavItem = { to: string; label: string; end?: boolean; icon?: LucideIcon; badge?: number; /** A small heading above this item, for long sections. */ head?: string };
 export type ShellNavGroup = { label: string; items: ShellNavItem[] };
 
 export function itemIsActive(item: ShellNavItem, pathname: string, search: string) {

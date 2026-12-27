@@ -80,7 +80,7 @@ const emptyDraft = (direction: InvoiceDirection): Draft => ({
 
 export default function Invoices() {
   const { require: requirePin } = useFinanceLock();
-  const { canSeeFinance, has } = useMyRoles();
+  const { canSeeFinance, has, userId } = useMyRoles();
   const [searchParams] = useSearchParams();
   const [tab, setTab] = useState<InvoiceDirection>(searchParams.get("tab") === "in" ? "in" : "out");
   const [rows, setRows] = useState<Invoice[]>([]);
@@ -271,9 +271,9 @@ export default function Invoices() {
   };
 
   const setStatus = async (inv: Invoice, status: InvoiceStatus) => {
-    const patch: { status: InvoiceStatus; sent_at?: string; approved_at?: string } = { status };
+    const patch: { status: InvoiceStatus; sent_at?: string; approved_at?: string; approved_by?: string } = { status };
     if (status === "sent") patch.sent_at = new Date().toISOString();
-    if (status === "approved") patch.approved_at = new Date().toISOString();
+    if (status === "approved") { patch.approved_at = new Date().toISOString(); if (userId) patch.approved_by = userId; }
 
     const { error } = await supabase.from("invoices").update(patch).eq("id", inv.id);
     if (error) return toast.error(error.message);
@@ -378,7 +378,8 @@ export default function Invoices() {
   };
 
   if (!canSeeFinance) return null;
-  const canApprove = has("admin", "founder", "managing_director", "finance_ops");
+  /* Whoever enters a bill does not approve it: Finance enters and pays, leadership approves. */
+  const canApprove = has("admin", "founder", "managing_director");
 
   return (
     <FinancePage
@@ -748,6 +749,7 @@ export default function Invoices() {
                       )}
                     </>
                   )}
+                  {inv.direction === "in" && inv.status === "draft" && !canApprove && <span className="self-center text-sm text-ink-soft">A founder approves this next.</span>}
                   {inv.direction === "in" && inv.status === "draft" && canApprove && (
                     <button className={pill} onClick={() => setStatus(inv, "approved")}>
                       Approve for payment

@@ -5,7 +5,7 @@ export default function FinanceLookup() {
   return (
     <FinancePage
       title="Look up."
-      lede="Find any payment by reference, name, invoice or transaction id."
+      lede="Find any money by name, amount, transaction ID or number."
       path="/app/finance/lookup"
     >
       <LookupPanel />

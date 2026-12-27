@@ -30,8 +30,8 @@ export const EXPENSE_CATEGORIES = [
 export const PAY_METHODS = ["MTN MoMo", "Airtel Money", "Bank transfer", "Cash", "Card"];
 
 export const REQUEST_STATUS_LABEL: Record<string, string> = {
-  submitted: "Waiting on the MD",
-  md_approved: "Waiting on a founder",
+  submitted: "Waiting for approval",
+  md_approved: "Waiting for a founder",
   approved: "Cleared for payment",
   paid: "Paid",
   declined: "Declined",

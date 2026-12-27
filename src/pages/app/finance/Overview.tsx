@@ -33,14 +33,14 @@ export default function FinanceOverview() {
       const [b, s, r, rec, inv] = await Promise.all([
         Promise.all([loadAccounts(), loadMoves()]),
         supabase.rpc("finance_month_summary", { _month: `${month}-01` }),
-        supabase.from("cash_requests").select("amount_ugx, status").in("status", ["pending", "md_approved"]),
+        supabase.from("cash_requests").select("amount_ugx, status").in("status", ["submitted", "md_approved"]),
         supabase.from("recurring_payments").select("amount_ugx").eq("active", true),
         supabase.from("invoices").select("id, party_name, category, direction, total_ugx, amount_paid_ugx, status").not("status", "in", "(paid,void)"),
       ]);
       const open = (inv.data as { id: string; party_name: string; category: string; direction: string; status: string; total_ugx: number | null; amount_paid_ugx: number | null }[]) ?? [];
       setOwed(open.filter((x) => x.direction === "out" && x.status !== "draft").reduce((t, x) => t + Math.max(0, (x.total_ugx ?? 0) - (x.amount_paid_ugx ?? 0)), 0));
       setToPay(open.filter((x) => x.direction === "in" && ["approved", "part_paid"].includes(x.status)).map((x) => ({ id: x.id, party_name: x.party_name, category: x.category, left: Math.max(0, (x.total_ugx ?? 0) - (x.amount_paid_ugx ?? 0)) })));
-      const due = open.filter((x) => x.direction === "in").map((x) => Math.max(0, (x.total_ugx ?? 0) - (x.amount_paid_ugx ?? 0))).filter(Boolean);
+      const due = open.filter((x) => x.direction === "in" && ["approved", "part_paid"].includes(x.status)).map((x) => Math.max(0, (x.total_ugx ?? 0) - (x.amount_paid_ugx ?? 0))).filter(Boolean);
       setBills({ owed: due.reduce((a, x) => a + x, 0), count: due.length });
       setBalances(b[0].filter((a) => a.active).map((a) => ({ wallet_id: a.id, wallet_name: a.name, balance: balanceBefore(a, b[1]) })));
       setRows((s.data as Row[]) ?? []);
@@ -89,7 +89,7 @@ export default function FinanceOverview() {
         <Metric label="Money we have today" value={money(total)} hint="UGX, all accounts" />
         <Metric label={`Money in, ${name}`} value={money(inn)} />
         <Metric label={`Money out, ${name}`} value={money(out)} hint={`${inn - out < 0 ? "Down" : "Up"} ${money(Math.abs(inn - out))} so far`} />
-        <Link to="/app/finance/invoices?tab=in" className="focus-ring block rounded-xl"><Metric label="Bills to pay" value={money(bills.owed)} hint={bills.count ? `${bills.count} not paid yet` : "Every bill is paid"} tone={bills.owed ? "signal" : "default"} /></Link>
+        <Link to="/app/finance/payments" className="focus-ring block rounded-xl"><Metric label="Bills to pay" value={money(bills.owed)} hint={bills.count ? `${bills.count} not paid yet` : "Every bill is paid"} tone={bills.owed ? "signal" : "default"} /></Link>
       </div>
 
       <section className="surface mb-3.5 overflow-hidden !p-0">
@@ -130,7 +130,7 @@ export default function FinanceOverview() {
             </div>
           </Link>
           <Link to="/app/finance/monthly" className="surface card-lift rounded-sm p-5 block">
-            <div className="eyebrow text-ink-faint">Monthly run</div>
+            <div className="eyebrow text-ink-faint">Monthly bills</div>
             <div className="display text-2xl mt-2">Build and approve</div>
             <div className="mt-1 text-[11px] text-ink-soft"><Money amount={recurring} /> repeats each month</div>
           </Link>

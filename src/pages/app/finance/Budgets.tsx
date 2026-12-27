@@ -18,7 +18,7 @@ export default function Budgets() {
   const [budgets, setBudgets] = useState<Budget[]>([]);
   const [spend, setSpend] = useState<Row[]>([]);
   const [category, setCategory] = useState(EXPENSE_CATEGORIES[0]);
-  const [cap, setCap] = useState("");
+  const [capText, setCap] = useState("");
   const [busy, setBusy] = useState(false);
 
   const load = useCallback(async () => {
@@ -35,7 +35,7 @@ export default function Budgets() {
   }, [load]);
 
   const save = async () => {
-    const amt = Math.round(Number(cap));
+    const amt = Math.round(Number(capText.replace(/[^\d]/g, "")));
     if (!amt || amt <= 0) return toast.error("Put in a cap first.");
     setBusy(true);
     const { error } = await supabase
@@ -54,7 +54,20 @@ export default function Budgets() {
     load();
   };
 
-  const spentOn = (c: string) => Number(spend.find((s) => s.category === c)?.money_out ?? 0);
+  /* Money that came back on the same category, such as a reversal, is taken off. */
+  const spentOn = (c: string) => { const r = spend.find((s) => s.category === c); return Math.max(0, Number(r?.money_out ?? 0) - Number(r?.money_in ?? 0)); };
+  const loose = spend.map((s) => s.category).filter((c) => c !== "transfer" && !budgets.some((b) => b.category === c) && spentOn(c) > 0).sort((a, b) => spentOn(b) - spentOn(a));
+  const cap = budgets.reduce((a, b) => a + b.cap_ugx, 0), usedAll = budgets.reduce((a, b) => a + spentOn(b.category), 0);
+  const copyLast = async () => {
+    const [y, m] = month.split("-").map(Number), prev = new Date(Date.UTC(y, m - 2, 1)).toISOString().slice(0, 10);
+    const { data, error } = await supabase.from("budgets").select("category, cap_ugx").eq("month", prev);
+    if (error) return toast.error(error.message);
+    const add = (data ?? []).filter((x) => !budgets.some((b) => b.category === x.category));
+    if (!add.length) return toast(data?.length ? "This month already has all of last month's caps." : "Last month has no caps to copy.");
+    const put = await supabase.from("budgets").insert(add.map((x) => ({ month: `${month}-01`, category: x.category, cap_ugx: x.cap_ugx })));
+    if (put.error) return toast.error(put.error.message);
+    toast.success(`${add.length} ${add.length === 1 ? "cap" : "caps"} copied.`); load();
+  };
 
   return (
     <FinancePage title="Budgets." lede="A monthly cap per category, and how close you are to it." path="/app/finance/budgets">
@@ -78,17 +91,18 @@ export default function Budgets() {
           </label>
           <label className="text-xs">
             <span className="eyebrow text-ink-faint">Cap (UGX)</span>
-            <input className={field} inputMode="numeric" value={cap} onChange={(e) => setCap(e.target.value)} />
+            <input className={field} inputMode="numeric" value={capText} onChange={(e) => setCap(e.target.value)} />
           </label>
           <button className={solid} onClick={save} disabled={busy}>
             {busy ? "Saving…" : "Save cap"}
           </button>
+          <button type="button" className="tab-btn focus-ring" onClick={() => void copyLast()}>Copy last month</button>
         </div>
         </AddFold>
       </section>
 
       <section>
-        <SectionHeading index="02" title="How you're tracking" />
+        <SectionHeading index="02" title="How you're tracking" hint={cap ? `${usedAll.toLocaleString("en-GB")} of ${cap.toLocaleString("en-GB")} used` : undefined} />
         <div className="rule-t">
           {budgets.map((b) => {
             const used = spentOn(b.category);
@@ -117,6 +131,7 @@ export default function Budgets() {
           })}
           {!budgets.length && <p className="py-6 text-sm text-ink-soft">No caps set for this month.</p>}
         </div>
+        {loose.length > 0 && <div className="surface mt-6 overflow-hidden !p-0"><h3 className="px-4 py-3.5 text-lg font-extrabold tracking-tight">Spent without a cap</h3><ul className="divide-y divide-rule border-t border-rule">{loose.map((c) => <li key={c} className="flex min-h-12 items-center gap-3 px-4 py-2 text-[15px]"><span className="min-w-0 flex-1 font-semibold">{catLabel(c)}</span><Money amount={spentOn(c)} className="font-bold" /><button type="button" className="tab-btn focus-ring" onClick={() => { setCategory(c); setCap(String(spentOn(c))); window.scrollTo({ top: 0, behavior: "smooth" }); }}>Set a cap</button></li>)}</ul></div>}
       </section>
     </FinancePage>
   );

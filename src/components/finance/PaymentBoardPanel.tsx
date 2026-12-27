@@ -1,365 +1,88 @@
-import ScanField from "@/components/system/ScanField";
-import { PhoneButton, PhoneEmpty, PhoneHeading, PhoneHero, ugx } from "@/components/phone/kit";
-import { useCallback, useEffect, useState } from "react";
+import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { supabase } from "@/integrations/supabase/client";
+import { Ban, FileText, Link2, MoreHorizontal, Printer, Undo2 } from "lucide-react";
 import { toast } from "sonner";
-import { ListCard, Metric, SectionHeading } from "@/components/system";
+import { Panel } from "@/components/chat/pieces";
+import { useFinanceLock } from "@/components/finance/FinanceLock";
+import { LinkMany, LinkOne } from "@/components/finance/LinkPaid";
+import PaySheet from "@/components/finance/PaySheet";
+import { printVoucher } from "@/components/finance/voucher";
+import { StatusChip } from "@/components/system";
 import { useMyRoles } from "@/hooks/useMyRoles";
-import { PAY_METHODS, SOURCE_LABEL, dayLabel } from "@/lib/finance";
+import { usePayables, type Paid } from "@/hooks/usePayables";
+import { supabase } from "@/integrations/supabase/client";
+import { logActivity } from "@/lib/activity";
+import { catLabel, dayLabel } from "@/lib/finance";
+import { today } from "@/lib/entries";
+import { lateBy, when, type Bill, type When } from "@/lib/payables";
+import { cn } from "@/lib/utils";
 
-type Due = {
-  key: string;
-  source_kind: "cash_request" | "run_line" | "loan_disbursement" | "invoice";
-  source_id: string;
-  payee: string;
-  amount: number;
-  what: string;
-};
+const money = (v: number) => v.toLocaleString("en-GB"), ORDER: When[] = ["Overdue", "Next 7 days", "Later", "No date"];
+const row = "focus-ring flex min-h-[52px] w-full items-center gap-3.5 rounded-md px-1 text-left text-base font-semibold text-ink disabled:opacity-50";
 
-type Wallet = { id: string; name: string; kind: string };
-type Approver = { user_id: string; name: string };
-
-
-type Txn = {
-  id: string;
-  txn_ref: string;
-  direction: string;
-  payee_name: string;
-  amount_ugx: number;
-  category: string;
-  method: string | null;
-  method_reference: string | null;
-  invoice_no: string | null;
-  source_kind: string;
-  paid_at: string;
-  reverses_txn_id: string | null;
-};
-
-const field =
-  "mt-1.5 w-full rounded-lg border border-rule bg-paper-raised px-3 py-2 text-sm outline-none press focus:border-signal focus:ring-4 focus:ring-signal/10";
-const pill =
-  "press rounded-full border px-3 py-1.5 text-xs font-semibold focus-ring disabled:opacity-50 border-rule bg-paper-raised";
-
-export default function PaymentBoardPanel({ onChanged }: { onChanged?: () => void }) {
-  const { canSeeFinance, has } = useMyRoles();
-  const isFounder = has("admin", "founder");
-  const [due, setDue] = useState<Due[]>([]);
-  const [txns, setTxns] = useState<Txn[]>([]);
-  const [open, setOpen] = useState<Due | null>(null);
-  const [method, setMethod] = useState(PAY_METHODS[0]);
-  const [reference, setReference] = useState("");
-  const [invoiceNo, setInvoiceNo] = useState("");
-  const [paidOn, setPaidOn] = useState(new Date().toISOString().slice(0, 10));
-  const [file, setFile] = useState<File | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [wallets, setWallets] = useState<Wallet[]>([]);
-  const [walletId, setWalletId] = useState("");
-  const [pin, setPin] = useState("");
-  const [comment, setComment] = useState("");
-  const [approvers, setApprovers] = useState<Approver[]>([]);
-  const [secondUser, setSecondUser] = useState("");
-  const [secondPin, setSecondPin] = useState("");
-  const [threshold, setThreshold] = useState(1_000_000);
-
-  const load = useCallback(async () => {
-    // One path: requests and monthly-run lines raise a bill when approved, so
-    // everything to pay (except loan payouts) is an approved bill.
-    const [{ data: loans }, { data: bills }, { data: tx }] = await Promise.all([
-      supabase.from("loans").select("id, counterparty_name, principal_ugx, status, direction").eq("status", "active"),
-      supabase
-        .from("invoices")
-        .select("id, party_name, total_ugx, amount_paid_ugx, category, number, status, direction, cash_request_id, payment_run_line_id, note")
-        .eq("direction", "in")
-        .in("status", ["approved", "part_paid"]),
-      supabase.from("transactions").select("*").order("paid_at", { ascending: false }).limit(40),
-    ]);
-    const [{ data: team }, { data: wl }, { data: roleRows }, { data: settings }] = await Promise.all([
-      supabase.from("team_members").select("user_id, display_name, email"),
-      supabase.from("wallets").select("id, name, kind").eq("active", true).order("sort"),
-      supabase.from("user_roles").select("user_id, role").in("role", ["admin", "founder", "managing_director"]),
-      supabase.from("finance_settings").select("dual_pin_threshold_ugx").eq("id", 1).maybeSingle(),
-    ]);
-    const names: Record<string, string> = {};
-    (team ?? []).forEach((t) => (names[t.user_id] = t.display_name || t.email || "Team member"));
-    setWallets(((wl as Wallet[]) ?? []));
-    const seen = new Set<string>();
-    setApprovers(
-      ((roleRows as { user_id: string }[]) ?? [])
-        .filter((r) => (seen.has(r.user_id) ? false : (seen.add(r.user_id), true)))
-        .map((r) => ({ user_id: r.user_id, name: names[r.user_id] ?? "Leadership" }))
-    );
-    if (settings?.dual_pin_threshold_ugx) setThreshold(settings.dual_pin_threshold_ugx);
-
-    type Bill = {
-      id: string;
-      party_name: string;
-      total_ugx: number;
-      amount_paid_ugx: number;
-      number: string | null;
-      category: string;
-      note: string | null;
-      cash_request_id: string | null;
-      payment_run_line_id: string | null;
-    };
-    const list: Due[] = [
-      ...((bills ?? []) as unknown as Bill[]).map((b) => {
-        const from = b.cash_request_id ? "Money request" : b.payment_run_line_id ? "Monthly run" : "Bill";
-        return {
-          key: `i-${b.id}`,
-          source_kind: "invoice" as const,
-          source_id: b.id,
-          payee: b.party_name,
-          amount: b.total_ugx - b.amount_paid_ugx,
-          what: `${from}${b.number ? ` · ${b.number}` : ""} · ${b.note || b.category.replace(/_/g, " ")}`,
-        };
-      }),
-      ...((loans ?? []) as { id: string; counterparty_name: string; principal_ugx: number; direction: string }[])
-        .filter((l) => l.direction === "out")
-        .map((l) => ({
-          key: `n-${l.id}`,
-          source_kind: "loan_disbursement" as const,
-          source_id: l.id,
-          payee: l.counterparty_name,
-          amount: l.principal_ugx,
-          what: "Loan to pay out",
-        })),
-    ];
-    setDue(list);
-    setTxns(((tx as Txn[]) ?? []));
-  }, []);
-
-  useEffect(() => {
-    load();
-  }, [load]);
-
-  const needsSecond = !!open && open.amount >= threshold;
-
-  const pay = async () => {
-    if (!open) return;
-    if (!walletId) return toast.error("Choose the account the money left.");
-    if (!walletId) return toast.error("Say which account the money left.");
-    if (!/^\d{6}$/.test(pin)) return toast.error("Enter your six-digit payment PIN.");
-    if (!reference.trim()) return toast.error("A transaction ID is required as evidence.");
-    if (needsSecond && (!secondUser || !/^\d{6}$/.test(secondPin)))
-      return toast.error("A second Founder or MD has to release a payment this size.");
-    setBusy(true);
-    let invoicePath: string | null = null;
-    if (file) {
-      const clean = file.name.replace(/[^\w.\-]+/g, "-");
-      const key = `invoices/${crypto.randomUUID()}-${clean}`;
-      const { error: upErr } = await supabase.storage.from("finance-files").upload(key, file);
-      if (upErr) {
-        setBusy(false);
-        return toast.error(upErr.message);
-      }
-      invoicePath = key;
-    }
-    const { error } = await supabase.rpc("record_payment", {
-      _source_kind: open.source_kind,
-      _source_id: open.source_id,
-      _method: method,
-      _method_reference: reference.trim(),
-      _invoice_no: invoiceNo || undefined,
-      _invoice_path: invoicePath || undefined,
-      _note: comment || undefined,
-      _paid_on: paidOn || undefined,
-      _wallet_id: walletId,
-      _pin: pin,
-      _second_user: needsSecond ? secondUser : undefined,
-      _second_pin: needsSecond ? secondPin : undefined,
-    });
-    setBusy(false);
-    setPin("");
-    setSecondPin("");
-    if (error) return toast.error(error.message);
-    toast.success("Payment recorded.");
-    setOpen(null);
-    setReference("");
-    setInvoiceNo("");
-    setComment("");
-    setSecondUser("");
-    setFile(null);
-    load();
-    onChanged?.();
-  };
-
-
-  const reverse = async (id: string) => {
-    const reason = window.prompt("Why is this being reversed?");
-    if (!reason) return;
-    const { error } = await supabase.rpc("reverse_transaction", { _txn_id: id, _reason: reason });
-    if (error) return toast.error(error.message);
-    toast.success("Reversed.");
-    load();
-  };
-
-  // On a phone the form sits under the list, so bring it into view when it opens.
-  const showForm = useCallback((el: HTMLDivElement | null) => el?.scrollIntoView({ behavior: "smooth", block: "start" }), []);
-
+/** Everything approved and waiting to be paid, and everything that has gone out. */
+export default function PaymentBoardPanel() {
+  const { canSeeFinance, has, userId } = useMyRoles(), founder = has("admin", "founder"), { require: requirePin } = useFinanceLock();
+  const { data: s, error, refetch } = usePayables(canSeeFinance);
+  const [tab, setTab] = useState<"due" | "paid">("due"), [paying, setPaying] = useState<Bill | null>(null), [linking, setLinking] = useState<Bill | null>(null), [many, setMany] = useState(false), [more, setMore] = useState<Bill | null>(null), [undo, setUndo] = useState<Paid | null>(null);
+  const [why, setWhy] = useState(""), [busy, setBusy] = useState(false), [month, setMonth] = useState(today().slice(0, 7)), [q, setQ] = useState(""), now = today();
+  const groups = useMemo(() => ORDER.map((k) => [k, (s?.due ?? []).filter((b) => when(b.due, now) === k)] as const).filter(([, l]) => l.length), [s, now]);
   if (!canSeeFinance) return null;
-
-  const total = due.reduce((s, d) => s + d.amount, 0);
-
+  if (!s) return error ? <p className="surface p-5 text-[15px]">The payments did not load. {(error as Error).message} <button type="button" className="focus-ring font-bold text-signal" onClick={() => void refetch()}>Try again</button></p> : <div className="surface h-48 animate-pulse" aria-busy="true" />;
+  const total = (l: Bill[]) => l.reduce((a, b) => a + b.left, 0), late = s.due.filter((b) => when(b.due, now) === "Overdue"), have = s.accounts.filter((a) => a.active).reduce((a, x) => a + (s.balances[x.id] ?? 0), 0), pairs = s.due.filter((b) => s.looks.has(b.id)).map((b) => ({ bill: b, line: s.looks.get(b.id)! })), done = () => refetch();
+  const words = q.trim().toLowerCase(), paid = s.paid.filter((p) => (words ? [p.counterparty_name, p.note, p.tid, p.reference, p.doc_number, p.amount_ugx, p.bill?.number].join(" ").toLowerCase().includes(words) : p.entry_date.startsWith(month)));
+  const openFile = async (path: string) => { const w = window.open("", "_blank"), { data } = await supabase.storage.from("finance-files").createSignedUrl(path, 300); if (data?.signedUrl && w) w.location.href = data.signedUrl; else { w?.close(); toast.error("Could not open that file."); } };
+  const cancel = async () => {
+    if (!more || !why.trim() || !(await requirePin())) return; setBusy(true);
+    try {
+      const { data, error: e } = await supabase.from("invoices").update({ status: "void", note: `${more.what}. Cancelled: ${why.trim()}` }).eq("id", more.id).eq("status", "approved").select("id"); if (e || !data?.length) throw new Error(e?.message ?? "Only a bill with nothing paid on it can be cancelled.");
+      if (more.runLine) await supabase.from("payment_run_lines").update({ status: "held" }).eq("id", more.runLine);
+      await logActivity({ action: "bill_cancelled", summary: `Cancelled the bill for ${more.payee}, UGX ${money(more.left)}: ${why.trim()}`, entityType: "invoice", entityId: more.id }); toast.success("Cancelled. It will not be paid."); setMore(null); setWhy(""); await refetch();
+    } catch (x) { toast.error((x as Error).message); } finally { setBusy(false); }
+  };
+  const reverse = async () => {
+    if (!undo?.transaction_id || !why.trim() || !(await requirePin())) return; setBusy(true);
+    try {
+      const { error: e } = await supabase.rpc("reverse_transaction", { _txn_id: undo.transaction_id, _reason: why.trim() }); if (e) throw new Error(e.message);
+      /* The money is back, so the bill is owed again. */
+      if (undo.invoice_id) { await supabase.from("invoices").update({ status: "approved", amount_paid_ugx: 0 }).eq("id", undo.invoice_id).eq("status", "paid"); const b = await supabase.from("invoices").select("status").eq("id", undo.invoice_id).maybeSingle(); if (b.data?.status === "paid") toast.warning("Reversed. Its bill still says paid, so open it under Invoices."); }
+      toast.success("Reversed. The bill is back under To pay."); setUndo(null); setWhy(""); await refetch();
+    } catch (x) { toast.error((x as Error).message); } finally { setBusy(false); }
+  };
+  const voucher = (p: Paid) => void printVoucher({ number: p.doc_number ?? "", date: dayLabel(p.entry_date), payee: p.counterparty_name || "Not recorded", amount: p.amount_ugx, charge: p.charge, purpose: p.bill?.note || p.note || catLabel(p.category), account: s.accounts.find((a) => a.id === p.wallet_id)?.name ?? "", proof: p.tid || p.reference || "", bill: p.bill?.number, askedBy: p.bill?.askedBy, approvedBy: p.bill?.approvedBy, paidBy: p.paidBy });
   return (
-    <section className="space-y-3.5">
-      <div className="md:hidden">
-        <PhoneHero label="To pay out" value={`UGX ${ugx(total)}`} facts={[{ label: "Payments waiting", value: String(due.length) }, { label: "Two PINs from", value: ugx(threshold) }]} />
-        <PhoneHeading>To pay</PhoneHeading>
-        {due.length ? (
-          <ul className="surface divide-y divide-rule px-4">
-            {due.map((d) => (
-              <li key={d.key} className="flex items-center gap-3 py-3.5">
-                <div className="min-w-0 flex-1">
-                  <p className="text-base font-bold leading-snug text-ink">{d.payee}</p>
-                  <p className="text-sm leading-snug text-ink-soft">{d.what}</p>
-                  <p className="num mt-0.5 text-base font-semibold text-ink">UGX {ugx(d.amount)}</p>
-                </div>
-                <PhoneButton look="ink" aria-label={`Pay ${d.payee}`} onClick={() => setOpen(d)}>Pay</PhoneButton>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <PhoneEmpty>Nothing waiting to be paid.</PhoneEmpty>
-        )}
+    <section>
+      <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
+        {([["To pay", total(s.due), `${s.due.length} ${s.due.length === 1 ? "bill" : "bills"}`, false], ["Overdue", total(late), late.length ? `${late.length} past the date` : "Nothing late", !!late.length], ["Money we have", have, "All accounts, from the book", have < total(s.due)], ["Two people from", s.limit, "UGX and above", false]] as const).map(([l, v, h, red]) => <div key={l} className="surface p-4"><p className="text-sm text-ink-soft">{l}</p><p className={cn("num mt-1 text-xl font-extrabold md:text-2xl", red && "text-signal")}>{money(v)}</p><p className="text-sm text-ink-soft">{h}</p></div>)}
       </div>
-      <div className="max-md:hidden">
-        <div className="mb-3.5 grid gap-3 lg:grid-cols-3">
-          <Metric label="Waiting to be paid" value={due.length} />
-          <Metric label="Total" value={ugx(total)} tone={total ? "signal" : "default"} />
-          <Metric label="Two PINs from" value={ugx(threshold)} hint="UGX and above" />
-        </div>
-        <ListCard title="To pay" empty="Nothing is waiting to be paid." rows={due.map((d) => ({ key: d.key, title: d.payee, sub: d.what, tag: SOURCE_LABEL[d.source_kind], tone: "violet" as const, amount: ugx(d.amount), action: <button type="button" className="ctl ctl-solid focus-ring min-h-11 px-5 text-sm font-bold" aria-label={`Pay ${d.payee}`} onClick={() => setOpen(d)}>Pay</button> }))} />
-          {isFounder && (
-            <button
-              className={"tab-btn focus-ring"}
-              onClick={async () => {
-                const v = window.prompt("Payments at or above this amount need a second PIN (UGX):", String(threshold));
-                if (!v) return;
-                const n = Math.round(Number(v));
-                if (!n || n < 0) return toast.error("Enter an amount.");
-                const { error } = await supabase.from("finance_settings").update({ dual_pin_threshold_ugx: n }).eq("id", 1);
-                if (error) return toast.error(error.message);
-                setThreshold(n);
-                toast.success("Limit updated.");
-              }}
-            >
-              Change the two-PIN limit
-            </button>
-          )}
-      </div>
+      {pairs.length > 0 && <div className="surface mb-4 flex flex-wrap items-center gap-3 !border-signal/50 p-4"><p className="min-w-0 flex-1 basis-64 text-[15px]"><b>{pairs.length} of these {pairs.length === 1 ? "looks" : "look"} paid already.</b> The money is in the cashbook, but the bill was never closed.</p><button type="button" className="ctl ctl-solid focus-ring min-h-11 px-5 text-sm font-bold" onClick={() => setMany(true)}>Check {pairs.length === 1 ? "it" : "them"}</button></div>}
+      {s.waiting.length > 0 && <p className="mb-4 text-[15px]"><b>{s.waiting.length} {s.waiting.length === 1 ? "bill is" : "bills are"} waiting for approval</b>, UGX {money(total(s.waiting))}. <Link to="/app/finance/invoices?tab=in" className="focus-ring font-bold text-signal">Open bills</Link></p>}
+      <div className="mb-3 flex gap-2" role="tablist" aria-label="Payments">{([["due", `To pay ${s.due.length}`], ["paid", "Paid"]] as const).map(([k, l]) => <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className={cn("tab-btn focus-ring", tab === k && "hero-ink")}>{l}</button>)}</div>
 
-      {open && (
-        <div ref={showForm} className="surface scroll-mt-20 rounded-2xl p-4">
-          <SectionHeading index="—" title={`Pay ${open.payee}`} hint={open.what} />
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            <label className="text-sm">
-              <span className="eyebrow text-ink-faint">How it was paid</span>
-              <select className={field} value={method} onChange={(e) => setMethod(e.target.value)}>
-                {PAY_METHODS.map((m) => (
-                  <option key={m} value={m}>
-                    {m}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="text-sm">
-              <span className="eyebrow text-ink-faint">Transaction ID</span>
-              <input className={field} value={reference} onChange={(e) => setReference(e.target.value)} placeholder="MoMo / bank reference" />
-            </label>
-            <label className="text-sm">
-              <span className="eyebrow text-ink-faint">Invoice number</span>
-              <input className={field} value={invoiceNo} onChange={(e) => setInvoiceNo(e.target.value)} />
-            </label>
-            <label className="text-sm">
-              <span className="eyebrow text-ink-faint">Date paid</span>
-              <input className={field} type="date" value={paidOn} onChange={(e) => setPaidOn(e.target.value)} />
-            </label>
-            <label className="text-sm">
-              <span className="eyebrow text-ink-faint">Account it left</span>
-              <select className={field} value={walletId} onChange={(e) => setWalletId(e.target.value)}>
-                <option value="">Choose</option>
-                {wallets.map((w) => (
-                  <option key={w.id} value={w.id}>
-                    {w.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <ScanField
-              label="Invoice or receipt"
-              labelClass="eyebrow text-ink-faint"
-              kind="receipt"
-              name={`receipt ${open?.payee ?? ""}`}
-              file={file}
-              onChange={setFile}
-            />
-            <label className="text-sm sm:col-span-2">
-              <span className="eyebrow text-ink-faint">Comment</span>
-              <input className={field} value={comment} onChange={(e) => setComment(e.target.value)} placeholder="Anything the auditor should know" />
-            </label>
-            <label className="text-sm">
-              <span className="eyebrow text-ink-faint">Your payment PIN</span>
-              <input
-                className={field}
-                type="password"
-                inputMode="numeric"
-                maxLength={6}
-                value={pin}
-                onChange={(e) => setPin(e.target.value.replace(/\D/g, ""))}
-                placeholder="6 digits"
-              />
-            </label>
-            {needsSecond && (
-              <>
-                <label className="text-sm">
-                  <span className="eyebrow text-ink-faint">Second release, Founder or MD</span>
-                  <select className={field} value={secondUser} onChange={(e) => setSecondUser(e.target.value)}>
-                    <option value="">Choose</option>
-                    {approvers.map((a) => (
-                      <option key={a.user_id} value={a.user_id}>
-                        {a.name}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <label className="text-sm">
-                  <span className="eyebrow text-ink-faint">Their PIN</span>
-                  <input
-                    className={field}
-                    type="password"
-                    inputMode="numeric"
-                    maxLength={6}
-                    value={secondPin}
-                    onChange={(e) => setSecondPin(e.target.value.replace(/\D/g, ""))}
-                    placeholder="6 digits"
-                  />
-                </label>
-              </>
-            )}
+      {tab === "due" ? (groups.length ? groups.map(([k, l]) => <section key={k} className="surface mb-3.5 overflow-hidden !p-0"><header className="flex items-baseline justify-between gap-3 px-4 py-3.5 md:px-5"><h2 className={cn("text-lg font-extrabold tracking-tight", k === "Overdue" && "text-signal")}>{k}</h2><span className="num text-[15px] font-bold">{money(total(l))}</span></header><ul className="divide-y divide-rule border-t border-rule">{l.map((b) => (
+        <li key={b.id} className="flex flex-wrap items-center gap-x-4 gap-y-2.5 px-4 py-3.5 md:px-5">
+          <div className="min-w-0 flex-1 basis-full sm:basis-64"><p className="text-[15px] font-bold leading-snug">{b.payee}</p><p className="text-sm text-ink-soft">{[b.what, b.number, b.askedBy && b.askedBy !== b.payee && `asked by ${b.askedBy}`].filter(Boolean).join(", ")}</p>
+            <p className="mt-1.5 flex flex-wrap items-center gap-2"><StatusChip value={b.from} tone="neutral" />{b.due && <span className={cn("text-sm font-semibold", k === "Overdue" ? "text-signal" : "text-ink-soft")}>{k === "Overdue" ? `${lateBy(b.due, now)} ${lateBy(b.due, now) === 1 ? "day" : "days"} late` : `Due ${dayLabel(b.due)}`}</span>}{b.left < b.total && <span className="text-sm text-ink-soft">{money(b.total - b.left)} of {money(b.total)} paid</span>}{s.looks.has(b.id) && <span className="text-sm font-semibold text-signal">Looks paid</span>}</p></div>
+          <span className="num text-lg font-extrabold">{money(b.left)}</span>
+          <div className="flex gap-2 max-sm:ml-auto"><button type="button" className="ctl ctl-solid focus-ring min-h-11 px-5 text-sm font-bold" aria-label={`Pay ${b.payee} ${money(b.left)}`} onClick={() => setPaying(b)}>Pay</button><button type="button" aria-label={`More for ${b.payee} ${money(b.left)}`} className="focus-ring grid h-11 w-11 place-items-center rounded-lg bg-paper-sunken" onClick={() => { setWhy(""); setMore(b); }}><MoreHorizontal className="h-5 w-5" aria-hidden /></button></div>
+        </li>))}</ul></section>) : <p className="surface p-6 text-[15px] text-ink-soft">Nothing is waiting to be paid. Approved requests, monthly bills and supplier bills land here.</p>)
+      : <section className="surface overflow-hidden !p-0"><header className="flex flex-wrap items-center gap-2 p-4 md:p-5"><label className="shrink-0"><span className="sr-only">Month</span><input type="month" value={month} onChange={(e) => e.target.value && setMonth(e.target.value)} className="field min-h-11 !w-44 text-sm" /></label><input type="search" aria-label="Find a payment" placeholder="Find in every month" className="field min-h-11 !w-auto min-w-0 flex-1 basis-48 text-sm" value={q} onChange={(e) => setQ(e.target.value)} /><span className="num text-[15px] font-bold max-sm:basis-full">{money(paid.filter((p) => !p.reversedAt).reduce((a, p) => a + p.amount_ugx + p.charge, 0))} out</span></header>
+        <ul className="divide-y divide-rule border-t border-rule">{paid.slice(0, 300).map((p) => (
+          <li key={p.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3.5 md:px-5">
+            <div className="min-w-0 flex-1 basis-full sm:basis-64"><p className={cn("text-[15px] font-bold leading-snug", p.reversedAt && "line-through opacity-60")}>{p.counterparty_name || "Not recorded"}</p><p className="text-sm text-ink-soft">{[dayLabel(p.entry_date), s.accounts.find((a) => a.id === p.wallet_id)?.name, p.tid || p.reference, p.bill?.number && `bill ${p.bill.number}`].filter(Boolean).join(", ")}</p>{(p.reversedAt || !p.receipt) && <p className="mt-1.5"><StatusChip value={p.reversedAt ? "Reversed" : "No receipt"} tone={p.reversedAt ? "stop" : "amber"} /></p>}</div>
+            <span className="num text-right font-extrabold">{money(p.amount_ugx)}{p.charge > 0 && <span className="block text-sm font-medium text-ink-soft">charge {money(p.charge)}</span>}</span>
+            <div className="flex flex-wrap gap-2 max-sm:ml-auto"><button type="button" className="tab-btn focus-ring" onClick={() => voucher(p)}><Printer className="h-4 w-4" aria-hidden /> Voucher</button><Link to={`/app/finance/cashbook?month=${p.entry_date.slice(0, 7)}&find=${encodeURIComponent(p.doc_number ?? "")}`} className="tab-btn focus-ring">Open</Link>{founder && p.transaction_id && !p.reversedAt && <button type="button" className="tab-btn focus-ring" onClick={() => { setWhy(""); setUndo(p); }}><Undo2 className="h-4 w-4" aria-hidden /> Reverse</button>}</div>
+          </li>))}{!paid.length && <li className="px-5 py-6 text-[15px] text-ink-soft">{words ? "Nothing matches." : "Nothing went out this month."}</li>}</ul></section>}
 
-            <div className="flex items-end gap-2">
-              <button className="ctl ctl-solid eyebrow px-4 py-2.5 focus-ring" disabled={busy} onClick={pay}>
-                Record payment
-              </button>
-              <button className={pill} onClick={() => setOpen(null)}>
-                Cancel
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      <ListCard
-        title="Already paid"
-        hint="Newest first"
-        empty="No payments recorded yet."
-        rows={txns.map((t) => ({
-          key: t.id, title: t.payee_name, sub: [t.txn_ref, t.method, t.method_reference, dayLabel(t.paid_at)].filter(Boolean).join(", "),
-          tag: SOURCE_LABEL[t.source_kind] ?? t.source_kind, tone: "neutral" as const, amount: `${t.direction === "in" ? "+" : "-"}${ugx(t.amount_ugx)}`,
-          action: <><Link to={`/app/finance/t/${t.id}`} className="tab-btn focus-ring">See the payment</Link>{isFounder && !t.reverses_txn_id && <button type="button" className="tab-btn focus-ring" onClick={() => reverse(t.id)}>Reverse</button>}</>,
-        }))}
-      />
+      {paying && <PaySheet bill={paying} accounts={s.accounts} balances={s.balances} seconds={s.seconds.filter((x) => x.user_id !== userId)} limit={s.limit} twin={s.looks.get(paying.id)} mine={!!paying.approver && paying.approver === userId} onTwin={() => { setLinking(paying); setPaying(null); }} onClose={() => setPaying(null)} onPaid={done} />}
+      {linking && <LinkOne bill={linking} lines={s.free} accounts={s.accounts} best={s.looks.get(linking.id)} onClose={() => setLinking(null)} onDone={done} />}
+      {many && <LinkMany pairs={pairs} accounts={s.accounts} onClose={() => setMany(false)} onDone={done} />}
+      <Panel title={more?.payee ?? ""} sub={more ? `UGX ${money(more.left)}, ${more.what}` : undefined} open={!!more} onClose={() => setMore(null)}>{more && <div className="grid gap-4">
+        <div className="divide-y divide-rule">{more.source === "invoice" && <button type="button" className={row} onClick={() => { setLinking(more); setMore(null); }}><Link2 className="h-5 w-5" aria-hidden />It is already paid</button>}{more.file && <button type="button" className={row} onClick={() => void openFile(more.file as string)}><FileText className="h-5 w-5" aria-hidden />See the quote or bill</button>}</div>
+        <p className="text-sm text-ink-soft">{[more.askedBy && `Asked for by ${more.askedBy}`, more.approvedBy ? `Approved by ${more.approvedBy}` : "No approver is recorded"].filter(Boolean).join(". ")}.</p>
+        {more.source === "invoice" && more.left === more.total && <div className="border-t border-rule pt-4"><label className="block text-sm font-semibold text-ink-soft">Not paying it? Say why.<input className="field mt-1.5 min-h-12 w-full text-base font-normal text-ink" value={why} onChange={(e) => setWhy(e.target.value)} /></label><button type="button" disabled={busy || !why.trim()} onClick={() => void cancel()} className="focus-ring mt-2 inline-flex min-h-12 items-center gap-2 rounded-lg px-1 text-[15px] font-bold text-signal disabled:opacity-50"><Ban className="h-5 w-5" aria-hidden />Cancel this bill</button></div>}
+      </div>}</Panel>
+      <Panel title="Reverse this payment" sub={undo ? `${undo.counterparty_name}, UGX ${money(undo.amount_ugx)}` : undefined} open={!!undo} onClose={() => setUndo(null)}><div className="grid gap-4"><p className="text-[15px]">The money goes back on the same account, and the bill returns to To pay.{undo?.charge ? ` The charge of ${money(undo.charge)} stays, because the bank keeps it.` : ""}</p><label className="block text-sm font-semibold text-ink-soft">Why?<input className="field mt-1.5 min-h-12 w-full text-base font-normal text-ink" value={why} onChange={(e) => setWhy(e.target.value)} /></label><button type="button" disabled={busy || !why.trim()} onClick={() => void reverse()} className="ctl ctl-solid focus-ring min-h-12 px-6 text-[15px] font-bold">{busy ? "Saving" : "Reverse it"}</button></div></Panel>
     </section>
   );
 }

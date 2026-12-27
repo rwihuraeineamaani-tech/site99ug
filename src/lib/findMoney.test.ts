@@ -1,0 +1,4 @@
+import { expect, it } from "vitest";
+import { findMoney } from "@/lib/findMoney";
+const b = { cash: [{ id: "1", entry_date: "2026-10-19", direction: "out", amount_ugx: 775000, counterparty_name: "Picture Shop", note: "Lights", doc_number: "EXP1", tid: "AB12", reference: null, wallet_id: "w", reverses_id: null }], bills: [{ id: "2", direction: "in", number: "INV8", legacy_number: null, party_name: "Calvin Example", total_ugx: 767000, status: "approved", issue_date: "2026-10-19", note: "Light set up" }], requests: [], loans: [], team: [], wallets: [{ id: "w", name: "Bank" }] };
+it("finds by amount, ID, name and note", () => { expect(findMoney("775,000", b)).toHaveLength(1); expect(findMoney("ab12", b)[0].to).toContain("find=EXP1"); expect(findMoney("light", b)).toHaveLength(2); expect(findMoney("calvin light", b)).toHaveLength(1); expect(findMoney("nobody", b)).toEqual([]); });

@@ -4,6 +4,7 @@ import FinancePage from "@/components/finance/FinancePage";
 import ReportCentre, { REPORTS, type ReportKey } from "@/components/finance/ReportCentre";
 import FinancialStatements from "@/components/finance/FinancialStatements";
 import { SectionHeading, Metric, Money } from "@/components/system";
+import { liveEntries } from "@/lib/statements";
 import { catLabel, csv, download, monthBounds, monthLabel, todayISO } from "@/lib/finance";
 
 type Entry = {
@@ -15,6 +16,8 @@ type Entry = {
   counterparty_name: string;
   resident_id: string | null;
   project_id: string | null;
+  reverses_id: string | null;
+  transfer_group_id: string | null;
 };
 
 const pill = "press rounded-full border border-rule bg-paper-raised px-3 py-1.5 text-xs font-semibold focus-ring disabled:opacity-50";
@@ -30,17 +33,20 @@ export default function Reports() {
 
   const load = useCallback(async () => {
     const { from, to } = monthBounds(month);
-    const [e, r, p] = await Promise.all([
+    const [e, r, p, back] = await Promise.all([
       supabase
         .from("cashbook_entries")
-        .select("id, direction, amount_ugx, entry_date, category, counterparty_name, resident_id, project_id")
+        .select("id, direction, amount_ugx, entry_date, category, counterparty_name, resident_id, project_id, reverses_id, transfer_group_id")
         .gte("entry_date", from)
         .lt("entry_date", to)
         .order("entry_date"),
       supabase.rpc("resident_options"),
       supabase.from("projects").select("id, title"),
+      supabase.from("cashbook_entries").select("reverses_id").not("reverses_id", "is", null).limit(5000),
     ]);
-    setRows((e.data as Entry[]) ?? []);
+    /* A line can be reversed in a later month, so reversals are read from every month. */
+    const undone = new Set((back.data ?? []).map((x) => x.reverses_id));
+    setRows(liveEntries((e.data as Entry[]) ?? []).filter((x) => !undone.has(x.id)));
     const rm: Record<string, string> = {};
     ((r.data as { id: string; name: string }[]) ?? []).forEach((x) => (rm[x.id] = x.name));
     setResidents(rm);

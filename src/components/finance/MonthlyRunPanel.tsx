@@ -4,7 +4,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { SectionHeading, StatusChip, Money } from "@/components/system";
 import { useMyRoles } from "@/hooks/useMyRoles";
-import { EXPENSE_CATEGORIES, LINE_STATUS_LABEL, monthKey, monthLabel } from "@/lib/finance";
+import { EXPENSE_CATEGORIES, catLabel, LINE_STATUS_LABEL, monthKey, monthLabel } from "@/lib/finance";
 
 type Recurring = {
   id: string;
@@ -51,6 +51,7 @@ export default function MonthlyRunPanel({ onChanged }: { onChanged?: () => void 
   const [recurring, setRecurring] = useState<Recurring[]>([]);
   const [busy, setBusy] = useState(false);
 
+  const [one, setOne] = useState<{ payee: string; amount: string; category: string } | null>(null);
   const [name, setName] = useState("");
   const [kind, setKind] = useState("external");
   const [amount, setAmount] = useState("");
@@ -93,7 +94,9 @@ export default function MonthlyRunPanel({ onChanged }: { onChanged?: () => void 
   const approveAll = async () => {
     if (!runId) return;
     setBusy(true);
+    const held = lines.filter((l) => l.status === "held").map((l) => l.id);
     const { error } = await supabase.rpc("approve_payment_run", { _run_id: runId });
+    if (!error) await freeBill(held);
     setBusy(false);
     if (error) return toast.error(error.message);
     toast.success("Approved, finance can now pay.");
@@ -101,10 +104,14 @@ export default function MonthlyRunPanel({ onChanged }: { onChanged?: () => void 
     onChanged?.();
   };
 
+  /** A bill that was held or cancelled can be paid again once its line is approved. */
+  const freeBill = async (ids: string[]) => { if (!ids.length) return; const { error } = await supabase.from("invoices").update({ status: "approved" }).in("payment_run_line_id", ids).in("status", ["draft", "void"]).eq("amount_paid_ugx", 0); if (error) toast.error(error.message); };
+
   const approveOne = async (id: string) => {
     if (!runId) return;
     setBusy(true);
     const { error } = await supabase.rpc("approve_payment_run", { _run_id: runId, _line_ids: [id] });
+    if (!error) await freeBill([id]);
     setBusy(false);
     if (error) return toast.error(error.message);
     load();
@@ -114,8 +121,12 @@ export default function MonthlyRunPanel({ onChanged }: { onChanged?: () => void 
   const hold = async (id: string) => {
     setBusy(true);
     const { error } = await supabase.rpc("hold_payment_line", { _line_id: id });
+    /* Its bill comes off Payments too, otherwise a held bill could still be paid. */
+    const bill = error ? null : await supabase.from("invoices").update({ status: "draft" }).eq("payment_run_line_id", id).eq("status", "approved");
     setBusy(false);
-    if (error) return toast.error(error.message);
+    if (error || bill?.error) return toast.error(error?.message ?? bill?.error?.message ?? "");
+    toast.success("On hold. It is off the payments list.");
+    onChanged?.();
     load();
   };
 
@@ -144,16 +155,14 @@ export default function MonthlyRunPanel({ onChanged }: { onChanged?: () => void 
   };
 
   const addOneOff = async () => {
-    if (!runId) return toast.error("Build the month's list first.");
-    const payee = window.prompt("Who is being paid?");
-    if (!payee) return;
-    const value = Number((window.prompt("How much (UGX)?") ?? "").replace(/[^\d]/g, ""));
-    if (!value) return;
-    const { error } = await supabase
-      .from("payment_run_lines")
-      .insert({ run_id: runId, payee_name: payee, amount_ugx: value, category: "other" });
-    if (error) toast.error(error.message);
-    else load();
+    if (!runId || !one) return;
+    const value = Number(one.amount.replace(/[^\d]/g, ""));
+    if (!one.payee.trim() || !value) return toast.error("Enter who is being paid and how much.");
+    setBusy(true);
+    const { error } = await supabase.from("payment_run_lines").insert({ run_id: runId, payee_name: one.payee.trim(), amount_ugx: value, category: one.category });
+    setBusy(false);
+    if (error) return toast.error(error.message);
+    setOne(null); toast.success("Added. A founder approves it next."); load();
   };
 
   const total = lines.reduce((s, l) => s + l.amount_ugx, 0);
@@ -163,7 +172,7 @@ export default function MonthlyRunPanel({ onChanged }: { onChanged?: () => void 
   return (
     <section className="space-y-10">
       <div>
-        <SectionHeading index="01" title="This month's payments" hint={monthLabel(month)} />
+        <SectionHeading index="01" title="Bills for the month" hint={monthLabel(month)} />
         <div className="flex flex-wrap items-end gap-3 mb-4">
           <label className="text-sm">
             <span className="eyebrow text-ink-faint">Month</span>
@@ -180,7 +189,7 @@ export default function MonthlyRunPanel({ onChanged }: { onChanged?: () => void 
             </button>
           )}
           {canManage && runId && (
-            <button className={pill} disabled={busy} onClick={addOneOff}>
+            <button className={pill} disabled={busy} onClick={() => setOne({ payee: "", amount: "", category: "general" })}>
               Add a one-off
             </button>
           )}
@@ -194,6 +203,12 @@ export default function MonthlyRunPanel({ onChanged }: { onChanged?: () => void 
           </span>
         </div>
 
+        {one && runId && <form className="surface mb-4 grid items-end gap-3 rounded-2xl p-4 sm:grid-cols-[1fr_1fr_1fr_auto]" onSubmit={(e) => { e.preventDefault(); void addOneOff(); }}>
+          <label className="text-sm font-semibold text-ink-soft">Who is being paid?<input autoFocus className={field} value={one.payee} onChange={(e) => setOne({ ...one, payee: e.target.value })} /></label>
+          <label className="text-sm font-semibold text-ink-soft">How much (UGX)?<input className={field} inputMode="numeric" value={one.amount} onChange={(e) => setOne({ ...one, amount: e.target.value })} /></label>
+          <label className="text-sm font-semibold text-ink-soft">What for?<select className={field} value={one.category} onChange={(e) => setOne({ ...one, category: e.target.value })}>{EXPENSE_CATEGORIES.map((c) => <option key={c} value={c}>{catLabel(c)}</option>)}</select></label>
+          <span className="flex gap-2"><button type="button" className={pill} onClick={() => setOne(null)}>Cancel</button><button className="ctl ctl-solid focus-ring px-4 py-2.5" disabled={busy}>Add</button></span>
+        </form>}
         {!runId ? (
           <p className="text-sm text-ink-soft">
             No list for {monthLabel(month)} yet. It builds itself on the 1st, or press “Build the list”.
@@ -204,7 +219,7 @@ export default function MonthlyRunPanel({ onChanged }: { onChanged?: () => void 
               <li key={l.id} className="px-4 py-3 flex flex-wrap items-center gap-3">
                 <span className="font-medium">{l.payee_name}</span>
                 <StatusChip value={l.payee_kind === "internal" ? "internal" : "external"} tone="neutral" />
-                <span className="text-[11px] text-ink-faint">{l.category}</span>
+                <span className="text-sm text-ink-soft">{catLabel(l.category)}</span>
                 <Money amount={l.amount_ugx} className="font-semibold" />
                 <StatusChip value={LINE_STATUS_LABEL[l.status] ?? l.status} tone={TONE[l.status] ?? "neutral"} />
                 {isFounder && l.status !== "paid" && (
@@ -256,7 +271,7 @@ export default function MonthlyRunPanel({ onChanged }: { onChanged?: () => void 
               <select className={field} value={category} onChange={(e) => setCategory(e.target.value)}>
                 {EXPENSE_CATEGORIES.map((c) => (
                   <option key={c} value={c}>
-                    {c}
+                    {catLabel(c)}
                   </option>
                 ))}
               </select>
@@ -277,7 +292,7 @@ export default function MonthlyRunPanel({ onChanged }: { onChanged?: () => void 
               <li key={r.id} className="px-4 py-3 flex flex-wrap items-center gap-3">
                 <span className="font-medium">{r.payee_name}</span>
                 <span className="text-[11px] text-ink-faint">
-                  {r.category} · day {r.day_of_month}
+                  {catLabel(r.category)}, day {r.day_of_month}
                 </span>
                 <Money amount={r.amount_ugx} className="font-semibold" />
                 {!r.active && <span className="text-[11px] text-ink-faint">paused</span>}

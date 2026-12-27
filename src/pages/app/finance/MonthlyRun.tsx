@@ -6,7 +6,7 @@ export default function FinanceMonthly() {
   const [, setTick] = useState(0);
   return (
     <FinancePage
-      title="This month."
+      title="Monthly bills."
       lede="Salaries, retainers and repeat payments built into one run."
       path="/app/finance/monthly"
     >
