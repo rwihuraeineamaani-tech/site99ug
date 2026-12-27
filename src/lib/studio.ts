@@ -26,7 +26,7 @@ export type Piece = {
   metrics_due_at: string | null; metrics_filled_at?: string | null;
   client_review_state?: string | null; edit_file_url: string | null; sent_direct: boolean;
 };
-export type Crew = { role: string; user_id: string | null };
+export type Crew = { role: string; user_id: string | null; due_at?: string | null };
 export type Around = {
   crew: Crew[];
   /** The client's handler, who is also their contact person. */
@@ -64,6 +64,15 @@ export const stopped = (p: Piece) => p.stage === "Rejected" || (!!p.cancelled_at
 export const stepsFor = (p: Pick<Piece, "content_type" | "stage" | "shoot_at">) => { const w = wayOf(p.content_type); return STEPS.filter((s) => s.key !== "shoot" || w.shoot || !!p.shoot_at || ["Scheduled", "Shooting"].includes(p.stage)).map((s) => (s.key === "edit" ? { ...s, label: w.step, note: w.note } : s)); };
 export const isEditorRole = (role: string, type?: string | null) => isMaker(role, type);
 export const editorsOf = (crew: Crew[], type?: string | null) => [...new Set(crew.filter((c) => c.user_id && isEditorRole(c.role, type)).map((c) => c.user_id as string))];
+
+/** Filming jobs are over when editing starts, editing and design when the cut is sent. */
+export const jobOpen = (p: Pick<Piece, "stage" | "cancelled_at">, role: string) => !p.cancelled_at && p.stage !== "Rejected" && stepIndex(p.stage) <= (/edit|design/i.test(role) ? 2 : 1);
+/** The deadline of the step it is in now, if one was set. */
+export function stepDue(p: Piece, crew: Crew[]): string | null {
+  const i = stepIndex(p.stage);
+  if (i > 2 || p.cancelled_at) return null;
+  return crew.filter((c) => c.due_at && jobOpen(p, c.role) && (i === 2) === /edit|design/i.test(c.role)).map((c) => c.due_at as string).sort()[0] ?? null;
+}
 
 export function statusOf(p: Piece, a: Around): { text: string; tone: Tone } {
   if (p.cancelled_at && !p.posted_at) return { text: "Cancelled", tone: "stop" };
@@ -103,7 +112,7 @@ export function nextMove(p: Piece, a: Around): Move {
 }
 
 /** The person looking. `founder` is admin, founder, managing director or creative director; `content` may edit content. */
-export type Me = { id: string | null; founder: boolean; content: boolean; admin: boolean; handler: boolean };
+export type Me = { id: string | null; founder: boolean; content: boolean; admin: boolean; handler: boolean; ops?: boolean };
 export type Act = "decideIdea" | "team" | "teamReady" | "startMaking" | "startShoot" | "shootDone" | "handIn" | "upload" | "note" | "decideCut" | "forClient" | "post" | "numbers" | "archive" | "details" | "names" | "stop" | "restore" | "reject" | "putBack" | "remove";
 export function may(act: Act, p: Piece, me: Me, crew: Crew[]): boolean {
   if (!me.id) return false;
@@ -116,7 +125,7 @@ export function may(act: Act, p: Piece, me: Me, crew: Crew[]): boolean {
   if (off) return false;
   switch (act) {
     case "decideIdea": return s === "Idea" && touch && (me.founder || me.content || me.handler);
-    case "team": return me.content && (me.founder || me.handler) && stepIndex(s) < 5;
+    case "team": return me.founder || me.handler || ((me.content || !!me.ops) && stepIndex(s) < 5);
     case "teamReady": return s === "Approved" && touch && (me.founder || me.handler);
     case "startMaking": return (s === "Approved" || s === "Crewed") && touch && (me.founder || me.handler);
     case "startShoot": return s === "Scheduled" && touch && (me.founder || me.handler || onTeam);

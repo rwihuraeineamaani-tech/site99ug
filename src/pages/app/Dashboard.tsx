@@ -110,7 +110,7 @@ function DeskDashboard() {
           .select("id, ref_no, title, stage, resident_id, shoot_at, planned_at, scheduled_post_at, metrics_due_at")
           .not("stage", "in", '("Archived","Rejected")'),
         supabase.rpc("resident_options"),
-        supabase.from("content_crew").select("content_id, role").eq("user_id", userId),
+        supabase.from("content_crew").select("*").eq("user_id", userId),
         supabase.rpc("my_pending_account_weeks"),
         supabase.from("client_assignments").select("residents(name)").eq("user_id", userId),
       ]);

@@ -5,12 +5,14 @@ import { refCode } from "@/lib/contentFlow";
 import { pathTo, sheetStatus, STAGE_FOR, STATUSES, type Status } from "@/lib/contentSheet";
 import type { Item } from "@/hooks/useStudio";
 import { wayOf } from "@/lib/making";
+import { pushNow } from "@/lib/team";
 import { readNotes, writeNotes, type Note } from "@/lib/studio";
 
 /** Changes one post. The database checks the move again and says no in words when it is not allowed. */
 export async function change(id: string, values: Record<string, unknown>) {
   const { data, error } = await supabase.from("content_items").update(values as never).eq("id", id).select("id");
   if (error) throw new Error(error.message);
+  if (data?.length && values.stage) pushNow();
   if (!data?.length) throw new Error("You cannot change this post. Ask a founder or the client's handler.");
 }
 /** Adds or ticks a comment kept with the post, without losing one somebody else just wrote. */

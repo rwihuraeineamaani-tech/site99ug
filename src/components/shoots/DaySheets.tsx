@@ -14,6 +14,7 @@ import { downloadShootBrief, loadShootBrief } from "@/lib/shootBriefPdf";
 import { briefText, callAt, crewOfDay, freeOn, GEAR_KINDS, holding, toFilm, type ShootDay } from "@/lib/shoots";
 import { niceDay, webLink } from "@/lib/studio";
 import { POST_TYPES } from "@/lib/making";
+import { saveTeam, toJob } from "@/lib/team";
 import { cn } from "@/lib/utils";
 
 const f = "field mt-1.5 min-h-12 w-full text-base font-normal text-ink", area = "field mt-1.5 w-full py-3 text-base font-normal text-ink [field-sizing:content]";
@@ -150,7 +151,13 @@ export function CrewSheet({ s, ids, open, onClose }: { s: Shoots; ids: string[];
   const fill = rows.flatMap((r) => r.crew.filter((c) => c.role === role && !c.user_id && !c.note?.trim()).slice(0, 1).map((c) => c.id)), add = rows.filter((r) => !r.crew.some((c) => c.role === role)), kept = rows.length - fill.length - add.length;
   const save = async () => {
     setBusy(true);
-    try { if (fill.length) fail((await supabase.from("content_crew").update({ user_id: who }).in("id", fill)).error); if (add.length) fail((await supabase.from("content_crew").insert(add.map((r) => ({ content_id: r.id, role, user_id: who, sort: r.crew.length })))).error); toast.success("Done."); onClose(); }
+    try {
+      for (const r of rows) {
+        const before = r.crew.map(toJob), open = r.crew.find((c) => fill.includes(c.id));
+        if (open) await saveTeam(r.id, before, before.map((j) => (j.id === open.id ? { ...j, user_id: who } : j)));
+        else if (add.includes(r)) await saveTeam(r.id, before, [...before, { key: "new", id: null, role, user_id: who, day: "", time: "18:00" }]);
+      }
+      toast.success("Done."); onClose(); }
     catch (e) { says(e); } finally { setBusy(false); await s.refresh(); }
   };
   return (

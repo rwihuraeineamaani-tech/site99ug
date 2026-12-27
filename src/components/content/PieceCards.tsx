@@ -1,19 +1,21 @@
 import { memo } from "react";
 import { Link } from "react-router-dom";
-import { ArrowRight, CalendarDays, Camera } from "lucide-react";
+import { ArrowRight, CalendarDays, Camera, Clock } from "lucide-react";
 import { StatusChip } from "@/components/system/StatusChip";
 import { PlatformRow } from "@/components/content/PlatformIcons";
 import { Cover, Faces, kindWord } from "@/components/content/bits";
 import type { Item, Person } from "@/hooks/useStudio";
 import { refCode } from "@/lib/contentFlow";
 import { niceDay, postTime, type Move } from "@/lib/studio";
+import { dueWords } from "@/lib/team";
 import { cn } from "@/lib/utils";
 
 /** A post with everything the lists say about it already worked out. */
-export type Line = { item: Item; owner: string; status: { text: string; tone: string }; move: Move; mine: boolean; late: number; day: string | null; team: (Person | null)[]; next: string; cover?: string; ids: string[] };
+export type Line = { item: Item; owner: string; status: { text: string; tone: string }; move: Move; mine: boolean; late: number; day: string | null; team: (Person | null)[]; next: string; cover?: string; ids: string[]; due: string | null };
 
 const Day = ({ l, today }: { l: Line; today: string }) => {
   if (l.item.posted_at || l.status.text.startsWith("Shoot ")) return null;
+  if (l.due) { const late = Date.parse(l.due) < Date.now(); return <span className={cn("inline-flex items-center gap-1.5", late && "font-semibold text-signal")}><Clock className="h-4 w-4 shrink-0" aria-hidden />{late ? "Was due" : "Due"} {dueWords(l.due)}</span>; }
   const shoot = ["Crewed", "Scheduled", "Shooting"].includes(l.item.stage) && l.item.shoot_at;
   if (shoot) return <span className="inline-flex items-center gap-1.5"><Camera className="h-4 w-4 shrink-0" aria-hidden />Shoot {niceDay(shoot, today)}</span>;
   if (!l.day) return null;

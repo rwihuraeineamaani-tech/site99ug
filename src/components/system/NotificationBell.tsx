@@ -1,4 +1,4 @@
-import { Bell, BellRing, CalendarClock, Check, CheckCheck, CheckCircle2, Megaphone, MessageSquare, FileText } from "lucide-react";
+import { BriefcaseBusiness, Bell, BellRing, CalendarClock, Check, CheckCheck, CheckCircle2, Megaphone, MessageSquare, FileText } from "lucide-react";
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -38,7 +38,7 @@ function Section({ title, count, children }: { title: string; count: number; chi
 export default function NotificationBell() {
   const { userId, isClient, isStaff } = useMyRoles();
   const { reminders, dismiss } = useCalendarReminders();
-  const { chats, reads, approvals, total: feedTotal, markAllRead } = useNotificationFeed();
+  const { chats, work, openWork, reads, approvals, total: feedTotal, markAllRead } = useNotificationFeed();
   const { status, busy, enable } = usePushNotifications(userId);
 
   const total = feedTotal + reminders.length;
@@ -72,6 +72,19 @@ export default function NotificationBell() {
         </div>
 
         <div className="max-h-[26rem] overflow-y-auto">
+          <Section title="Your work" count={work.length}>
+            {work.map((w) => (
+              <Link key={w.id} to={w.to} onClick={() => openWork([w.id])} className="flex min-h-14 items-start gap-3 px-4 py-3 hover:bg-paper-sunken">
+                <BriefcaseBusiness className="mt-0.5 h-[18px] w-[18px] shrink-0 text-signal" aria-hidden />
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-baseline justify-between gap-2"><span className="line-clamp-2 break-words text-[15px] font-bold leading-snug">{w.title}</span><span className="shrink-0 text-xs text-ink-faint">{timeAgo(w.at)}</span></div>
+                  <p className="mt-0.5 line-clamp-2 text-sm text-ink-soft">{w.body}</p>
+                </div>
+              </Link>
+            ))}
+            {work.length > 1 && <button type="button" onClick={() => openWork(work.map((w) => w.id))} className="focus-ring min-h-11 w-full text-sm font-bold text-signal">Mark all as seen</button>}
+          </Section>
+
           <Section title="Messages" count={chats.length}>
             {chats.map((c) => (
               <Link key={c.id} to={`${appBase}/chat/${c.id}`} className="flex min-h-14 items-center gap-3 px-4 py-3 hover:bg-paper-sunken">

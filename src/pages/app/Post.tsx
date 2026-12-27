@@ -14,19 +14,21 @@ import NumbersBox from "@/components/content/NumbersBox";
 import PostSteps from "@/components/content/PostSteps";
 import PostingBox from "@/components/content/PostingBox";
 import StatusMenu from "@/components/content/StatusMenu";
+import TeamSheet from "@/components/content/TeamSheet";
 import TeamBox from "@/components/content/TeamBox";
 import { Box, Faces, Label, ink, kindWord, red, soft } from "@/components/content/bits";
 import { supabase } from "@/integrations/supabase/client";
 import { useCanFix } from "@/hooks/useCanFix";
 import { useStudio, type Item } from "@/hooks/useStudio";
 import { refCode } from "@/lib/contentFlow";
-import { STEPS, stepsFor, editorsOf, isMine, lateDays, may, nextMove, niceDay, postDay, statusOf, stepIndex, stopped, webLink, type Act, type Note } from "@/lib/studio";
+import { STEPS, stepsFor, editorsOf, isMine, lateDays, stepDue, may, nextMove, niceDay, postDay, statusOf, stepIndex, stopped, webLink, type Act, type Note } from "@/lib/studio";
 import { change, changeNotes, mention, startMaking } from "@/lib/studioMoves";
+import { dueWords } from "@/lib/team";
 import { TYPE_NAMES, wayOf } from "@/lib/making";
 import { useUploads } from "@/lib/uploads";
 import { cn } from "@/lib/utils";
 
-type Sheet = "handIn" | "changes" | "approve" | "shootDone" | "startShoot" | "idea" | "more" | "stop" | "names" | null;
+type Sheet = "handIn" | "changes" | "approve" | "shootDone" | "startShoot" | "idea" | "more" | "stop" | "names" | "team" | "editor" | null;
 const TYPES = [...TYPE_NAMES, "Campaign", "Strategy"];
 const when = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "Africa/Kampala" }) : null);
 
@@ -63,7 +65,7 @@ function PostView({ embedded, item, s, go, sheet, setSheet, reviewers, onRemarks
   const missing = crew.filter((c) => !c.user_id).length, teamReady = crew.length > 0 && !missing;
   const who = move.who.map((u) => s.person(u)?.name).filter(Boolean).join(" and ");
   const whose = mine ? "Your move" : who || (move.role === "founder" ? "A founder" : move.role === "client" ? client?.name ?? "The client" : move.role === "team" ? "The team" : "");
-  const base = { item, me: s.userId ?? "", people: s.people, onClose: () => setSheet(null), onDone: () => void s.refresh() };
+  const base = { item, me: s.userId ?? "", people: s.staff, onClose: () => setSheet(null), onDone: () => void s.refresh() };
   const quick = async (values: Record<string, unknown>, done: string) => { try { await change(item.id, values); toast.success(done); setSheet(null); await s.refresh(); } catch (e) { toast.error((e as Error).message); } };
 
   /* The one or two buttons that move this piece on. */
@@ -72,16 +74,17 @@ function PostView({ embedded, item, s, go, sheet, setSheet, reviewers, onRemarks
   /* A design goes from its team straight to the designer. Photos and videos plan a shoot first, unless nothing has to be shot. */
   const begin = async () => { try { await startMaking(item); toast.success(way.maker === "designer" ? "It is with the designer." : "It is with the editor."); } catch (e) { toast.error((e as Error).message); } await s.refresh(); };
   const direct = can("startMaking") && !embedded && !item.shoot_at, some = crew.some((c) => c.user_id);
-  const make = (look: string) => ({ label: way.shoot ? "No shoot needed" : some ? "Start the design" : "Choose the team below", look: cn(look, !some && "pointer-events-none opacity-45"), run: () => some && void begin() });
+  const make = (look: string) => ({ label: way.shoot ? "No shoot needed" : some ? "Start the design" : "Choose the team", look, run: () => (some ? void begin() : setSheet("team")) });
   if (direct && !way.shoot) acts.push(make(red));
-  if (can("teamReady") && way.shoot) acts.push({ label: teamReady ? "The team is ready" : crew.length ? `${missing} still to fill` : "Choose the team below", look: cn(red, !teamReady && "pointer-events-none opacity-45"), run: () => teamReady && void quick({ stage: "Crewed" }, "Now set the shoot day.") });
+  if (can("teamReady") && way.shoot) acts.push({ label: teamReady ? "The team is ready" : "Choose the team", look: red, run: () => !teamReady ? setSheet("team") : void quick({ stage: "Crewed" }, "Now set the shoot day.") });
   if (direct && way.shoot && some) acts.push(make(soft));
   if (can("teamReady") && !way.shoot && teamReady && !embedded) acts.push({ label: "It needs a shoot first", look: soft, run: () => void quick({ stage: "Crewed" }, "Now set the shoot day.") });
   if (item.stage === "Crewed" && !off && !(embedded && shoot)) acts.push({ label: "Set the shoot day", look: way.shoot ? red : soft, run: () => go(shoot ? `/app/shoots/${shoot.day_id}` : "/app/shoots") });
   const ahead = !!item.shoot_at && item.shoot_at.slice(0, 10) > s.today;
   if (can("startShoot") && !ahead) acts.push({ label: way.still ? "We are shooting" : "We are filming", look: soft, run: () => void quick({ stage: "Shooting" }, way.still ? "Shooting." : "Filming.") });
   if (can("shootDone")) acts.push({ label: "The shoot is done", look: ahead ? soft : red, run: () => setSheet("shootDone") });
-  if (can("handIn")) acts.push({ label: "Send for review", look: red, run: () => setSheet("handIn") });
+  if (item.stage === "Editing" && !off && !editors.length && can("team")) acts.push({ label: "Choose an editor", look: red, run: () => setSheet("editor") });
+  else if (can("handIn")) acts.push({ label: "Send for review", look: red, run: () => setSheet("handIn") });
   if (can("decideCut")) { acts.push({ label: "Ask for changes", look: soft, run: () => setSheet("changes") }); acts.push({ label: "Approve", look: red, run: () => setSheet("approve") }); }
   if (can("putBack")) acts.push({ label: "Bring it back", look: red, run: () => void quick({ stage: "Idea" }, "Back as an idea.") });
   if (can("restore")) acts.push({ label: "Restore the post", look: red, run: async () => { const { error } = await supabase.rpc("restore_post", { _id: item.id }); if (error) return void toast.error(error.message); toast.success("Restored."); await s.refresh(); } });
@@ -92,7 +95,8 @@ function PostView({ embedded, item, s, go, sheet, setSheet, reviewers, onRemarks
   const brief = (
     <Brief item={item} canEdit={can("details")} onSaved={() => void s.refresh()} />
   );
-  const team = <div id="post-team" className="scroll-mt-4"><TeamBox item={item} crew={crew} people={s.people} handler={handler} canEdit={can("team")} onSaved={() => void s.refresh()} /></div>;
+  const team = <div id="post-team" className="scroll-mt-4"><TeamBox item={item} crew={crew} person={s.person} handler={handler} canEdit={can("team") && !off} onChange={() => setSheet("team")} /></div>;
+  const due = off ? null : stepDue(item, crew);
   const fix = useCanFix();
   const row = "focus-ring flex min-h-[52px] w-full items-center gap-3.5 rounded-md px-1 text-left text-base font-semibold text-ink";
 
@@ -125,6 +129,8 @@ function PostView({ embedded, item, s, go, sheet, setSheet, reviewers, onRemarks
             <h2 className="mt-0.5 text-[22px] font-extrabold leading-tight tracking-tight">{off ? (item.cancelled_reason ? item.cancelled_reason : status.text) : move.what}</h2>
             {item.stage === "Review" && a.clientApproves && item.client_review_state !== "approved" && !off && <p className="mt-1 text-[15px]">{client?.name} approves their own posts. {video ? "They can see it in their portal." : way.still ? "Send it to them, or put a link on it, so they can look." : "Upload the video here so they can watch it."}</p>}
             {item.client_review_state === "changes" && item.client_review_note && <p className="mt-2 text-[15px]">The client said: {item.client_review_note}</p>}
+            {due && <p className="mt-1 text-[15px] font-semibold">{Date.parse(due) < Date.now() ? "Late. It was due" : "Due"} {dueWords(due)}</p>}
+            {item.stage === "Editing" && !off && editors.length > 0 && can("team") && <button type="button" onClick={() => setSheet("editor")} className="focus-ring mt-1 min-h-10 rounded-md text-[15px] font-bold underline underline-offset-4">Change the editor</button>}
             {item.crew_notes && step < 2 && <p className="mt-2 text-[15px]">{item.crew_notes}</p>}
             {acts.length > 0 && <div className="mt-4 flex flex-wrap gap-2 max-md:hidden">{acts.map((b) => <button key={b.label} type="button" onClick={b.run} className={cn(b.look, (b.look.startsWith(soft) || mine) && "!bg-white !bg-none !text-[#17171b]", mine && b.look.startsWith(soft) && "!bg-white/20 !text-white")}>{b.label}</button>)}</div>}
           </section>
@@ -148,6 +154,7 @@ function PostView({ embedded, item, s, go, sheet, setSheet, reviewers, onRemarks
       <ChangesSheet {...base} open={sheet === "changes"} editors={editors} openNotes={a.openNotes} onNote={(body) => onRemarks((l) => [...l, { at: null, body, by: nameOf(s.userId ?? ""), done: false }])} />
       <ApproveSheet {...base} open={sheet === "approve"} handler={a.handler} apps={apps} openNotes={a.openNotes} forClient={a.clientApproves && item.client_review_state !== "approved" ? client?.name ?? "The client" : null} />
       <SimpleSheet {...base} open={sheet === "shootDone"} title="The shoot is done" note={`It goes to the ${way.maker}, and is ticked off on its shoot day.`} label={`Send it to the ${way.maker}`} to={editors} words={`${mention(item)} is ${way.still ? "photographed" : "filmed"} and ready for you.`} values={{ stage: "Editing" }} done={`It is with the ${way.maker}.`} />
+      <TeamSheet item={item} crew={crew} staff={s.staff} person={s.person} phoneOn={s.phoneOn} me={s.userId} today={s.today} focus={sheet === "editor" ? "editor" : null} open={sheet === "team" || sheet === "editor"} onClose={() => setSheet(null)} onSaved={() => void s.refresh()} />
       <NamesSheet {...base} fix={!can("names")} open={sheet === "names"} clients={s.clients} projects={s.projects} />
       <Panel title="More" sub={item.title} open={sheet === "more"} onClose={() => setSheet(null)}>
         <div className="divide-y divide-rule">

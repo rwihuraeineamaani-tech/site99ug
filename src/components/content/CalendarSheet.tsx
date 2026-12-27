@@ -18,6 +18,7 @@ import { columns, dayOn, DOT, newRow, planPaste, readPaste, readStatus, same, sh
 import { wayOf } from "@/lib/making";
 import { editorsOf, isEditorRole, may, webLink } from "@/lib/studio";
 import { change, movePost } from "@/lib/studioMoves";
+import { saveTeam, toJob, type Job } from "@/lib/team";
 import { kampalaToday } from "@/lib/todoDates";
 import { cn } from "@/lib/utils";
 
@@ -137,7 +138,7 @@ export default function CalendarSheet({ residentId, name }: { residentId: string
   const setEditor = useCallback((i: Item, who: string) => {
     const no = can(i, { id: "editor", l: "", group: "", w: 0, kind: "person" }); if (no) return void toast.error(no);
     const row = (crews[i.id] ?? []).find((c) => isEditorRole(c.role, i.content_type)); if ((row?.user_id ?? "") === who) return;
-    void run(async () => { const { error } = row ? await supabase.from("content_crew").update({ user_id: who || null }).eq("id", row.id) : await supabase.from("content_crew").insert({ content_id: i.id, role: wayOf(i.content_type).maker === "designer" ? "Designer" : "Editor", user_id: who || null, sort: (crews[i.id] ?? []).length }); if (error) throw new Error(error.message); toast.success(who ? `${person(who)?.name ?? "They"} will make ${i.title}.` : "Nobody is on it now."); });
+    void run(async () => { const before = (crews[i.id] ?? []).map(toJob), blank: Job = { key: "new", id: null, role: wayOf(i.content_type).maker === "designer" ? "Designer" : "Editor", user_id: null, day: "", time: "18:00" }; await saveTeam(i.id, before, row ? before.map((j) => (j.id === row.id ? { ...j, user_id: who || null } : j)) : [...before, { ...blank, user_id: who || null }]); toast.success(who ? `${person(who)?.name ?? "They"} will make ${i.title}.` : "Nobody is on it now."); });
   }, [can, crews, person, run]);
   /** Puts the same thing in one column of every picked row. Rows that cannot take it are skipped and counted. */
   const fillAll = (c: Col, text: string) => { const ok = picks.filter((i) => !can(i, c)); ok.forEach((i) => (c.id === "editor" ? setEditor(i, text) : save(i, c, text))); if (ok.length < picks.length) toast.warning(`${picks.length - ok.length} of ${picks.length} could not be changed.`); };

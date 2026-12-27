@@ -1,3 +1,5 @@
+import { pushNow } from "@/lib/team";
+import { pingInbox } from "@/lib/chatLive";
 import { useEffect, useState } from "react";
 import { Plus, Search } from "lucide-react";
 import { toast } from "sonner";
@@ -21,6 +23,7 @@ export default function AssignWorkDialog({ people, residents, onCreated }: { peo
     setBusy(true);
     const { error } = await supabase.rpc("create_leadership_task", { _title: title, _instruction: instruction, _task_type: type, _priority: priority, _due_at: due ? new Date(due).toISOString() : null, _private_notes: notes, _assignee_ids: assignees, _resident_id: resident || null, _entity_type: null, _entity_id: null, _work_path: path || null, _require_written_update: written, _require_file_or_link: file, _require_signoff: signoff });
     setBusy(false); if (error) return toast.error(error.message);
+    pushNow(); assignees.forEach((a) => void pingInbox(a));
     toast.success("Work assigned and the team notified."); setOpen(false); setTitle(""); setInstruction(""); setAssignees([]); setDue(""); setNotes(""); setPath(""); onCreated();
   };
   return <Dialog open={open} onOpenChange={setOpen}><DialogTrigger asChild><Button><Plus className="h-4 w-4" />Assign work</Button></DialogTrigger><DialogContent className="max-h-[92vh] max-w-2xl overflow-y-auto bg-paper-raised text-ink"><DialogHeader><DialogTitle>Assign work</DialogTitle><DialogDescription>Private to the assignees, assigning leader, and System Admin.</DialogDescription></DialogHeader>

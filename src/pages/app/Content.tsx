@@ -12,7 +12,7 @@ import { PieceCard, PieceRow, type Line } from "@/components/content/PieceCards"
 import { red } from "@/components/content/bits";
 import { TYPE_NAMES, typeShort } from "@/lib/making";
 import { refCode } from "@/lib/contentFlow";
-import { STEPS, isMine, lateDays, nextMove, postDay, statusOf, stepIndex, stopped, type Step } from "@/lib/studio";
+import { STEPS, isMine, lateDays, nextMove, postDay, statusOf, stepDue, stepIndex, stopped, type Step } from "@/lib/studio";
 import { cn } from "@/lib/utils";
 
 type View = "mine" | "board" | "list" | "stopped";
@@ -34,7 +34,7 @@ export default function ContentPipeline() {
 
   const lines = useMemo(() => s.items.map((item: Item): Line => {
     const a = s.around(item), move = nextMove(item, a), handler = s.person(a.handler), who = move.who.map((u) => s.person(u)?.name.split(" ")[0]).filter(Boolean);
-    return { item, owner: s.ownerName(item), status: statusOf(item, a), move, mine: isMine(item, a, s.meFor(item)), late: lateDays(item, s.today), day: postDay(item), team: [...a.crew.map((c) => s.person(c.user_id)), handler], next: move.role === "nobody" ? move.what : `With ${who.length ? who.slice(0, 2).join(" and ") : ROLE[move.role]}`, ids: [...a.crew.map((c) => c.user_id), a.handler].filter(Boolean) as string[] };
+    return { item, owner: s.ownerName(item), status: statusOf(item, a), move, mine: isMine(item, a, s.meFor(item)), late: lateDays(item, s.today), due: stepDue(item, a.crew), day: postDay(item), team: [...a.crew.map((c) => s.person(c.user_id)), handler], next: move.role === "nobody" ? move.what : `With ${who.length ? who.slice(0, 2).join(" and ") : ROLE[move.role]}`, ids: [...a.crew.map((c) => c.user_id), a.handler].filter(Boolean) as string[] };
   }), [s.items, s.around, s.meFor, s.people, s.ownerName, s.today]); // eslint-disable-line react-hooks/exhaustive-deps
   const words = q.trim().toLowerCase();
   const seen = useMemo(() => lines.filter((l) => {
@@ -71,7 +71,7 @@ export default function ContentPipeline() {
           <SearchInput value={q} onChange={setQ} placeholder="Search by name, client or number" />
           <MoreFilters inUse={inUse}>
             <SelectFilter label="Client" value={owner} onChange={setOwner} options={[{ value: "all", label: "Every client" }, ...s.clients.map((c) => ({ value: `r:${c.id}`, label: c.name })), ...s.projects.map((p) => ({ value: `p:${p.id}`, label: `${p.title}, project` })), { value: "none", label: "No client yet" }]} />
-            <SelectFilter label="Person" value={person} onChange={setPerson} options={[{ value: "all", label: "Everyone" }, ...s.people.map((p) => ({ value: p.id, label: p.name }))]} />
+            <SelectFilter label="Person" value={person} onChange={setPerson} options={[{ value: "all", label: "Everyone" }, ...s.staff.map((p) => ({ value: p.id, label: p.name }))]} />
             {(lateN > 0 || late) && <button type="button" aria-pressed={late} onClick={() => setLate((v) => !v)} className={cn("tab-btn focus-ring", late ? "hero-ink" : "text-signal")}>Late {lateN}</button>}
           </MoreFilters>
         </FilterBar>

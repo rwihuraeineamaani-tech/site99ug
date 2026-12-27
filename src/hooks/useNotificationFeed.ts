@@ -3,6 +3,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useMyRoles } from "@/hooks/useMyRoles";
 import { loadChatThreads } from "@/lib/chat";
 import { onChatChanged } from "@/lib/chatLive";
+import { markRead } from "@/lib/inbox";
 import { plain } from "@/lib/chatText";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -10,6 +11,7 @@ const db = supabase as any;
 
 export type ChatNotice = { id: string; name: string; preview: string; unread: number; at: string };
 export type ReadNotice = { id: string; title: string; kind: "brief" | "announcement" };
+export type WorkNotice = { id: string; title: string; body: string; to: string; at: string };
 export type ApprovalNotice = { key: string; title: string; sub: string; to: string };
 
 const money = (n: number | null | undefined) => (n ? `UGX ${Number(n).toLocaleString()}` : "");
@@ -26,6 +28,7 @@ export function useNotificationFeed() {
   const [chats, setChats] = useState<ChatNotice[]>([]);
   const [reads, setReads] = useState<ReadNotice[]>([]);
   const [approvals, setApprovals] = useState<ApprovalNotice[]>([]);
+  const [work, setWork] = useState<WorkNotice[]>([]);
   const [loaded, setLoaded] = useState(false);
 
   const loadChats = useCallback(async () => {
@@ -37,11 +40,25 @@ export function useNotificationFeed() {
   }, [userId]);
   useEffect(() => onChatChanged(() => { void loadChats(); }), [loadChats]);
 
+  /* Work given to you, moved or taken away in the last week, until you open it. */
+  const loadWork = useCallback(async () => {
+    if (!userId || !isStaff) return;
+    const since = new Date(Date.now() - 7 * 864e5).toISOString();
+    const [{ data: rows }, { data: seen }] = await Promise.all([
+      supabase.from("inbox_messages").select("id, subject, body, link_path, created_at").eq("target_user", userId).is("author", null).gt("created_at", since).order("created_at", { ascending: false }).limit(40),
+      supabase.from("inbox_reads").select("message_id").eq("user_id", userId).order("read_at", { ascending: false }).limit(300),
+    ]);
+    const read = new Set(((seen as { message_id: string }[]) ?? []).map((r) => r.message_id));
+    setWork(((rows as { id: string; subject: string; body: string | null; link_path: string | null; created_at: string }[]) ?? []).filter((r) => !read.has(r.id) && /^\/app\/(content|todo|residents|sales)/.test(r.link_path ?? "")).map((r) => ({ id: r.id, title: r.subject, body: r.body ?? "", to: r.link_path as string, at: r.created_at })));
+  }, [userId, isStaff]);
+  useEffect(() => { const f = () => void loadWork(); window.addEventListener("site99:work", f); return () => window.removeEventListener("site99:work", f); }, [loadWork]);
+  const openWork = useCallback((ids: string[]) => { if (!userId) return; setWork((l) => l.filter((x) => !ids.includes(x.id))); void markRead(userId, ids); }, [userId]);
+
   const load = useCallback(async () => {
     if (!userId) return;
     const jobs: Promise<void>[] = [];
 
-    jobs.push(loadChats());
+    jobs.push(loadChats(), loadWork());
 
     if (isStaff) {
       jobs.push(
@@ -132,7 +149,7 @@ export function useNotificationFeed() {
 
     await Promise.all(jobs);
     setLoaded(true);
-  }, [userId, isStaff, isFounder, isMd, canApproveStrategy, roleKey, loadChats]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [userId, isStaff, isFounder, isMd, canApproveStrategy, roleKey, loadChats, loadWork]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     let live = true;
@@ -151,11 +168,13 @@ export function useNotificationFeed() {
 
   return {
     chats,
+    work,
+    openWork,
     reads,
     approvals,
     loaded,
     refresh: load,
     markAllRead,
-    total: chats.reduce((a, c) => a + c.unread, 0) + reads.length + approvals.length,
+    total: chats.reduce((a, c) => a + c.unread, 0) + reads.length + approvals.length + work.length,
   };
 }

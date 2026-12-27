@@ -3,6 +3,20 @@ export type Release = { version: string; date: string; title: string; notes: str
 
 export const RELEASES: Release[] = [
   {
+    version: "3.5.0",
+    date: "2026-12-27",
+    title: "Change the team, and tell them at once",
+    notes: [
+      "Change the editor, or anyone on a post, at any step. Change their job, add people and take people off.",
+      "Give each job a deadline. It shows on the post, on the board and in the person's to-do list.",
+      "Everyone added, moved, taken off or given a new deadline gets an alert straight away.",
+      "Alerts also go out when a post reaches you: ready to edit, ready to watch, changes needed, ready to post.",
+      "A reminder comes in the last day before a deadline, and once a day if it is late.",
+      "To-do tasks can be handed to someone else or given a new deadline.",
+      "The Alerts bell now lists your new work first.",
+    ],
+  },
+  {
     version: "3.4.11",
     date: "2026-12-28",
     title: "Open any document inside the app",

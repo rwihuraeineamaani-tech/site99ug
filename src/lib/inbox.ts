@@ -32,7 +32,7 @@ export function buildWaiting({
   userId: string | null;
   flow: FlowRow[];
   resLinks: ResidentLink[];
-  myCrew: { content_id: string; role: string }[];
+  myCrew: { content_id: string; role: string; due_at?: string | null }[];
   isFounder: boolean;
   amContact: (residentId: string | null) => boolean;
   amHandler: (residentId: string | null) => boolean;
@@ -67,7 +67,7 @@ export function buildWaiting({
         if (contact || isFounder) push("Send to post production", 1);
         break;
       case "Editing":
-        if (editorOf.has(i.id)) push("Edit and deliver", 1);
+        if (editorOf.has(i.id)) push("Edit and deliver", 1, myCrew.filter((c) => c.content_id === i.id && c.due_at && /edit/i.test(c.role)).map((c) => c.due_at as string).sort()[0] ?? i.planned_at);
         break;
       case "Review":
         if (isFounder) push("Sign off the cut", 1);
@@ -92,12 +92,12 @@ export async function loadWaitingRaw(userId: string) {
       .select("id, ref_no, title, stage, resident_id, shoot_at, planned_at, scheduled_post_at, metrics_due_at")
       .not("stage", "in", '("Archived","Rejected")'),
     supabase.rpc("resident_options"),
-    supabase.from("content_crew").select("content_id, role").eq("user_id", userId),
+    supabase.from("content_crew").select("*").eq("user_id", userId),
   ]);
   return {
     flow: withPostDay(rows as unknown as FlowRow[]),
     resLinks: ((rs as unknown as ResidentLink[]) ?? []),
-    myCrew: ((cw as { content_id: string; role: string }[]) ?? []),
+    myCrew: ((cw as { content_id: string; role: string; due_at?: string | null }[]) ?? []),
   };
 }
 

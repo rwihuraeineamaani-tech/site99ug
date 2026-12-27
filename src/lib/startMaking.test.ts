@@ -20,7 +20,7 @@ vi.mock("@/integrations/supabase/client", () => ({ supabase: { from: (t: string)
   const q: Record<string, unknown> = { select: (_: string, o?: { head?: boolean }) => { head = !!o?.head; return q; }, update: (x: { stage: string }) => { act = "update"; v = x; return q; }, delete: () => { act = "delete"; return q; }, eq: (k: string, x: unknown) => { w.push([k, x]); return q; }, is: (k: string, x: unknown) => { w.push([k, x]); return q; }, maybeSingle: () => { one = true; return q; }, then: (ok: (r: unknown) => void) => ok(run()) };
   return q;
 } } }));
-vi.mock("@/lib/chat", () => ({})); vi.mock("@/lib/chatLive", () => ({}));
+vi.mock("@/lib/team", () => ({ pushNow: () => undefined })); vi.mock("@/lib/chat", () => ({})); vi.mock("@/lib/chatLive", () => ({}));
 import { startMaking } from "./studioMoves";
 const post = { id: "a", stage: "Approved", resident_id: "r", project_id: null };
 
