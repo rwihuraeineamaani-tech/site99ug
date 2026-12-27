@@ -64,6 +64,7 @@ import LegalPartnerships from "./pages/app/legal/Partnerships.tsx";
 import LegalDocuments from "./pages/app/legal/Documents.tsx";
 import LegalCompliance from "./pages/app/legal/Compliance.tsx";
 import OpsOverview from "./pages/app/ops/Overview.tsx";
+import Person from "./pages/app/Person.tsx";
 import OpsPeople from "./pages/app/ops/People.tsx";
 import OpsWorkload from "./pages/app/ops/Workload.tsx";
 import OpsDeadlines from "./pages/app/ops/Deadlines.tsx";
@@ -346,6 +347,7 @@ const AnimatedRoutes = () => {
             </RequireRole>
           }
         />
+        <Route path="/app/people/:id" element={<RequireRole gate="staff"><Person /></RequireRole>} />
         <Route
           path="/app/ops/people"
           element={

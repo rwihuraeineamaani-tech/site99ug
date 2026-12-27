@@ -1,9 +1,9 @@
+import { Who } from "@/components/people/Who";
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Check, Copy, FileText, Mail, Search } from "lucide-react";
 import { toast } from "sonner";
 import { Panel } from "@/components/chat/pieces";
-import { Avatar } from "@/components/system/MyAvatar";
 import { Label, Cover, ink, kindWord, red, soft } from "@/components/content/bits";
 import { supabase } from "@/integrations/supabase/client";
 import { useMyRoles } from "@/hooks/useMyRoles";
@@ -189,7 +189,7 @@ export function BriefSheet({ s, day, canSend, open, onClose }: { s: Shoots; day:
   return (
     <Panel title="The brief" sub={day.brief_sent_at ? `Last sent ${new Date(day.brief_sent_at).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Africa/Kampala" })}` : "Not sent yet"} open={open} onClose={onClose}>
       <p className="max-h-[42vh] overflow-y-auto whitespace-pre-wrap break-words rounded-lg bg-paper-sunken p-4 text-[15px] leading-relaxed">{text}</p>
-      {canSend && <div className="mt-4"><div className="mb-3 flex flex-wrap items-center gap-2 text-[15px]">{to.length ? <><span className="text-ink-soft">Goes to</span>{to.map((u) => { const p = st.person(u); return <span key={u} className="inline-flex items-center gap-1.5 font-semibold"><Avatar name={p?.name ?? "?"} photo={p?.photo} className="h-6 w-6 text-[10px]" />{p?.name ?? "Someone"}</span>; })}</> : <span className="text-signal">Nobody is on the crew yet, so there is no one to send it to.</span>}</div>
+      {canSend && <div className="mt-4"><div className="mb-3 flex flex-wrap items-center gap-2 text-[15px]">{to.length ? <><span className="text-ink-soft">Goes to</span>{to.map((u) => { const p = st.person(u); return <Who key={u} id={u} name={p?.name ?? "Someone"} className="font-semibold" />; })}</> : <span className="text-signal">Nobody is on the crew yet, so there is no one to send it to.</span>}</div>
         <button type="button" disabled={busy || !to.length} onClick={() => void send()} className={cn(red, "w-full")}><Mail className="h-5 w-5" aria-hidden />{busy ? "Sending" : day.brief_sent_at ? "Send it again" : "Send the brief"}</button></div>}
       <div className="mt-2 grid grid-cols-2 gap-2"><button type="button" onClick={() => void navigator.clipboard.writeText(text).then(() => toast.success("Copied. Paste it in WhatsApp."), () => toast.error("It did not copy."))} className={soft}><Copy className="h-4 w-4" aria-hidden />Copy</button><button type="button" onClick={() => void loadShootBrief(day.id).then((b) => downloadShootBrief(b, "team")).catch(says)} className={soft}><FileText className="h-4 w-4" aria-hidden />PDF</button></div>
     </Panel>

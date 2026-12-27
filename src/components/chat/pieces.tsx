@@ -8,12 +8,20 @@ import { StatusChip } from "@/components/system/StatusChip";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { EMOJI, recentEmoji, usedEmoji } from "@/components/chat/emoji";
 import { findItems, type Linkable, type LinkKind } from "@/lib/chatText";
+import { usePeople } from "@/hooks/usePeople";
+import type { ChatPerson } from "@/lib/chat";
+import { pageOf } from "@/lib/people";
 import { cn } from "@/lib/utils";
 
 const hash = (s: string) => [...s].reduce((n, c) => (n * 31 + c.charCodeAt(0)) >>> 0, 7);
 const letters = (n: string) => n.split(/\s+/).map((w) => w[0]).slice(0, 2).join("").toUpperCase();
-/** The same person always has the same colour. */
-export const Face = ({ name, className }: { name: string; className?: string }) => <span aria-hidden className={cn("round ball grid h-12 w-12 shrink-0 place-items-center rounded-full text-[15px] font-extrabold text-white", ["", "ball-1", "ball-2", "ball-3"][hash(name) % 4], className)}>{letters(name)}</span>;
+/** Their photo, or a client's logo. Without one, their initials, always in the same colour. */
+export function Face({ id, name, className }: { id?: string; name: string; className?: string }) {
+  const dir = usePeople(), person = dir.team.get(id ?? ""), logo = person ? null : dir.clients.get(name)?.photo, src = person?.photo ?? logo;
+  return <span aria-hidden className={cn("round ball grid h-12 w-12 shrink-0 place-items-center overflow-hidden rounded-full text-[15px] font-extrabold text-white", ["", "ball-1", "ball-2", "ball-3"][hash(name) % 4], className)}>{src ? <img src={src} alt="" className={cn("h-full w-full", logo ? "bg-white object-contain" : "object-cover")} /> : letters(name)}</span>;
+}
+/** Where pressing this person leads, or null when there is nothing to open. */
+export function usePageOf(isStaff: boolean) { const dir = usePeople(); return (p: ChatPerson) => pageOf(p, dir, isStaff); }
 
 /** A press held for half a second, or a right click, without fighting the scroll. */
 export function useHold(fn: () => void) {
@@ -37,7 +45,7 @@ export function Panel({ title, sub, open, onClose, children }: { title: string; 
 }
 
 const PIC: Record<LinkKind, string> = { client: "sales", content: "content", project: "strategy", shoot: "shoots", person: "personal" };
-export const ItemPicture = ({ item, className }: { item: Linkable; className?: string }) => item.kind === "person" ? <Face name={item.title} className={cn("h-10 w-10 text-[13px]", className)} /> : <Scene {...(item.kind === "content" ? { seed: item.id } : { kind: PIC[item.kind] })} className={cn("h-[46px] w-9", className)} />;
+export const ItemPicture = ({ item, className }: { item: Linkable; className?: string }) => item.kind === "person" ? <Face id={item.id} name={item.title} className={cn("h-10 w-10 text-[13px]", className)} /> : <Scene {...(item.kind === "content" ? { seed: item.id } : { kind: PIC[item.kind] })} className={cn("h-[46px] w-9", className)} />;
 
 /** The thing a message names, as a small card that opens it. */
 export function ItemCard({ item, onOpen }: { item: Linkable; onOpen?: () => void }) {

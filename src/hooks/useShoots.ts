@@ -4,7 +4,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useStudio } from "@/hooks/useStudio";
 import type { Gear, GearBooking, ShootDay, Shot } from "@/lib/shoots";
 
-export type OnSet = { id: string; talent_id: string; shoot_day_id: string; status: string; name: string };
+export type OnSet = { id: string; talent_id: string; shoot_day_id: string; status: string; name: string; photo: string | null };
 const KEY = ["shoots"];
 async function load() {
   const [days, shots, gear, books, booked] = await Promise.all([
@@ -12,14 +12,14 @@ async function load() {
     supabase.from("shoot_day_items").select("*").order("created_at").limit(4000),
     supabase.from("equipment").select("*").order("category").order("name"),
     supabase.from("shoot_day_equipment").select("*").limit(4000),
-    supabase.from("talent_bookings" as never).select("id, talent_id, shoot_day_id, status, talent(name)").not("shoot_day_id", "is", null).neq("status", "cancelled"),
+    supabase.from("talent_bookings" as never).select("id, talent_id, shoot_day_id, status, talent(name, photo_path)").not("shoot_day_id", "is", null).neq("status", "cancelled"),
   ]);
   const bad = days.error ?? shots.error ?? gear.error ?? books.error;
   if (bad) throw new Error(bad.message);
   return {
     days: (days.data as unknown as ShootDay[]) ?? [], gear: (gear.data as unknown as Gear[]) ?? [], books: (books.data as unknown as GearBooking[]) ?? [],
     shots: ((shots.data as unknown as Shot[]) ?? []).map((s) => ({ ...s, outcome: s.outcome ?? "planned" })),
-    talent: ((booked.data as unknown as (OnSet & { talent: { name: string } | null })[]) ?? []).map((b): OnSet => ({ id: b.id, talent_id: b.talent_id, shoot_day_id: b.shoot_day_id, status: b.status, name: b.talent?.name ?? "Talent" })),
+    talent: ((booked.data as unknown as (OnSet & { talent: { name: string; photo_path: string | null } | null })[]) ?? []).map((b): OnSet => ({ id: b.id, talent_id: b.talent_id, shoot_day_id: b.shoot_day_id, status: b.status, name: b.talent?.name ?? "Talent", photo: b.talent?.photo_path ?? null })),
   };
 }
 const EMPTY: Awaited<ReturnType<typeof load>> = { days: [], gear: [], books: [], shots: [], talent: [] };

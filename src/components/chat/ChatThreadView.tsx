@@ -1,9 +1,9 @@
-import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
-import { ArrowDown, ChevronLeft, Copy, Info, ListTodo, MoreHorizontal, Pencil, Pin, PinOff, Reply, Trash2 } from "lucide-react";
+import { ArrowDown, ChevronLeft, Copy, Info, ListTodo, MoreHorizontal, Pencil, Pin, PinOff, Reply, Trash2, UserRound } from "lucide-react";
 import { toast } from "sonner";
 import Composer, { type ComposerHandle } from "@/components/chat/Composer";
-import { Face, ItemCard, Panel, useHold } from "@/components/chat/pieces";
+import { Face, ItemCard, Panel, useHold, usePageOf } from "@/components/chat/pieces";
 import { QUICK } from "@/components/chat/emoji";
 import { deleteChatMessage, editChatMessage, loadSeenAt, loadThreadMessages, markChatRead, sendChatMessage, type ChatMessage, type ChatThread } from "@/lib/chat";
 import { chatChanged, joinTyping, onChatChanged, pingInbox } from "@/lib/chatLive";
@@ -142,7 +142,7 @@ export default function ChatThreadView({ thread, me, myName, items, all, note, i
 
   const known = useMemo(() => [...all, ...items.filter((i) => !all.includes(i))], [all, items]);
   const shared = useMemo(() => { const seen = new Map<string, Linkable>(); [...shown].reverse().forEach((m) => parts(splitQuote(m.body).text, known).forEach((p) => { if ("item" in p && p.item.kind !== "person") seen.set(p.item.id, p.item); })); return [...seen.values()]; }, [shown, known]);
-  const record = isStaff && person.person_kind === "client" ? all.find((i) => i.kind === "client" && i.title === person.display_name) : undefined;
+  const page = usePageOf(isStaff)(person);
   const act = "focus-ring flex min-h-[52px] w-full items-center gap-3.5 rounded-md px-1 text-left text-base font-semibold text-ink";
   const icon = "focus-ring grid h-11 w-11 shrink-0 place-items-center rounded-lg text-ink";
 
@@ -150,10 +150,10 @@ export default function ChatThreadView({ thread, me, myName, items, all, note, i
     <section aria-label={`Chat with ${person.display_name}`} className={cn("chat-screen flex min-h-0 flex-col overflow-hidden", phone ? "fixed inset-x-0 z-[45]" : "h-full")} style={phone ? { top: free?.top ?? 0, height: free?.height ?? "100dvh" } : undefined}>
       <header className="chat-bar z-10 flex shrink-0 items-center gap-2 px-2 pb-2 pt-[calc(0.5rem+env(safe-area-inset-top))] md:px-4 md:py-2.5">
         {phone && <button type="button" onClick={onBack} aria-label="Back to chats" className={cn(icon, "text-signal")}><ChevronLeft className="h-7 w-7" aria-hidden /></button>}
-        <button type="button" onClick={() => setInfo(true)} className="focus-ring flex min-w-0 flex-1 items-center gap-3 rounded-lg text-left">
-          <Face name={person.display_name} className="h-10 w-10 text-[13px]" />
+        <Top to={page} onPress={() => setInfo(true)}>
+          <Face id={person.user_id} name={person.display_name} className="h-10 w-10 text-[13px]" />
           <span className="min-w-0"><span className="block truncate text-[17px] font-extrabold leading-tight tracking-tight text-ink">{person.display_name}</span><span className={cn("block truncate text-sm leading-snug", typing ? "font-semibold text-signal" : "text-ink-soft")} aria-live="polite">{typing ? "Typing" : person.person_kind === "client" ? `Client, ${person.subtitle}` : person.subtitle}</span></span>
-        </button>
+        </Top>
         <button type="button" onClick={() => setInfo(true)} aria-label="About this chat" className={icon}><Info className="h-[22px] w-[22px]" aria-hidden /></button>
       </header>
 
@@ -161,7 +161,7 @@ export default function ChatThreadView({ thread, me, myName, items, all, note, i
         <div ref={list} onScroll={scrolled} tabIndex={0} role="log" aria-label="Messages" className="h-full overflow-y-auto overscroll-contain px-3 pb-2 outline-none md:px-5">
           <div className="flex min-h-full flex-col justify-end">
             {!saved ? <p className="m-auto text-base text-ink-soft">{error ? "This chat could not load. Check your internet." : "Loading"}</p> : !shown.length ? (
-              <div className="m-auto max-w-xs py-10 text-center"><Face name={person.display_name} className="mx-auto h-16 w-16 text-xl" /><p className="mt-3 text-lg font-extrabold tracking-tight">Say hello to {person.display_name.split(" ")[0]}</p><p className="mt-1 text-[15px] text-ink-soft">Type @ to point to a client, a post or a shoot.</p></div>
+              <div className="m-auto max-w-xs py-10 text-center"><Face id={person.user_id} name={person.display_name} className="mx-auto h-16 w-16 text-xl" /><p className="mt-3 text-lg font-extrabold tracking-tight">Say hello to {person.display_name.split(" ")[0]}</p><p className="mt-1 text-[15px] text-ink-soft">Type @ to point to a client, a post or a shoot.</p></div>
             ) : <>
               {saved.length >= max && <button type="button" onClick={() => { const l = list.current; grow.current = l ? l.scrollHeight - l.scrollTop : null; setMax((n) => n + STEP); }} className="focus-ring mx-auto my-2 min-h-11 rounded-lg px-4 text-[15px] font-bold text-signal">Show earlier messages</button>}
               {days.map(([d, from, to]) => (
@@ -205,7 +205,7 @@ export default function ChatThreadView({ thread, me, myName, items, all, note, i
       <Panel title={person.display_name} sub={person.person_kind === "client" ? `Client, ${person.subtitle}` : person.subtitle} open={info} onClose={() => setInfo(false)}>
         <div className="divide-y divide-rule">
           <button type="button" className={act} onClick={onPin}>{pinned ? <PinOff className="h-5 w-5" aria-hidden /> : <Pin className="h-5 w-5" aria-hidden />}{pinned ? "Unpin this chat" : "Pin to the top of my list"}</button>
-          {record?.to && <Link to={record.to} className={act}><Info className="h-5 w-5" aria-hidden />Open the client record</Link>}
+          {page && <Link to={page} className={act}><UserRound className="h-5 w-5" aria-hidden />{person.person_kind === "client" ? "Open the client record" : "Open their profile"}</Link>}
         </div>
         <h3 className="mb-2 mt-5 text-lg font-extrabold tracking-tight">Mentioned here</h3>
         {shared.length ? <div className="grid gap-2">{shared.slice(0, 30).map((i) => <ItemCard key={i.id} item={i} />)}</div> : <p className="text-[15px] text-ink-soft">Clients, posts and shoots named with @ in this chat show here.</p>}
@@ -213,6 +213,9 @@ export default function ChatThreadView({ thread, me, myName, items, all, note, i
     </section>
   );
 }
+
+/** The name at the top opens their profile. A client has no profile to open, so for them it says more about the chat. */
+const Top = ({ to, onPress, children }: { to: string | null; onPress: () => void; children: ReactNode }) => { const c = "focus-ring flex min-w-0 flex-1 items-center gap-3 rounded-lg text-left"; return to ? <Link to={to} className={c}>{children}</Link> : <button type="button" onClick={onPress} className={c}>{children}</button>; };
 
 function Bubble({ m, mine, first, last, reactions, known, phone, myName, foot, onMenu, onReact, onRetry }: { m: Local; mine: boolean; first: boolean; last: boolean; reactions?: { emoji: string; ids: string[]; mine: string | null }[]; known: Linkable[]; phone: boolean; myName: string; foot: string | null; onMenu: () => void; onReact: (e: string) => void; onRetry: () => void }) {
   const hold = useHold(onMenu);

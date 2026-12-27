@@ -1,3 +1,4 @@
+import { Who } from "@/components/people/Who";
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { ArrowLeft, Ban, Camera, Check, ExternalLink, Link2, MoreHorizontal, RotateCcw, Trash2, X } from "lucide-react";
@@ -79,7 +80,7 @@ function PostView({ embedded, item, s, go, sheet, setSheet, reviewers, onRemarks
 
   const showCut = (step >= 2 && step < 5) || !!video || !!item.edit_file_url || item.stage === "Shooting" && can("upload");
   const dates = [item.approved_at, shoot?.date ?? item.shoot_at, item.editor_done_at, item.founder_approved_at, item.posted_at, item.metrics_filled_at ?? null].map((d) => when(d ? (d.length === 10 ? `${d}T12:00:00Z` : d) : null));
-  const history = [["Added", item.created_at, nameOf(item.added_by ?? "")], ["Planned", item.approved_at, item.approved_by ? nameOf(item.approved_by) : ""], ["Filmed", shoot?.date && (step > 1 || shoot.outcome === "shot") ? `${shoot.date}T12:00:00Z` : null, ""], ["Cut sent", item.editor_done_at, ""], ["Approved", item.founder_approved_at, ""], ["Client answered", item.client_reviewed_at, item.client_review_state === "approved" ? "Yes" : item.client_review_state === "changes" ? "Asked for changes" : ""], ["Went live", item.posted_at, ""], ["Numbers in", item.metrics_filled_at ?? null, ""]].filter((x) => x[1]) as [string, string, string][];
+  const history = [["Added", item.created_at, <Who key="a" id={item.added_by} name={nameOf(item.added_by ?? "")} />], ["Planned", item.approved_at, item.approved_by ? <Who key="p" id={item.approved_by} name={nameOf(item.approved_by)} /> : ""], ["Filmed", shoot?.date && (step > 1 || shoot.outcome === "shot") ? `${shoot.date}T12:00:00Z` : null, ""], ["Cut sent", item.editor_done_at, ""], ["Approved", item.founder_approved_at, ""], ["Client answered", item.client_reviewed_at, item.client_review_state === "approved" ? "Yes" : item.client_review_state === "changes" ? "Asked for changes" : ""], ["Went live", item.posted_at, ""], ["Numbers in", item.metrics_filled_at ?? null, ""]].filter((x) => x[1]) as [string, string, ReactNode][];
   const brief = (
     <Brief item={item} canEdit={can("details")} onSaved={() => void s.refresh()} />
   );
@@ -130,7 +131,7 @@ function PostView({ embedded, item, s, go, sheet, setSheet, reviewers, onRemarks
           <div className="order-4"><PostingBox item={item} apps={apps} canEdit={can("details") && !item.posted_at} today={s.today} onSaved={() => void s.refresh()} /></div>
           {step !== 0 && <div className="order-5">{team}</div>}
           {step !== 0 && <div className="order-6">{brief}</div>}
-          <Box title="History" className="order-7"><ol className="grid gap-2.5">{history.map(([l, d, w]) => <li key={l} className="flex items-baseline justify-between gap-3 text-[15px]"><span className="font-semibold">{l}</span><span className="text-right text-ink-soft">{[w, when(d)].filter(Boolean).join(", ")}</span></li>)}</ol></Box>
+          <Box title="History" className="order-7"><ol className="grid gap-2.5">{history.map(([l, d, w]) => <li key={l} className="flex items-baseline justify-between gap-3 text-[15px]"><span className="font-semibold">{l}</span><span className="text-right text-ink-soft">{w}{w ? ", " : ""}{when(d)}</span></li>)}</ol></Box>
         </div>
       </div>
       {acts.length > 0 && <div className={cn("glass sticky z-30", embedded ? "bottom-0" : "bottom-[calc(6.2rem+env(safe-area-inset-bottom))]", "mt-4 flex gap-2 rounded-xl p-2 md:hidden")}>{acts.map((b) => <button key={b.label} type="button" onClick={b.run} className={cn(b.look, "flex-1 !px-3")}>{b.label}</button>)}</div>}

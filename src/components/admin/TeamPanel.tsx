@@ -1,3 +1,4 @@
+import { Who } from "@/components/people/Who";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
@@ -250,7 +251,7 @@ export default function TeamPanel() {
           <div key={m.id} className="border-b border-border last:border-0">
             <div className="grid md:grid-cols-[1.4fr_1.6fr_auto] gap-3 px-4 py-4 items-start">
               <div className="min-w-0">
-                <div className="text-sm truncate">{m.display_name || m.email}</div>
+                <Who id={m.user_id} name={m.display_name || m.email} className="block truncate text-sm" />
                 {m.title && <div className="text-xs text-muted-foreground truncate">{m.title}</div>}
                 <div className="mono text-[11px] text-muted-foreground truncate">{m.email}</div>
               </div>

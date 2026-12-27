@@ -1,3 +1,4 @@
+import { Who } from "@/components/people/Who";
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
@@ -98,7 +99,7 @@ export default function FinanceTransaction() {
             <Row label="How it was paid" value={txn.method ?? "—"} />
             <Row label="Transaction ID" value={txn.method_reference ?? "—"} />
             <Row label="Invoice number" value={txn.invoice_no ?? "—"} />
-            <Row label="Recorded by" value={txn.paid_by ? names[txn.paid_by] ?? "Team member" : "—"} />
+            <Row label="Recorded by" value={txn.paid_by ? <Who id={txn.paid_by} name={names[txn.paid_by] ?? "Team member"} /> : "—"} />
             {txn.note && <Row label="Note" value={txn.note} />}
             {txn.reverses_txn_id && (
               <Row
@@ -127,7 +128,7 @@ export default function FinanceTransaction() {
                   <span className="font-medium">{a.action.replace(/_/g, " ")}</span>
                   <span className="text-ink-soft">{a.table_name.replace(/_/g, " ")}</span>
                   <span className="ml-auto text-[11px] text-ink-faint">
-                    {a.actor ? names[a.actor] ?? "Team member" : "System"} · {dayLabel(a.created_at)}
+                    {a.actor ? <Who id={a.actor} name={names[a.actor] ?? "Team member"} /> : "System"} · {dayLabel(a.created_at)}
                   </span>
                 </li>
               ))}

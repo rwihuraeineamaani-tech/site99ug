@@ -1,3 +1,4 @@
+import { Who, WhoPhoto } from "@/components/people/Who";
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { ArrowLeft, Camera, Check, ChevronRight, FileText, MapPin, MessageCircle, MoreHorizontal, Pencil, Plus, Send, Trash2, Users } from "lucide-react";
@@ -21,6 +22,7 @@ import { useShoots } from "@/hooks/useShoots";
 import { OUTCOME_LABEL, OUTCOME_TONE, setOutcome, type Outcome } from "@/lib/clientMoney";
 import { refCode } from "@/lib/contentFlow";
 import { openDirectChat } from "@/lib/chat";
+import { usePhotos } from "@/lib/studioPhotos";
 import { callAt, checks, crewOfDay, dayStatus, gap, mapLink, type GearBooking, type Shot } from "@/lib/shoots";
 import { niceDay, statusOf } from "@/lib/studio";
 import { cn } from "@/lib/utils";
@@ -40,6 +42,7 @@ export default function ShootDayPage() {
   /* A change to a post can change its mark on the day, so the day is read again when a step moves. */
   const { refresh } = s, steps = s.shots.filter((x) => x.shoot_day_id === dayId).map((x) => st.items.find((i) => i.id === x.content_id)?.stage ?? "").join(), was = useRef(steps);
   useEffect(() => { if (was.current && steps && was.current !== steps) void refresh(); was.current = steps; }, [steps, refresh]);
+  const faces = usePhotos(s.talent.filter((t) => t.shoot_day_id === dayId).map((t) => t.photo));
   const day = s.days.find((d) => d.id === dayId);
   if (!day) return <AppShell eyebrow="Content"><p className="py-10 text-base text-ink-soft">{s.loading ? "Loading the day." : s.error ? `The day did not load. ${s.error.message}` : "That shoot day is not here. It may have been deleted."}</p>{!s.loading && <Link to="/app/shoots" className={soft}>All shoot days</Link>}</AppShell>;
 
@@ -130,8 +133,8 @@ export default function ShootDayPage() {
           <div className="grid gap-4">
             {day.notes && <Box title="Notes"><p className="whitespace-pre-wrap break-words text-base">{day.notes}</p></Box>}
             <Box title="Crew" hint={edit && shots.length > 0 && !done ? add("Add", () => setSheet("crew")) : undefined}>
-              <ul className="divide-y divide-rule">{crew.people.map((p) => { const m = st.person(p.user); return <li key={p.user ?? p.name} className="flex min-h-[58px] items-center gap-3 py-2"><Avatar name={p.name} photo={m?.photo} /><span className="min-w-0 flex-1"><span className="block truncate text-base font-bold">{p.name}</span><span className="block text-sm leading-snug text-ink-soft">{p.jobs.join(", ")}{p.shots < shots.length && `, ${p.shots} of ${shots.length} shots`}</span></span>{p.user && p.user !== st.userId && <button type="button" aria-label={`Message ${p.name}`} onClick={() => void openDirectChat(p.user as string).then((t) => go(`/app/chat/${t}`), (e: Error) => toast.error(e.message))} className="focus-ring grid h-11 w-11 shrink-0 place-items-center rounded-lg bg-paper-sunken"><MessageCircle className="h-5 w-5" aria-hidden /></button>}</li>; })}
-                {talent.map((t) => <li key={t.id} className="flex min-h-[58px] items-center gap-3 py-2"><Avatar name={t.name} /><span className="min-w-0 flex-1"><span className="block truncate text-base font-bold">{t.name}</span><span className="block text-sm text-ink-soft">Talent{t.status === "requested" && ", not confirmed yet"}</span></span></li>)}</ul>
+              <ul className="divide-y divide-rule">{crew.people.map((p) => <li key={p.user ?? p.name} className="flex min-h-[58px] items-center gap-3 py-2"><WhoPhoto id={p.user} name={p.name} /><span className="min-w-0 flex-1"><Who bare id={p.user} name={p.name} className="block truncate text-base font-bold" /><span className="block text-sm leading-snug text-ink-soft">{p.jobs.join(", ")}{p.shots < shots.length && `, ${p.shots} of ${shots.length} shots`}</span></span>{p.user && p.user !== st.userId && <button type="button" aria-label={`Message ${p.name}`} onClick={() => void openDirectChat(p.user as string).then((t) => go(`/app/chat/${t}`), (e: Error) => toast.error(e.message))} className="focus-ring grid h-11 w-11 shrink-0 place-items-center rounded-lg bg-paper-sunken"><MessageCircle className="h-5 w-5" aria-hidden /></button>}</li>)}
+                {talent.map((t) => <li key={t.id}><Link to={`/app/talent/roster?who=${t.talent_id}`} className="focus-ring flex min-h-[58px] items-center gap-3 rounded-md py-2"><Avatar name={t.name} photo={faces[t.photo ?? ""]} /><span className="min-w-0 flex-1"><span className="block truncate text-base font-bold">{t.name}</span><span className="block text-sm text-ink-soft">Talent{t.status === "requested" && ", not confirmed yet"}</span></span></Link></li>)}</ul>
               {(isLeadership || has("talent_director")) && !done && <Link to={`/app/talent/roster?book=${day.id}`} className="focus-ring mt-1 inline-flex min-h-11 items-center gap-2 rounded-md text-[15px] font-bold text-signal"><Plus className="h-5 w-5" aria-hidden />Book talent</Link>}
               {!crew.people.length && !talent.length && <p className="text-[15px] text-ink-soft">{shots.length ? "Nobody yet." : "Add a shot first, then its crew."}</p>}
               {crew.open.length > 0 && !done && <p className="mt-2 text-[15px] font-semibold text-signal">Still needed: {crew.open.join(", ")}</p>}

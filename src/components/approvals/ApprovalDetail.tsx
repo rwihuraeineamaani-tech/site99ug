@@ -1,3 +1,4 @@
+import { Who } from "@/components/people/Who";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { formatUGX } from "@/components/system";
@@ -108,7 +109,7 @@ export default function ApprovalDetail({ entity }: { entity: { table: string; id
           <ul className="mt-2 space-y-1 text-sm">
             {history.map((h, i) => (
               <li key={i} className="text-ink-soft">
-                {people[h.actor_id] ?? "Someone"} {h.decision.replace(/_/g, " ")} on {new Date(h.created_at).toLocaleDateString("en-GB")}
+                <Who id={h.actor_id} name={people[h.actor_id] ?? "Someone"} /> {h.decision.replace(/_/g, " ")} on {new Date(h.created_at).toLocaleDateString("en-GB")}
                 {h.note ? `. "${h.note}"` : "."}
               </li>
             ))}

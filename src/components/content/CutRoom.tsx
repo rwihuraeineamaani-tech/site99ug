@@ -1,3 +1,4 @@
+import { Who } from "@/components/people/Who";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Check, Clock, Download, ExternalLink, Send, Upload } from "lucide-react";
 import { toast } from "sonner";
@@ -8,7 +9,7 @@ import { drivePreview, readNotes, seconds, webLink, type Note } from "@/lib/stud
 import { UPLOADED, startUpload, useUploads } from "@/lib/uploads";
 import { cn } from "@/lib/utils";
 
-type Row = { key: string; at: number | null; body: string; by: string; client: boolean; done: boolean; old: number | null; tick: (() => Promise<void>) | null };
+type Row = { key: string; at: number | null; body: string; by: string; byId?: string | null; client: boolean; done: boolean; old: number | null; tick: (() => Promise<void>) | null };
 const niceDate = (d: Date) => d.toLocaleDateString("en-GB", { day: "numeric", month: "long", timeZone: "Africa/Kampala" });
 
 /**
@@ -41,7 +42,7 @@ export default function CutRoom({ itemId, title, postedAt, driveUrl, sentDirect,
   const version = useMemo(() => new Map((videos ?? []).map((v) => [v.id, v.version])), [videos]);
   const kept = useMemo(() => readNotes(remarks), [remarks]);
   const rows: Row[] = [
-    ...comments.map((c): Row => ({ key: c.id, at: c.at_seconds, body: c.body, by: c.from_client ? "Client" : nameOf(c.author_id), client: c.from_client, done: !!c.done_at, old: c.video_id === current?.id ? null : version.get(c.video_id) ?? null, tick: canTick ? async () => { await tickComment(c.id, !c.done_at); setComments((l) => l.map((x) => (x.id === c.id ? { ...x, done_at: c.done_at ? null : new Date().toISOString() } : x))); onChange(); } : null })),
+    ...comments.map((c): Row => ({ key: c.id, at: c.at_seconds, body: c.body, by: c.from_client ? "Client" : nameOf(c.author_id), byId: c.from_client ? null : c.author_id, client: c.from_client, done: !!c.done_at, old: c.video_id === current?.id ? null : version.get(c.video_id) ?? null, tick: canTick ? async () => { await tickComment(c.id, !c.done_at); setComments((l) => l.map((x) => (x.id === c.id ? { ...x, done_at: c.done_at ? null : new Date().toISOString() } : x))); onChange(); } : null })),
     ...kept.map((n, i): Row => ({ key: `n${i}`, at: n.at, body: n.body, by: n.by, client: false, done: n.done, old: null, tick: canTick ? () => onRemarks((l) => l.map((x, k) => (k === i && x.body === n.body ? { ...x, done: !x.done } : x))) : null })),
   ].sort((a, b) => Number(a.done) - Number(b.done) || (b.old ?? 1e9) - (a.old ?? 1e9) || (a.at ?? -1) - (b.at ?? -1));
   const left = rows.filter((r) => !r.done).length;
@@ -93,7 +94,7 @@ export default function CutRoom({ itemId, title, postedAt, driveUrl, sentDirect,
             {rows.map((r) => (
               <li key={r.key} className="flex items-start gap-3 py-3">
                 {r.at !== null && r.old === null && watch && !r.key.startsWith("n") ? <button type="button" onClick={() => player.current?.jump(r.at as number)} aria-label={`Go to ${clock(r.at)}`} className="focus-ring num mt-0.5 min-h-9 shrink-0 rounded-md bg-signal/10 px-2.5 text-sm font-bold text-signal">{clock(r.at)}</button> : r.at !== null ? <span className="num mt-0.5 shrink-0 rounded-md bg-paper-sunken px-2.5 py-1.5 text-sm font-bold text-ink-soft">{clock(r.at)}</span> : null}
-                <div className="min-w-0 flex-1"><p className={cn("whitespace-pre-wrap break-words text-base leading-snug", r.done && "text-ink-soft line-through")}>{r.body}</p><p className="mt-0.5 flex flex-wrap items-center gap-x-2 text-sm text-ink-soft">{r.client ? <StatusChip value="Client" tone="violet" /> : r.by}{r.old !== null && <span>on version {r.old}</span>}</p></div>
+                <div className="min-w-0 flex-1"><p className={cn("whitespace-pre-wrap break-words text-base leading-snug", r.done && "text-ink-soft line-through")}>{r.body}</p><p className="mt-0.5 flex flex-wrap items-center gap-x-2 text-sm text-ink-soft">{r.client ? <StatusChip value="Client" tone="violet" /> : <Who id={r.byId} name={r.by} />}{r.old !== null && <span>on version {r.old}</span>}</p></div>
                 {r.tick && <button type="button" onClick={() => r.tick?.().catch((e) => toast.error((e as Error).message))} aria-pressed={r.done} aria-label={r.done ? `Not done: ${r.body}` : `Mark as done: ${r.body}`} className={cn("focus-ring grid h-10 w-10 shrink-0 place-items-center rounded-lg border", r.done ? "hero-ink border-transparent" : "border-rule-strong text-ink-faint")}><Check className="h-5 w-5" aria-hidden /></button>}
               </li>
             ))}

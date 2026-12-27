@@ -1,10 +1,10 @@
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { avatarUrls } from "@/lib/staffProfile";
+import { AVATAR_CHANGED } from "@/lib/people";
 import { cn } from "@/lib/utils";
 
 const cache = new Map<string, { url: string; at: number }>();
-export const AVATAR_CHANGED = "site99:avatar";
 
 /** The signed-in person's photo, or null. Asked for once and shared by every place that shows it. */
 export function useMyPhoto(userId: string | null) {

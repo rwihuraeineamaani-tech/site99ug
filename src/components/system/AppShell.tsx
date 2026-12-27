@@ -653,7 +653,7 @@ function ShellFrame({
   const inner = hasMenu && !menuOpen && !onHome && !!here && !top;
   const menuName = top ? (pageTitle === "Overview" ? section : pageTitle === "Overview & people" ? "People and access" : pageTitle.replace(/ & /g, " and ")) : null;
   const head = menuOpen ? "Menu" : onHome ? `Hello, ${first}` : pathname === "/app/finance" ? "Money" : menuName ?? ownTitle ?? pageTitle;
-  const underHead = menuOpen ? subLine : onHome ? today : pathname === "/app/finance" ? new Date().toLocaleDateString("en-GB", { month: "long", year: "numeric", timeZone: "Africa/Kampala" }) : inner ? pageTitle : section && section !== head ? section : top ? "Overview" : subLine;
+  const underHead = menuOpen ? subLine : onHome ? today : pathname === "/app/finance" ? new Date().toLocaleDateString("en-GB", { month: "long", year: "numeric", timeZone: "Africa/Kampala" }) : inner ? pageTitle : pathname.startsWith("/app/people/") ? "Team" : section && section !== head ? section : top ? "Overview" : subLine;
 
   const iconBtn = "focus-ring relative glass grid h-[46px] w-[46px] shrink-0 place-items-center rounded-full border-0 text-ink max-md:!rounded-full";
 

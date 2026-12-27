@@ -1,3 +1,4 @@
+import { Who } from "@/components/people/Who";
 import { AddFold } from "@/components/phone/PhonePages";
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
@@ -148,7 +149,7 @@ export default function RelationsPanel({
                 <StatusChip value={i.kind} tone={i.kind === "complaint" ? "stop" : "neutral"} />
                 {clientTag(i.resident_id)}
                 <span className="text-sm flex-1 min-w-[12rem]">{i.summary}</span>
-                <span className="text-[11px] text-ink-faint num">{day(i.happened_at)} · {nameOf(i.created_by)}</span>
+                <span className="text-[11px] text-ink-faint num">{day(i.happened_at)} · <Who id={i.created_by} name={nameOf(i.created_by)} /></span>
                 {canRemove(i.created_by) && (
                   <button aria-label="remove" onClick={() => remove("client_interactions", i.id)} className="text-ink-faint hover:text-signal focus-ring">
                     <Trash2 className="h-3.5 w-3.5" />
@@ -190,7 +191,7 @@ export default function RelationsPanel({
                   {clientTag(f.resident_id)}
                   <span className="text-sm flex-1 min-w-[12rem]">{f.title}</span>
                   <span className={`text-[11px] num ${late ? "text-signal font-semibold" : "text-ink-faint"}`}>
-                    {f.due_date ? `${late ? "overdue · " : ""}${day(f.due_date)}` : "no date"} · {nameOf(f.assigned_to)}
+                    {f.due_date ? `${late ? "overdue · " : ""}${day(f.due_date)}` : "no date"} · <Who id={f.assigned_to} name={nameOf(f.assigned_to)} />
                   </span>
                   {canRemove(f.created_by) && (
                     <button aria-label="remove" onClick={() => remove("client_followups", f.id)} className="text-ink-faint hover:text-signal focus-ring">
@@ -232,7 +233,7 @@ export default function RelationsPanel({
                 <StatusChip value={f.kind} tone={f.kind === "complaint" ? "stop" : f.kind === "praise" ? "teal" : "neutral"} />
                 {clientTag(f.resident_id)}
                 <span className="text-sm flex-1 min-w-[12rem]">{f.note ?? ""}</span>
-                <span className="text-[11px] text-ink-faint num">{day(f.created_at)} · {nameOf(f.created_by)}</span>
+                <span className="text-[11px] text-ink-faint num">{day(f.created_at)} · <Who id={f.created_by} name={nameOf(f.created_by)} /></span>
                 {canRemove(f.created_by) && (
                   <button aria-label="remove" onClick={() => remove("client_feedback", f.id)} className="text-ink-faint hover:text-signal focus-ring">
                     <Trash2 className="h-3.5 w-3.5" />

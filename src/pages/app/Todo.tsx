@@ -1,3 +1,4 @@
+import { WhoList } from "@/components/people/Who";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { Bell, BellRing, Check, CheckCircle2, Plus, Repeat as RepeatIcon, Settings2, SlidersHorizontal, Trash2 } from "lucide-react";
@@ -313,7 +314,7 @@ export default function TodoPage() {
         ? <div className="surface rounded-xl py-16 text-center"><CheckCircle2 className="mx-auto h-8 w-8 text-acc-lime" /><h2 className="mt-3 font-semibold">Nothing assigned yet.</h2><p className="mt-1 text-sm text-ink-soft">Use “Assign work” to give someone a clear job.</p></div>
         : <div className="surface overflow-hidden rounded-xl">{assigned.map((task) => <Link key={task.id} to={`/app/todo/${task.id}`} className="grid gap-2 border-b border-rule px-4 py-4 last:border-0 hover:bg-paper-sunken focus-ring md:grid-cols-[1fr_200px_130px_110px] md:items-center">
             <div><div className="text-sm font-semibold">{task.title}</div><div className="text-xs text-ink-soft">{links.filter((l) => l.task_id === task.id).length ? `${task.priority} priority` : "No one yet"}</div></div>
-            <span className="truncate text-xs text-ink-soft">{links.filter((l) => l.task_id === task.id).map((l) => personName(people, l.user_id)).join(", ") || "No assignee"}</span>
+            <span className="truncate text-xs text-ink-soft"><WhoList still ids={links.filter((l) => l.task_id === task.id).map((l) => l.user_id)} name={(u) => personName(people, u)} none="No assignee" /></span>
             <StatusChip value={taskStatusLabel(task.status)} tone={task.status === "submitted" ? "warn" : task.status === "accepted" ? "done" : "neutral"} />
             <span className="text-xs text-ink-soft">{task.due_at ? new Date(task.due_at).toLocaleDateString("en-GB", { day: "numeric", month: "short" }) : "No deadline"}</span>
           </Link>)}</div>

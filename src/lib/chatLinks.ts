@@ -1,6 +1,7 @@
 import { supabase } from "@/integrations/supabase/client";
 import { refCode } from "@/lib/contentFlow";
 import type { ChatPerson } from "@/lib/chat";
+import { profilePath } from "@/lib/people";
 import type { Linkable } from "@/lib/chatText";
 
 type R = { id: string; name: string; status: string | null; archived_at: string | null };
@@ -27,7 +28,7 @@ export async function loadLinkables(isStaff: boolean): Promise<Linkable[]> {
     ...projects.map((x): Linkable => ({ kind: "project", id: x.id, label: x.title, title: x.title, sub: `Project, ${x.client}`, to: `/app/content?owner=p:${x.id}` })),
   ];
 }
-export const peopleLinks = (people: ChatPerson[]): Linkable[] => people.filter((p) => p.person_kind === "staff").map((p) => ({ kind: "person", id: p.user_id, label: p.display_name, title: p.display_name, sub: p.subtitle }));
+export const peopleLinks = (people: ChatPerson[]): Linkable[] => people.filter((p) => p.person_kind === "staff").map((p) => ({ kind: "person", id: p.user_id, label: p.display_name, title: p.display_name, sub: p.subtitle, to: profilePath(p.user_id) }));
 
 /** What may be picked in this chat. A client only ever gets their own posts and shoots, never another client's name. */
 export function pickable(all: Linkable[], person: ChatPerson, isStaff: boolean): Linkable[] {

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { MailOpen, Pin, PinOff, Search, SquarePen } from "lucide-react";
-import { Face, Panel, useHold } from "@/components/chat/pieces";
+import { MailOpen, Pin, PinOff, Search, SquarePen, UserRound } from "lucide-react";
+import { Face, Panel, useHold, usePageOf } from "@/components/chat/pieces";
 import type { ChatThread } from "@/lib/chat";
 import { emojiCount, listTime, plain, splitQuote } from "@/lib/chatText";
 import { cn } from "@/lib/utils";
@@ -18,6 +18,7 @@ export default function ChatList({ threads, me, base, open, pins, isStaff, onPin
   const [q, setQ] = useState("");
   const [show, setShow] = useState<Show>("all");
   const [menu, setMenu] = useState<ChatThread | null>(null);
+  const pageOf = usePageOf(isStaff);
   const w = q.trim().toLowerCase();
   const hit = (t: ChatThread) => t.recent.find((m) => m.body.toLowerCase().includes(w));
   const list = threads.filter((t) => (show === "all" || (show === "unread" ? t.unread > 0 : (t.person.person_kind === "client") === (show === "clients"))) && (!w || `${t.person.display_name} ${t.person.subtitle}`.toLowerCase().includes(w) || !!hit(t)));
@@ -37,25 +38,26 @@ export default function ChatList({ threads, me, base, open, pins, isStaff, onPin
       </div>
       {sorted.length ? (
         <ul className="max-md:pane max-md:overflow-hidden max-md:rounded-xl max-md:px-3.5 max-md:divide-y max-md:divide-rule md:min-h-0 md:flex-1 md:overflow-y-auto md:overscroll-contain md:px-2 md:pb-2">
-          {sorted.map((t) => <Row key={t.id} t={t} me={me} to={`${base}/${t.id}`} on={t.id === open} pinned={pins.includes(t.id)} found={w ? hit(t)?.body : undefined} onHold={() => setMenu(t)} />)}
+          {sorted.map((t) => <Row key={t.id} t={t} me={me} page={pageOf(t.person)} to={`${base}/${t.id}`} on={t.id === open} pinned={pins.includes(t.id)} found={w ? hit(t)?.body : undefined} onHold={() => setMenu(t)} />)}
         </ul>
       ) : <p className="px-4 py-10 text-center text-base text-ink-soft">{threads.length ? (w ? "No chat has those words." : "Nothing here.") : "No chats yet. Press the red button to start one."}</p>}
       <Panel title={menu?.person.display_name ?? ""} sub={menu?.person.subtitle} open={!!menu} onClose={() => setMenu(null)}>
         {menu && <div className="divide-y divide-rule">
           <button type="button" className={act} onClick={() => { onPin(menu.id); setMenu(null); }}>{pins.includes(menu.id) ? <PinOff className="h-5 w-5" aria-hidden /> : <Pin className="h-5 w-5" aria-hidden />}{pins.includes(menu.id) ? "Unpin" : "Pin to the top"}</button>
           {menu.unread > 0 && <button type="button" className={act} onClick={() => { onRead(menu.id); setMenu(null); }}><MailOpen className="h-5 w-5" aria-hidden />Mark as read</button>}
+          {pageOf(menu.person) && <Link to={pageOf(menu.person) as string} className={act}><UserRound className="h-5 w-5" aria-hidden />{menu.person.person_kind === "client" ? "Open the client record" : "Open their profile"}</Link>}
         </div>}
       </Panel>
     </div>
   );
 }
 
-function Row({ t, me, to, on, pinned, found, onHold }: { t: ChatThread; me: string; to: string; on: boolean; pinned: boolean; found?: string; onHold: () => void }) {
+function Row({ t, me, to, page, on, pinned, found, onHold }: { t: ChatThread; me: string; to: string; page: string | null; on: boolean; pinned: boolean; found?: string; onHold: () => void }) {
   const hold = useHold(onHold), last = t.lastMessage, client = t.person.person_kind === "client";
   return (
-    <li className="[-webkit-touch-callout:none]">
-      <Link {...hold} to={to} draggable={false} aria-current={on || undefined} className={cn("focus-ring flex min-h-[78px] select-none items-center gap-3 rounded-lg py-2.5 md:px-2.5", on ? "md:bg-paper-sunken" : "md:hover:bg-paper-sunken/60")}>
-        <Face name={t.person.display_name} />
+    <li {...hold} className={cn("flex select-none items-center gap-3 rounded-lg [-webkit-touch-callout:none] md:pl-2.5", on ? "md:bg-paper-sunken" : "md:hover:bg-paper-sunken/60")}>
+      {page ? <Link to={page} draggable={false} aria-label={`${t.person.display_name}, ${client ? "client record" : "profile"}`} className="round focus-ring shrink-0 rounded-full"><Face id={t.person.user_id} name={t.person.display_name} /></Link> : <Face id={t.person.user_id} name={t.person.display_name} />}
+      <Link to={to} draggable={false} aria-current={on || undefined} className="focus-ring flex min-h-[78px] min-w-0 flex-1 items-center rounded-lg py-2.5 md:pr-2.5">
         <span className="min-w-0 flex-1">
           <span className="flex items-baseline gap-2"><span className="min-w-0 flex-1 truncate text-base font-bold text-ink">{t.person.display_name}</span>{last && <span className={cn("shrink-0 text-[13px]", t.unread ? "font-bold text-signal" : "text-ink-soft")}>{listTime(last.created_at)}</span>}</span>
           <span className="mt-0.5 flex items-start gap-2">

@@ -1,3 +1,4 @@
+import { Who } from "@/components/people/Who";
 import { useCallback, useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
@@ -456,16 +457,16 @@ export default function ContractDetail({
 
             <div className="text-xs text-ink-soft space-y-1">
               <div className="eyebrow text-ink-faint">Approval trail</div>
-              <div>Drafted by {names[c.created_by ?? ""] ?? "someone on the team"}</div>
-              {c.updated_by && <div>Last edited by {names[c.updated_by] ?? "a team member"}</div>}
+              <div>Drafted by <Who id={c.created_by} name={names[c.created_by ?? ""] ?? "someone on the team"} /></div>
+              {c.updated_by && <div>Last edited by <Who id={c.updated_by} name={names[c.updated_by] ?? "a team member"} /></div>}
               {c.submitted_at && (
                 <div>
-                  Sent for approval by {names[c.submitted_by ?? ""] ?? "Legal"} on {niceDate(c.submitted_at.slice(0, 10))}
+                  Sent for approval by <Who id={c.submitted_by} name={names[c.submitted_by ?? ""] ?? "Legal"} /> on {niceDate(c.submitted_at.slice(0, 10))}
                 </div>
               )}
               {c.approved_at && (
                 <div>
-                  Approved by {names[c.approved_by ?? ""] ?? "a Founder"} on {niceDate(c.approved_at.slice(0, 10))}
+                  Approved by <Who id={c.approved_by} name={names[c.approved_by ?? ""] ?? "a Founder"} /> on {niceDate(c.approved_at.slice(0, 10))}
                 </div>
               )}
             </div>

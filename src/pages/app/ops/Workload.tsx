@@ -1,3 +1,4 @@
+import { Who } from "@/components/people/Who";
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
@@ -84,7 +85,7 @@ export default function Workload() {
             return (
               <li key={m.user_id} className="surface rounded-2xl p-5">
                 <div className="flex items-baseline justify-between">
-                  <span className="font-semibold">{m.display_name || m.email}</span>
+                  <Who id={m.user_id} name={m.display_name || m.email} className="font-semibold" />
                   <span className="display text-xl num">{mine.length}</span>
                 </div>
                 {!mine.length ? (

@@ -1,3 +1,4 @@
+import { Who } from "@/components/people/Who";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import Seo from "@/components/Seo";
@@ -107,7 +108,7 @@ export default function RelationsPage() {
                   <StatusChip value={risk === 0 ? "healthy" : risk === 1 ? "watch" : "at risk"} tone={risk === 0 ? "teal" : risk === 1 ? "amber" : "stop"} />
                 </div>
                 <div className="mt-3 grid grid-cols-2 gap-1 text-[11px] text-ink-soft">
-                  <span>{nameOf(r.handler_user_id)}</span>
+                  <Who still id={r.handler_user_id} name={nameOf(r.handler_user_id)} />
                   <span className={quiet ? "text-signal" : ""}>{last ? `last contact ${day(last)}` : "never contacted"}</span>
                   <span>{health.overdue[r.id] ? `${health.overdue[r.id]} overdue` : "no overdue"}</span>
                   <span>{avg !== null ? `rating ${avg.toFixed(1)}` : "no rating"}</span>

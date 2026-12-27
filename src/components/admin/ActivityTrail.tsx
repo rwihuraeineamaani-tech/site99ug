@@ -1,3 +1,4 @@
+import { Who } from "@/components/people/Who";
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { Activity, Download, RefreshCcw, Users, Handshake } from "lucide-react";
@@ -200,7 +201,7 @@ export default function ActivityTrail() {
                   <Activity className="h-4 w-4 text-signal mt-0.5 shrink-0" />
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
-                      <strong>{p.name}</strong>
+                      <Who id={r.actor_id} name={p.name} className="font-bold" />
                       <StatusChip value={p.kind === "client" ? "Client" : "Team"} tone={p.kind === "client" ? "amber" : "neutral"} />
                       <StatusChip value={r.area} tone="neutral" />
                     </div>

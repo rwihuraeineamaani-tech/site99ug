@@ -1,3 +1,4 @@
+import { Who } from "@/components/people/Who";
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
@@ -256,7 +257,7 @@ export default function People() {
           {sel && (
             <>
               <SheetHeader>
-                <SheetTitle className="flex items-center gap-3"><Avatar m={sel} size={52} /><span><span className="block">{name(sel)}</span><span className="block text-xs font-normal text-ink-soft">{sel.title} · {ago(presence.get(sel.user_id))}</span></span></SheetTitle>
+                <SheetTitle className="flex items-center gap-3"><Avatar m={sel} size={52} /><span><Who bare id={sel.user_id} name={name(sel)} className="block underline-offset-4 hover:underline" /><span className="block text-xs font-normal text-ink-soft">{sel.title} · {ago(presence.get(sel.user_id))}</span></span></SheetTitle>
               </SheetHeader>
               <div className="mt-3"><Actions m={sel} /></div>
 

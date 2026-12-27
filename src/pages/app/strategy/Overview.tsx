@@ -1,3 +1,4 @@
+import { Who } from "@/components/people/Who";
 import { ItemRow, Pane } from "@/components/phone/PhonePages";
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
@@ -144,7 +145,7 @@ export default function StrategyOverview() {
                     {row.waiting > 0 && <StatusChip value={`${row.waiting} waiting`} tone="amber" />}
                     {row.overdue > 0 && <StatusChip value={`${row.overdue} past date`} tone="stop" />}
                     {!row.hasMap && <StatusChip value="No map yet" tone="neutral" />}
-                    <span className="text-[11px] text-ink-faint ml-auto">Owner: {nameOf(row.owner)}</span>
+                    <span className="text-[11px] text-ink-faint ml-auto">Owner: <Who id={row.owner} name={nameOf(row.owner)} /></span>
                   </div>
                   <div className="mt-2 flex items-center gap-4 flex-wrap text-[11px] text-ink-faint num">
                     <span>{row.live} live goals</span>

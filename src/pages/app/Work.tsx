@@ -1,3 +1,4 @@
+import { Who, WhoList, WhoPhoto } from "@/components/people/Who";
 import { useEffect, useMemo, useState } from "react";
 import { Link, Navigate } from "react-router-dom";
 import { ClipboardList } from "lucide-react";
@@ -130,7 +131,7 @@ export default function WorkPage() {
               ? <p className="rounded-md border border-dashed border-rule px-3 py-6 text-center text-xs text-ink-faint">Nothing here.</p>
               : <div className="grid gap-2">{rows.map((task) => <Link key={task.id} to={`/app/todo/${task.id}`} className="block rounded-md border border-rule bg-paper-sunken p-3 hover:border-signal focus-ring">
                   <div className="text-sm font-semibold">{task.title}</div>
-                  <div className="mt-1 text-xs text-ink-soft">{names(task)}</div>
+                  <div className="mt-1 text-xs text-ink-soft"><WhoList still ids={links.filter((l) => l.task_id === task.id).map((l) => l.user_id)} name={(u) => personName(people, u)} none="No one yet" /></div>
                   <div className="mt-2 flex flex-wrap items-center gap-2">
                     <StatusChip value={task.task_type.split("_").join(" ")} tone="neutral" />
                     <span className={cn("text-[11px]", isLate(task) ? "text-signal" : "text-ink-faint")}>{dueLabel(task)}</span>
@@ -146,7 +147,7 @@ export default function WorkPage() {
         : <div className="overflow-hidden rounded-lg border border-rule bg-paper-raised">
             <div className="hidden grid-cols-[1fr_90px_90px_110px_90px] gap-3 border-b border-rule px-4 py-3 text-[10px] uppercase text-ink-faint md:grid"><span>Person</span><span>Running</span><span>Late</span><span>For sign-off</span><span>Done</span></div>
             {load.map((row) => <div key={row.person.user_id} className="grid gap-1 border-b border-rule px-4 py-4 last:border-0 md:grid-cols-[1fr_90px_90px_110px_90px] md:items-center">
-              <div><div className="text-sm font-semibold">{row.person.display_name || row.person.email}</div><div className="text-xs text-ink-faint">{row.person.title || "Team member"}</div></div>
+              <div className="flex items-center gap-3"><WhoPhoto id={row.person.user_id} name={row.person.display_name || row.person.email || undefined} /><div className="min-w-0"><Who bare id={row.person.user_id} name={row.person.display_name || row.person.email || undefined} className="text-sm font-semibold" /><div className="text-xs text-ink-faint">{row.person.title || "Team member"}</div></div></div>
               <span className="num text-sm">{row.open}<span className="md:hidden text-xs text-ink-faint"> running</span></span>
               <span className={cn("num text-sm", row.late ? "text-signal" : "")}>{row.late}<span className="md:hidden text-xs text-ink-faint"> late</span></span>
               <span className="num text-sm">{row.waiting}<span className="md:hidden text-xs text-ink-faint"> for sign-off</span></span>

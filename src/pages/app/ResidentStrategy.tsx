@@ -1,3 +1,4 @@
+import { Who } from "@/components/people/Who";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import {
@@ -409,7 +410,7 @@ export default function ResidentStrategyPage() {
                         {visibleToClient(g.review_state) ? <Eye className="h-3 w-3" /> : <EyeOff className="h-3 w-3" />}
                         {CLIENT_VISIBILITY(g.review_state)}
                       </span>
-                      <span>· Owner: {nameOf(g.owner_user_id)}</span>
+                      <span>· Owner: <Who id={g.owner_user_id} name={nameOf(g.owner_user_id)} /></span>
                       {g.notes && <span className="truncate">· {g.notes}</span>}
                       {canManage && (
                         <span className="ml-auto flex items-center gap-2 no-print">

@@ -1,3 +1,4 @@
+import { Who } from "@/components/people/Who";
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
@@ -230,7 +231,7 @@ export default function InboxPage() {
                       <div className="flex flex-wrap items-center gap-2 mb-1">
                         <StatusChip tone={KIND_TONE[m.kind]} value={KIND_LABEL[m.kind]} />
                         <span className="text-[11px] text-ink-faint">
-                          {nameOf(m.author)} · {ago(m.created_at)}
+                          <Who still id={m.author} name={nameOf(m.author)} /> · {ago(m.created_at)}
                           {m.audience === "everyone" ? " · everyone" : ""}
                           {m.audience === "role" && m.target_role
                             ? ` · ${ROLE_LABELS[m.target_role as StaffRole] ?? m.target_role}`
@@ -253,7 +254,7 @@ export default function InboxPage() {
                         <CornerDownRight className="mt-0.5 h-3.5 w-3.5 shrink-0 text-ink-faint" />
                         <div className="min-w-0">
                           <div className="text-[11px] text-ink-faint">
-                            {nameOf(r.author)} · {ago(r.created_at)}
+                            <Who id={r.author} name={nameOf(r.author)} /> · {ago(r.created_at)}
                           </div>
                           <div className="text-sm whitespace-pre-wrap">{r.body || r.subject}</div>
                         </div>

@@ -1,3 +1,4 @@
+import { Who } from "@/components/people/Who";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
@@ -202,7 +203,7 @@ export function TeamLoadPanel({ work, index = "01" }: { work: AssignedWork; inde
         {rows.length === 0 && <li className="px-4 py-6 text-sm text-ink-soft">Nobody is carrying assigned work right now.</li>}
         {rows.map((row) => (
           <li key={row.userId} className="px-4 py-3 flex items-center gap-3">
-            <span className="text-sm font-semibold w-40 truncate">{personName(work.people, row.userId)}</span>
+            <Who id={row.userId} name={personName(work.people, row.userId)} className="w-40 truncate text-sm font-semibold" />
             <div className="flex-1 h-2 rounded-full bg-paper-sunken overflow-hidden">
               <div className="h-full bg-signal/70" style={{ width: `${Math.round((row.open / busiest) * 100)}%` }} />
             </div>

@@ -1,3 +1,4 @@
+import { Who, WhoPhoto } from "@/components/people/Who";
 import { useEffect, useState } from "react";
 import { Navigate } from "react-router-dom";
 import { toast } from "sonner";
@@ -91,7 +92,7 @@ export default function KpiDesk() {
     ) : tab === "approvals" ? (
       <section className="grid gap-2">
         {pending.length === 0 ? <p className="text-sm text-ink-faint">No head of department targets waiting.</p> : pending.map(({ p, x }) => <div key={x.id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-rule bg-paper-raised p-3 text-sm">
-          <span><b>{nameOf(p)}</b> · {x.label || TARGET_METRICS.find((m) => m.key === x.metric)?.label} · {Number(x.target_value)}</span>
+          <span><Who id={p.member.user_id} name={nameOf(p)} className="font-bold" /> · {x.label || TARGET_METRICS.find((m) => m.key === x.metric)?.label} · {Number(x.target_value)}</span>
           {founder ? <span className="flex gap-2">
             <Button size="sm" onClick={async () => { const { error } = await t("kpi_targets").update({ approval_state: "approved" }).eq("id", x.id); error ? toast.error(error.message) : reload(); }}>Approve</Button>
             <Button size="sm" variant="outline" onClick={async () => { const { error } = await t("kpi_targets").update({ approval_state: "rejected" }).eq("id", x.id); error ? toast.error(error.message) : reload(); }}>Reject</Button>
@@ -100,14 +101,15 @@ export default function KpiDesk() {
       </section>
     ) : (
       <div className="surface divide-y divide-rule overflow-hidden !p-0">
-        {people.map((p) => <section key={p.member.user_id} >
-          <button onClick={() => setOpen(open === p.member.user_id ? null : p.member.user_id)} className="flex min-h-[72px] w-full items-center justify-between gap-3 px-4 py-3 text-left hover:bg-paper-sunken focus-ring">
+        {people.map((p) => <section key={p.member.user_id}>
+          <div className="flex items-center pl-4 hover:bg-paper-sunken"><WhoPhoto id={p.member.user_id} name={nameOf(p)} />
+          <button onClick={() => setOpen(open === p.member.user_id ? null : p.member.user_id)} className="flex min-h-[72px] min-w-0 flex-1 items-center justify-between gap-3 px-4 py-3 text-left focus-ring">
             <span className="min-w-0 flex-1"><span className="block text-base font-bold leading-snug">{nameOf(p)}</span><span className="block text-sm text-ink-soft">{[p.member.title, p.pay?.is_head ? "Head" : null, p.pay ? ugx(p.expected) : "no salary entered"].filter(Boolean).join(", ")}</span></span>
             <span className="flex shrink-0 flex-col items-end gap-1.5 md:flex-row md:items-center md:gap-3">
               <span className="num text-base font-bold">{p.score}%</span>
               <StatusChip value={!p.hasTargets ? "No targets" : p.allTargetsMet ? "All hit" : "Missing"} tone={!p.hasTargets ? "neutral" : p.allTargetsMet ? "done" : "warn"} />
             </span>
-          </button>
+          </button></div>
           {open === p.member.user_id && <PersonEditor p={p} month={month} settings={settings} residents={residents} locked={closed} userId={roles.userId} isAdmin={roles.has("admin")} onSaved={reload} />}
         </section>)}
       </div>

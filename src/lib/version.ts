@@ -3,6 +3,18 @@ export type Release = { version: string; date: string; title: string; notes: str
 
 export const RELEASES: Release[] = [
   {
+    version: "3.4.7",
+    date: "2026-12-27",
+    title: "Photos and profiles everywhere",
+    notes: [
+      "Everyone on the team has a profile. Press their photo or name to open it.",
+      "It shows who they are, what they are working on, their coming shoots and the clients they handle.",
+      "Message or email them from there. Phone numbers only show to the people who run the People page.",
+      "Photos now show in chat, on teams, shoot days, KPIs, work lists and approvals. Clients show their logo in chat.",
+      "Naming a teammate with @ in a chat links to their profile.",
+    ],
+  },
+  {
     version: "3.4.6",
     date: "2026-12-27",
     title: "Book talent into a shoot day or a project",

@@ -1,8 +1,8 @@
+import { Who, WhoPhoto } from "@/components/people/Who";
 import { useState } from "react";
 import { Plus, X } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
-import { Avatar } from "@/components/system/MyAvatar";
 import { Box } from "@/components/content/bits";
 import type { CrewRow, Item, Person } from "@/hooks/useStudio";
 import { CREW_ROLES } from "@/lib/contentFlow";
@@ -18,12 +18,12 @@ export default function TeamBox({ item, crew, people, handler, canEdit, onSaved 
   return (
     <Box title="Team" hint={empty ? <span className="font-semibold text-signal">{empty} to fill</span> : undefined}>
       <ul className="divide-y divide-rule">
-        {handler && <li className="flex min-h-[56px] items-center gap-3 py-2"><Avatar name={handler.name} photo={handler.photo} /><span className="min-w-0 flex-1"><span className="block truncate text-base font-bold">{handler.name}</span><span className="block text-sm text-ink-soft">Handler</span></span></li>}
+        {handler && <li className="flex min-h-[56px] items-center gap-3 py-2"><WhoPhoto id={handler.id} name={handler.name} /><span className="min-w-0 flex-1"><Who bare id={handler.id} name={handler.name} className="block truncate text-base font-bold" /><span className="block text-sm text-ink-soft">Handler</span></span></li>}
         {crew.map((c) => { const p = people.find((x) => x.id === c.user_id); return (
           <li key={c.id} className="flex min-h-[56px] items-center gap-3 py-2">
-            {p ? <Avatar name={p.name} photo={p.photo} /> : <span aria-hidden className="round grid h-10 w-10 shrink-0 place-items-center rounded-full border-2 border-dashed border-rule-strong text-ink-faint">?</span>}
+            {p ? <WhoPhoto id={p.id} name={p.name} /> : <span aria-hidden className="round grid h-10 w-10 shrink-0 place-items-center rounded-full border-2 border-dashed border-rule-strong text-ink-faint">?</span>}
             {canEdit ? <span className="min-w-0 flex-1"><span className="block text-sm text-ink-soft">{roleName(c.role)}</span><select aria-label={roleName(c.role)} value={c.user_id ?? ""} onChange={(e) => void run(supabase.from("content_crew").update({ user_id: e.target.value || null }).eq("id", c.id))} className={cn("field mt-0.5 min-h-11 w-full text-base font-semibold", !c.user_id && "!border-signal")}><option value="">Choose a person</option>{people.map((x) => <option key={x.id} value={x.id}>{x.name}{x.title ? `, ${x.title}` : ""}</option>)}</select></span>
-              : <span className="min-w-0 flex-1"><span className="block truncate text-base font-bold">{p?.name ?? "Not chosen yet"}</span><span className="block text-sm text-ink-soft">{roleName(c.role)}</span></span>}
+              : <span className="min-w-0 flex-1"><Who bare id={p?.id} name={p?.name ?? "Not chosen yet"} className="block truncate text-base font-bold" /><span className="block text-sm text-ink-soft">{roleName(c.role)}</span></span>}
             {canEdit && <button type="button" aria-label={`Remove ${roleName(c.role)}`} onClick={() => void run(supabase.from("content_crew").delete().eq("id", c.id))} className="focus-ring grid h-11 w-9 shrink-0 place-items-center rounded-lg text-ink-soft hover:text-signal"><X className="h-[18px] w-[18px]" aria-hidden /></button>}
           </li>
         ); })}

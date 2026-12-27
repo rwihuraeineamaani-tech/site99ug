@@ -43,7 +43,7 @@ export default function ChatBanner({ userId, base }: { userId: string; base: str
     <div role="status" className="pointer-events-none fixed inset-x-0 top-0 z-[90] flex justify-center px-2.5 pt-[calc(0.6rem+env(safe-area-inset-top))]">
       <div key={on.m.id} onPointerDown={(e) => { start.current = e.clientY; }} onPointerUp={(e) => { if (start.current - e.clientY > 24) setOn(null); }} className="chat-drop glass pointer-events-auto flex w-full max-w-md touch-none items-center rounded-xl">
         <button type="button" onClick={() => { go(`${base}/${on.m.thread_id}`); setOn(null); }} className="focus-ring flex min-w-0 flex-1 items-center gap-3 rounded-xl p-3 text-left">
-          <Face name={on.name} className="h-11 w-11" /><span className="min-w-0"><span className="block truncate text-base font-bold text-ink">{on.name}</span><span className="line-clamp-2 break-words text-sm leading-snug text-ink">{plain(on.m.body)}</span></span>
+          <Face id={on.m.sender_id} name={on.name} className="h-11 w-11" /><span className="min-w-0"><span className="block truncate text-base font-bold text-ink">{on.name}</span><span className="line-clamp-2 break-words text-sm leading-snug text-ink">{plain(on.m.body)}</span></span>
         </button>
         <button type="button" aria-label="Close" onClick={() => setOn(null)} className="focus-ring mr-1.5 grid h-11 w-11 shrink-0 place-items-center rounded-lg text-ink-soft"><X className="h-5 w-5" aria-hidden /></button>
       </div>

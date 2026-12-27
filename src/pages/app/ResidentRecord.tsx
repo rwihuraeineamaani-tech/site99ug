@@ -1,3 +1,4 @@
+import { Who } from "@/components/people/Who";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import CalendarSheet from "@/components/content/CalendarSheet";
@@ -271,7 +272,7 @@ export default function ResidentRecordPage() {
               <div className="min-w-0"><h2 className="text-xl font-extrabold leading-tight tracking-tight">{resident.name}</h2><p className="text-sm">{[resident.status, resident.since ? `with us since ${resident.since}` : null].filter(Boolean).join(", ")}</p></div>
             </div>
             <dl className="mt-4 grid grid-cols-2 gap-3">
-              {[["Handler", nameOf(resident.handler_user_id)], ["Contact person", nameOf(resident.contact_user_id)], ["Contract", active.length ? "Active" : "None active"], ["Portal", resident.user_id ? "Signed up" : "Not signed up"]].map(([k, v]) => <div key={k} className="min-w-0"><dt className="text-sm opacity-80">{k}</dt><dd className="break-words text-base font-bold leading-snug">{v}</dd></div>)}
+              {[["Handler", <Who key="h" id={resident.handler_user_id} name={nameOf(resident.handler_user_id)} />], ["Contact person", <Who key="c" id={resident.contact_user_id} name={nameOf(resident.contact_user_id)} />], ["Contract", active.length ? "Active" : "None active"], ["Portal", resident.user_id ? "Signed up" : "Not signed up"]].map(([k, v]) => <div key={String(k)} className="min-w-0"><dt className="text-sm opacity-80">{k}</dt><dd className="break-words text-base font-bold leading-snug">{v}</dd></div>)}
             </dl>
           </section>
 
@@ -348,11 +349,11 @@ export default function ResidentRecordPage() {
             </div>
             <div>
               <div className="eyebrow text-[10px] text-ink-faint">Contact person</div>
-              <div className="mt-1">{nameOf(resident.contact_user_id)}</div>
+              <div className="mt-1"><Who id={resident.contact_user_id} name={nameOf(resident.contact_user_id)} /></div>
             </div>
             <div>
               <div className="eyebrow text-[10px] text-ink-faint">Handler</div>
-              <div className="mt-1">{nameOf(resident.handler_user_id)}</div>
+              <div className="mt-1"><Who id={resident.handler_user_id} name={nameOf(resident.handler_user_id)} /></div>
             </div>
             <div>
               <div className="eyebrow text-[10px] text-ink-faint">Portal</div>
