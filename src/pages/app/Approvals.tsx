@@ -3,7 +3,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import Seo from "@/components/Seo";
 import AppShell from "@/components/system/AppShell";
-import { PageHeader, SectionHeading, StatusChip, formatUGX } from "@/components/system";
+import { Metric, PageHeader, StatusChip, formatUGX } from "@/components/system";
 import { Button } from "@/components/ui/button";
 import { useMyRoles } from "@/hooks/useMyRoles";
 import ApprovalDetail from "@/components/approvals/ApprovalDetail";
@@ -39,7 +39,7 @@ function Row({ item, onDone }: { item: ApprovalItem; onDone: () => void }) {
   };
 
   return (
-    <li className="px-5 py-4">
+    <li className="px-4 py-4 md:px-5">
     <div className="flex flex-wrap items-center gap-3">
       <div className="min-w-0 flex-1 basis-full sm:basis-64">
         <div className="mb-1.5"><StatusChip value={KIND_LABEL[item.kind]} tone="neutral" /></div>
@@ -100,9 +100,18 @@ export default function Approvals() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [rolesLoading, userId, isFounder, isMd, canApproveStrategy]);
 
+  const [tab, setTab] = useState<"mine" | "others" | "decided">("mine");
+  const [find, setFind] = useState("");
+  const [kind, setKind] = useState("");
   const mine = useMemo(() => items.filter((i) => i.mine), [items]);
   const others = useMemo(() => items.filter((i) => !i.mine), [items]);
   const canApproveAnything = isFounder || isMd || canApproveStrategy || mine.length > 0;
+
+  const count = (l: ApprovalItem[], kinds: string[]) => l.filter((i) => kinds.includes(i.kind)).length;
+  const mineMoney = mine.reduce((a, i) => a + (i.amount ?? 0), 0);
+  const list = tab === "others" ? others : mine;
+  const q = find.trim().toLowerCase();
+  const seen = list.filter((i) => (!kind || i.kind === kind) && (!q || [i.move, i.title, i.who, i.detail].some((v) => String(v ?? "").toLowerCase().includes(q))));
 
   return (
     <AppShell eyebrow="Approvals">
@@ -117,7 +126,7 @@ export default function Approvals() {
         title="Approvals."
         lede={
           canApproveAnything
-            ? "Everything sitting with you across every published approval workflow. Decide right here."
+            ? "Everything that needs your yes, in one place. Decide right here."
             : "Where every sign-off in the studio currently sits, so you know who is holding a thing up."
         }
         actions={
@@ -131,55 +140,59 @@ export default function Approvals() {
         <p className="text-sm text-ink-soft">Loading…</p>
       ) : (
         <>
-          <OnboardingSignoffs />
-          <SectionHeading index="01" title="Waiting on you" hint={`${mine.length} item${mine.length === 1 ? "" : "s"}`} />
-          {mine.length === 0 ? (
-            <p className="text-sm text-ink-soft">
-              {canApproveAnything ? "Nothing needs your sign-off. All clear." : "You are not a sign-off point right now."}
-            </p>
-          ) : (
-            <ul className="surface rounded-2xl overflow-hidden divide-y divide-rule">
-              {mine.map((i) => (
-                <Row key={i.id} item={i} onDone={load} />
-              ))}
-            </ul>
+          <div className="no-scrollbar mb-5 flex gap-2 overflow-x-auto p-0.5" role="tablist" aria-label="Approvals">
+            {([["mine", "Waiting for you", mine.length], ["others", "With someone else", others.length], ["decided", "Decided", 0]] as const).map(([k, l, n]) => (
+              <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => { setTab(k); setKind(""); setFind(""); }} className={`tab-btn focus-ring ${tab === k ? "hero-ink" : ""}`}>{l}{n ? <span className="num ml-2">{n}</span> : null}</button>
+            ))}
+          </div>
+          {tab === "mine" && (
+            <>
+              <div className="mb-3.5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                <Metric label="Waiting for you" value={mine.length} tone={mine.length ? "signal" : "default"} />
+                <Metric label="Money" value={count(mine, ["cash_request", "payment_line", "loan"])} hint={mineMoney ? formatUGX(mineMoney) : undefined} />
+                <Metric label="Contracts" value={count(mine, ["contract"])} />
+                <Metric label="Everything else" value={count(mine, ["strategy", "content", "workflow"])} />
+              </div>
+              <OnboardingSignoffs />
+            </>
           )}
-
-          <div className="mt-14">
-            <SectionHeading index="02" title="Waiting on someone else" hint={`${others.length}`} />
-            {others.length === 0 ? (
-              <p className="text-sm text-ink-soft">Nothing is stuck elsewhere.</p>
-            ) : (
-              <ul className="surface rounded-2xl overflow-hidden divide-y divide-rule">
-                {others.slice(0, 25).map((i) => (
-                  <Row key={i.id} item={i} onDone={load} />
-                ))}
-              </ul>
-            )}
-          </div>
-
-          <div className="mt-14">
-            <SectionHeading index="03" title="Archive · recently decided" hint={`${decided.length}`} />
-            {decided.length === 0 ? (
-              <p className="text-sm text-ink-soft">Nothing decided yet.</p>
-            ) : (
-              <ul className="surface rounded-2xl overflow-hidden divide-y divide-rule">
-                {decided.map((d) => (
-                  <li key={d.id} className="px-5 py-3 flex flex-wrap items-center gap-3">
-                    <StatusChip value={KIND_LABEL[d.kind]} tone="neutral" />
-                    <span className="order-first basis-full truncate text-sm font-medium sm:order-none sm:basis-0 sm:flex-1">{d.title}</span>
-                    <span className="text-[11px] text-ink-faint">{d.when ? d.when.slice(0, 10) : ""}</span>
-                    <StatusChip value={d.outcome} tone={d.tone} />
-                    {d.to ? (
-                      <Link to={d.to} className="press focus-ring text-xs underline underline-offset-4 text-ink-soft">
-                        Open
-                      </Link>
-                    ) : null}
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
+          {tab !== "decided" ? (
+            <section className="surface overflow-hidden !p-0">
+              <div className="p-4 md:p-5">
+                <h2 className="text-lg font-extrabold tracking-tight">{tab === "mine" ? "Decide now" : "Not yours to decide"}</h2>
+                {list.length > 3 && (
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    <input type="search" aria-label="Search this list" placeholder="Search this list" value={find} onChange={(e) => setFind(e.target.value)} className="field min-h-11 min-w-0 flex-1 basis-56" />
+                    <div className="no-scrollbar flex max-w-full gap-2 overflow-x-auto p-0.5">
+                      {["", ...new Set(list.map((i) => i.kind))].map((k) => <button key={k || "all"} type="button" aria-pressed={kind === k} onClick={() => setKind(k)} className={`tab-btn focus-ring ${kind === k ? "!border-signal text-signal" : ""}`}>{k ? KIND_LABEL[k as ApprovalItem["kind"]] : "All"}</button>)}
+                    </div>
+                  </div>
+                )}
+              </div>
+              {seen.length ? (
+                <ul className="divide-y divide-rule border-t border-rule">{seen.map((i) => <Row key={i.id} item={i} onDone={load} />)}</ul>
+              ) : (
+                <p className="border-t border-rule px-5 py-4 text-sm text-ink-soft">
+                  {list.length ? "Nothing matches that search." : tab === "others" ? "Nothing is stuck with anyone else." : canApproveAnything ? "Nothing needs your sign-off. All clear." : "You are not a sign-off point right now."}
+                </p>
+              )}
+            </section>
+          ) : (
+            <section className="surface overflow-hidden !p-0">
+              <h2 className="p-4 text-lg font-extrabold tracking-tight md:p-5">Recently decided</h2>
+              {decided.length === 0 ? <p className="border-t border-rule px-5 py-4 text-sm text-ink-soft">Nothing decided yet.</p> : (
+                <ul className="divide-y divide-rule border-t border-rule">
+                  {decided.map((d) => (
+                    <li key={d.id} className="flex flex-wrap items-center gap-3 px-4 py-3.5 md:px-5">
+                      <div className="min-w-0 flex-1 basis-full sm:basis-0"><div className="text-[15px] font-bold sm:truncate">{d.title}</div><div className="text-sm text-ink-soft">{KIND_LABEL[d.kind]}{d.when ? `, ${new Date(d.when).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "Africa/Kampala" })}` : ""}</div></div>
+                      <StatusChip value={d.outcome} tone={d.tone} />
+                      {d.to ? <Link to={d.to} className="tab-btn focus-ring">Open</Link> : null}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+          )}
         </>
       )}
     </AppShell>

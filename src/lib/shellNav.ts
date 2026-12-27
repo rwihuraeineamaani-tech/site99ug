@@ -35,7 +35,7 @@ const PLACE: [string, string[]][] = [
   ["My day", ["/app", "/app/todo", "/app/calendar", "/app/chat", "/app/approvals"]],
   ["Clients", ["/app/residents", "/app/website-requests", "/app/relations*"]],
   ["Team space", ["/app/work", "/app/briefs", "/app/announcements", "/app/kpi", "/app/kpi/desk", "/app/sops", "/app/settings", "/app/whats-new"]],
-  ["Content", ["/app/content", "/app/shoots", "/app/equipment"]],
+  ["Content", ["/app/content", "/app/videos", "/app/shoots", "/app/equipment"]],
   ["Strategy", ["/app/strategy*"]],
   ["Sales", ["/app/sales*"]],
   ["Talent and campaigns", ["/app/talent*"]],

@@ -69,6 +69,7 @@ import OpsDeadlines from "./pages/app/ops/Deadlines.tsx";
 import OpsAttendance from "./pages/app/ops/Attendance.tsx";
 import OpsWeeklyReport from "./pages/app/ops/WeeklyReport.tsx";
 import OpsAnnouncements from "./pages/app/ops/Announcements.tsx";
+import FinishedVideos from "./pages/app/FinishedVideos.tsx";
 import FinanceOverview from "./pages/app/finance/Overview.tsx";
 import FinanceCashbook from "./pages/app/finance/Cashbook.tsx";
 import FinanceRequests from "./pages/app/finance/Requests.tsx";
@@ -186,6 +187,7 @@ const AnimatedRoutes = () => {
             </RequireRole>
           }
         />
+        <Route path="/app/videos" element={<RequireRole gate="content"><FinishedVideos /></RequireRole>} />
         <Route path="/app/post/:id" element={<RequireRole gate="staff"><ReadyToPost /></RequireRole>} />
         <Route
           path="/app/content"

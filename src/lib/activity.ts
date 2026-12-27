@@ -49,7 +49,7 @@ export const ACTIVITY_AREAS = [
 export function areaFromPath(path: string): string {
   const p = path.toLowerCase();
   if (p.startsWith("/app/finance")) return "Finance";
-  if (p.startsWith("/app/content")) return "Content";
+  if (p.startsWith("/app/content") || p.startsWith("/app/videos")) return "Content";
   if (p.startsWith("/app/shoots")) return "Shoots";
   if (p.startsWith("/app/sales")) return "Sales";
   if (p.startsWith("/app/legal")) return "Legal";

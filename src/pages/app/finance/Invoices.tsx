@@ -79,10 +79,10 @@ const emptyDraft = (direction: InvoiceDirection): Draft => ({
 });
 
 export default function Invoices() {
-  const [searchParams] = useSearchParams();
   const { require: requirePin } = useFinanceLock();
   const { canSeeFinance, has } = useMyRoles();
-  const [tab, setTab] = useState<InvoiceDirection>("out");
+  const [searchParams] = useSearchParams();
+  const [tab, setTab] = useState<InvoiceDirection>(searchParams.get("tab") === "in" ? "in" : "out");
   const [rows, setRows] = useState<Invoice[]>([]);
   const [lines, setLines] = useState<Record<string, InvoiceLine[]>>({});
   const [contracts, setContracts] = useState<Contract[]>([]);

@@ -2,7 +2,7 @@ import { CONTENT_APPROVALS_ENABLED } from "@/lib/approvals";
 import { useEffect, useMemo, useState } from "react";
 import { PostedDayFix } from "@/components/content/PostedDayFix";
 import { buildMetrics, filledCount, flatForAi, toByPlatform, unsplitLegacy, type ByPlatform } from "@/lib/contentMetrics";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import Seo from "@/components/Seo";
@@ -376,6 +376,17 @@ export default function ContentPipeline() {
     const { data } = await supabase.from("content_crew").select("*").eq("content_id", row.id).order("sort");
     setCrew((data as CrewRow[]) ?? []);
   };
+  // To-dos, the calendar and Finished videos link to one post with ?ref=.
+  const [params, setParams] = useSearchParams();
+  const asked = params.get("ref");
+  useEffect(() => {
+    if (!asked || !items.length) return;
+    const hit = items.find((x) => String(x.ref_no) === asked);
+    if (hit) openEdit(hit);
+    else toast.error("That post was not found, or is not yours to see.");
+    setParams((p) => { p.delete("ref"); return p; }, { replace: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [asked, items]);
 
   const saveNew = async () => {
     if (!fresh.title.trim()) return toast.error("Give it a name first.");

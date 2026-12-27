@@ -1,5 +1,6 @@
 import ScanField from "@/components/system/ScanField";
 import AttachFile from "@/components/system/AttachFile";
+import CashbookSheet, { type SheetLine } from "@/components/finance/CashbookSheet";
 import { missingReceipts } from "@/lib/receipts";
 import PhoneCashbook, { type PhoneBookFilter } from "@/components/phone/PhoneCashbook";
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -382,6 +383,23 @@ export default function Cashbook() {
       .reverse();
     return { lines, inn, out, closing: bal };
   }, [rows, opening, txns, noReceipt]);
+  /* ---- the sheet on a computer: every line, oldest first, with the true running balance ---- */
+  const [showTotals, setShowTotals] = useState(false);
+  const sheet = useMemo<SheetLine[]>(() => {
+    const more = Object.fromEntries(phone.lines.map((l) => [l.id, l]));
+    const acct = Object.fromEntries(wallets.map((w) => [w.id, w.name]));
+    return rows.filter((r) => more[r.id]).reverse().map((r) => {
+      const x = r as Entry & { doc_number?: string; tid?: string }, l = more[r.id], txn = r.transaction_id ? txns[r.transaction_id] : undefined, isIn = r.direction === "in";
+      const deal = contracts.find((c) => c.id === r.resident_contract_id);
+      return {
+        id: r.id, date: new Date(`${r.entry_date.slice(0, 10)}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" }), number: x.doc_number ?? "", who: r.counterparty_name || "Not recorded",
+        what: r.note ?? "", category: catLabel(r.category), account: acct[r.wallet_id] ?? "", in: isIn ? r.amount_ugx : null, out: isIn ? null : r.amount_ugx, balance: l.balance, matched: l.matched,
+        receipt: l.hasReceipt ? "yes" : l.needsReceipt ? "missing" : "not needed", tid: x.tid ?? "", reference: r.reference || txn?.txn_ref || "",
+        invoice: r.invoice_id ? invoices.find((i) => i.id === r.invoice_id)?.number ?? "Draft" : "", contract: deal ? contractLabel(deal) : "", reversal: !!r.reverses_id, fromBoard: !!r.transaction_id,
+      };
+    });
+  }, [rows, phone, wallets, txns, contracts, invoices]);
+  const byId = (id: string) => rows.find((x) => x.id === id);
   const phoneShown = phone.lines.filter((l) =>
     phoneFilter === "all" ? true : phoneFilter === "open" ? !l.matched : phoneFilter === "norec" ? l.needsReceipt : l.dir === phoneFilter,
   );
@@ -497,8 +515,19 @@ export default function Cashbook() {
           {fullBook ? "Hide the full cashbook" : "Open the full cashbook"}
         </button>
       </div>
+      <div className="max-md:hidden">
+        <CashbookSheet
+          month={month} onMonth={setMonth} lines={sheet} opening={opening} canLog={canLog} canLink={canLink}
+          showTotals={showTotals} showHelp={showHelp} onTotals={() => setShowTotals((v) => !v)} onHelp={() => setShowHelp((v) => !v)}
+          onNew={() => setOpen("entry")} onMatch={toggleMatched} onExport={exportCsv}
+          onLink={(id) => { const r = byId(id); if (r) openLink(r); }}
+          onReverse={(id) => { const r = byId(id); if (r) reverse(r); }}
+          onReceipt={(id) => { const r = byId(id); if (r?.attachment_path) openReceipt(r.attachment_path); else if (r?.transaction_id && txns[r.transaction_id]?.invoice_path) openReceipt(txns[r.transaction_id].invoice_path as string, "finance-files"); }}
+          attach={(id) => { const r = byId(id); return r ? <AttachFile text="Add receipt" title="Scan the receipt" kind="receipt" name={`receipt ${r.counterparty_name} ${r.entry_date}`} onFile={(f) => addReceipt(r, f)} /> : null; }}
+        />
+      </div>
       <div className={fullBook ? undefined : "max-md:hidden"}>
-      <section className="mb-6 rounded-2xl border border-rule bg-paper-raised p-4">
+      <section className={`mb-6 rounded-2xl border border-rule bg-paper-raised p-4 ${showHelp ? "" : "md:hidden"}`}>
         <button className={pill} onClick={() => setShowHelp((v) => !v)} data-finance-allow>
           {showHelp ? "Hide how the cashbook works" : "How the cashbook works"}
         </button>
@@ -535,7 +564,7 @@ export default function Cashbook() {
           </div>
         )}
       </section>
-      <section className="mb-10">
+      <section className={`mb-10 ${showTotals ? "" : "md:hidden"}`}>
         <SectionHeading index="01" title="This month at a glance" hint="Capital, running costs and income" />
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
           {[
@@ -557,6 +586,7 @@ export default function Cashbook() {
       </section>
 
       <section className="mb-10">
+        <div className="md:hidden">
         <SectionHeading
           index="02"
           title="The cashbook"
@@ -607,13 +637,14 @@ export default function Cashbook() {
           </button>
         </div>
 
-        <MonthClose
+        </div>
+        <div id="month-close"><MonthClose
           month={month}
           total={rows.length}
           ticked={rows.filter((x) => (x as { reconciled_at?: string | null }).reconciled_at).length}
           onChanged={load}
-        />
-        <div className="surface rounded-sm overflow-x-auto">
+        /></div>
+        <div className="surface rounded-sm overflow-x-auto md:hidden">
           <table className="w-full min-w-[760px] text-sm">
             <thead>
               <tr className="rule-b text-left">
