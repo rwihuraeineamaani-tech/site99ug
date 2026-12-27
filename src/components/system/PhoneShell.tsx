@@ -175,7 +175,7 @@ export function PhoneMenuSheet({
         <div className="relative px-4 pb-2">
           <label htmlFor="phone-menu-search" className="sr-only">Search the menu</label>
           <Search aria-hidden className="pointer-events-none absolute left-7 top-1/2 h-4 w-4 -translate-y-[calc(50%+0.25rem)] text-ink-faint" />
-          <input id="phone-menu-search" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search the menu" className="field min-h-11 pl-10 text-ink" />
+          <input id="phone-menu-search" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search the menu" className="field min-h-11 !pl-10 text-ink" />
         </div>
         <nav aria-label="Menu" className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 pb-3">
           {shown.length === 0 && <p className="px-3 py-8 text-center text-sm text-ink-soft">Nothing in your menu matches “{q.trim()}”.</p>}

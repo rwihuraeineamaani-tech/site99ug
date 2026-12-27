@@ -620,18 +620,22 @@ function ShellFrame({
                 </Link>
               )}
               {userId && <NotificationBell />}
-              <Link to="/app/calendar" className="ctl hidden h-10 px-3 text-[13px] font-semibold text-ink-soft focus-ring xl:inline-flex">
-                <CalendarDays className="h-4 w-4" />
-                Calendar
-              </Link>
+              <span className="hidden xl:inline-flex">
+                <Link to="/app/calendar" className="ctl h-10 px-3 text-[13px] font-semibold text-ink-soft focus-ring">
+                  <CalendarDays className="h-4 w-4" />
+                  Calendar
+                </Link>
+              </span>
               <span className="hidden h-10 items-center xl:inline-flex"><HeaderClock /></span>
               <Link to={isStaff ? "/app/settings" : homeTo} title={isStaff ? "My settings" : name} aria-label={isStaff ? "My settings" : name} className="round focus-ring hidden rounded-full md:inline-flex">
                 <Avatar name={name} />
               </Link>
-              <button onClick={signOut} className="ctl hidden h-10 px-3 text-[13px] font-semibold text-ink-soft focus-ring md:inline-flex" aria-label="Sign out" title="Sign out">
-                <LogOut className="h-4 w-4" />
-                <span className="hidden xl:inline">Sign out</span>
-              </button>
+              <span className="hidden md:inline-flex">
+                <button onClick={signOut} className="ctl h-10 px-3 text-[13px] font-semibold text-ink-soft focus-ring" aria-label="Sign out" title="Sign out">
+                  <LogOut className="h-4 w-4" />
+                  <span className="hidden xl:inline">Sign out</span>
+                </button>
+              </span>
             </div>
           </header>
 

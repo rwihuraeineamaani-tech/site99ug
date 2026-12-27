@@ -91,7 +91,6 @@ export function Segmented<T extends string>({
   options: { value: T; label: string; count?: number }[];
   className?: string;
 }) {
-  const index = Math.max(0, options.findIndex((o) => o.value === value));
   return (
     <div
       className={cn(
@@ -99,14 +98,6 @@ export function Segmented<T extends string>({
         className
       )}
     >
-      <span
-        aria-hidden
-        className="seg-thumb absolute top-1 bottom-1 left-1 rounded-md border border-rule-strong/40 bg-paper-overlay transition-transform duration-200 ease-out"
-        style={{
-          width: `calc((100% - 0.5rem) / ${options.length})`,
-          transform: `translateX(${index * 100}%)`,
-        }}
-      />
       {options.map((o) => (
         <button
           key={o.value}
@@ -114,8 +105,8 @@ export function Segmented<T extends string>({
           aria-pressed={value === o.value}
           onClick={() => onChange(o.value)}
           className={cn(
-            "relative z-10 h-9 flex-1 whitespace-nowrap rounded-md px-3.5 text-[13px] font-semibold transition-colors focus-ring",
-            value === o.value ? "text-ink" : "text-ink-soft hover:text-ink"
+            "h-9 flex-1 whitespace-nowrap rounded-md border px-3.5 text-[13px] font-semibold transition-colors focus-ring",
+            value === o.value ? "seg-thumb text-ink" : "border-transparent text-ink-soft hover:text-ink"
           )}
         >
           {o.label}

@@ -595,6 +595,7 @@ body.deck { background-color: hsl(var(--paper)); color: hsl(var(--ink)); }
 }
 .deck :is(.hero-red, .hero-ink) :is(.text-signal, .text-ink, .text-ink-soft, .text-ink-faint) { color: inherit; }
 .deck .hero-mark { position: absolute; right: -0.6rem; bottom: -0.9rem; height: 7rem; width: 7rem; max-width: none; opacity: 0.1; pointer-events: none; border-radius: 10px; }
+@media (max-width: 767.98px) { .deck .hero-mark { height: 4.5rem; width: 4.5rem; right: -0.4rem; bottom: -0.6rem; } }
 .deck .hero-chip { background: hsl(0 0% 100% / 0.16); border: 1px solid hsl(0 0% 100% / 0.22); color: hsl(0 0% 100%); border-radius: 6px; }
 .deck :is(.hero-red, .hero-ink) .hero-btn {
   background: hsl(0 0% 100%);
