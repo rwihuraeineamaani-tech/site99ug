@@ -15,10 +15,10 @@ export function PageHeader({
   className?: string;
 }) {
   return (
-    <header className={cn("rise mb-5 flex flex-col items-stretch gap-4 sm:mb-7 sm:flex-row sm:flex-wrap sm:items-end sm:justify-between", className)}>
+    <header className={cn("rise mb-5 flex flex-col items-stretch gap-4 sm:mb-7 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between", className)}>
       <div className="min-w-0">
-        {eyebrow && <div className="eyebrow text-signal mb-1.5">{eyebrow}</div>}
-        <h1 className="display break-words text-[1.7rem] md:text-4xl">{title}</h1>
+        {eyebrow && <div className="eyebrow eyebrow-dot mb-1.5 text-signal">{eyebrow}</div>}
+        <h1 className="display break-words text-[1.7rem] md:text-[42px] md:leading-[1.05]">{title}</h1>
         {lede && <p className="mt-2 max-w-2xl text-sm text-ink-soft md:text-[15px]">{lede}</p>}
       </div>
       {actions && <div className="no-scrollbar flex max-w-full items-center gap-2 overflow-x-auto pb-1 sm:shrink-0 sm:pb-0">{actions}</div>}

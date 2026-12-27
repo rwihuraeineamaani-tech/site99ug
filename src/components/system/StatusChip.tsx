@@ -121,12 +121,11 @@ export function StatusChip({
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1.5 rounded-md px-2 py-0.5 text-[11.5px] font-semibold leading-5 whitespace-nowrap",
+        "inline-flex items-center rounded-[5px] px-2.5 py-1 text-[13px] font-bold leading-[18px] whitespace-nowrap",
         TONE_SOFT[t],
         className
       )}
     >
-      <span className={cn("h-1.5 w-1.5 rounded-full shrink-0", TONE_SOLID[t])} />
       {value ? sentence(value) : "Not set"}
     </span>
   );

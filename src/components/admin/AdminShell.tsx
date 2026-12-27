@@ -30,11 +30,7 @@ type Props = {
  * module shares one sidebar. `nav` becomes an in-page tab strip.
  */
 export function AdminShell({ title, eyebrow = "Console", nav = [], active, actions, layout = "tabs", phoneBare, children }: Props) {
-  const tabClass = (isActive: boolean) =>
-    cn(
-      "flex h-8 items-center gap-2 whitespace-nowrap rounded-md px-3.5 text-[13px] font-semibold transition-colors focus-ring",
-      isActive ? "seg-thumb bg-paper-overlay text-ink shadow-[inset_0_1px_0_hsl(0_0%_100%/0.06),0_1px_2px_hsl(226_30%_2%/0.35)]" : "text-ink-faint hover:text-ink"
-    );
+  const tabClass = (on: boolean) => cn("tab-btn focus-ring", on && "hero-ink");
 
   const activeLabel = nav.find((item) => item.key === active)?.label ?? "Choose a section";
   const sidebarNav = (
@@ -58,17 +54,17 @@ export function AdminShell({ title, eyebrow = "Console", nav = [], active, actio
 
   return (
     <AppShell eyebrow={eyebrow}>
-      <div className={cn("mb-6 flex flex-wrap items-end gap-4 border-b border-rule pb-5", phoneBare && "max-md:hidden")}>
+      <div className={cn("mb-6 flex flex-wrap items-center gap-4", phoneBare && "max-md:hidden")}>
         <div>
-          <p className="eyebrow mb-2 text-signal">{eyebrow}</p>
-          <h1 className="display text-3xl leading-[0.95] md:text-5xl">{title}</h1>
+          <p className="eyebrow eyebrow-dot mb-1.5 text-signal">{eyebrow}</p>
+          <h1 className="display text-[1.7rem] md:text-[42px] md:leading-[1.05]">{title}</h1>
         </div>
         {actions && <div className="ml-auto flex items-center gap-2">{actions}</div>}
       </div>
 
       {nav.length > 0 && layout === "tabs" && (
         <div className={cn("no-scrollbar mb-6 max-w-full overflow-x-auto", phoneBare && "max-md:hidden")}>
-          <div className="flex w-max gap-1 rounded-lg border border-input bg-paper-sunken p-1">
+          <div className="flex w-max gap-2 p-0.5">
             {nav.map((n) =>
               n.to ? (
                 <Link key={n.key} to={n.to} className={tabClass(false)}>

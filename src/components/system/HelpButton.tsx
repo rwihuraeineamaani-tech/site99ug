@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { deptForPath, deptLabel } from "@/lib/sops";
-import { HelpCircle, Lightbulb } from "lucide-react";
+import { Lightbulb } from "lucide-react";
 import { helpFor } from "@/lib/help";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 
@@ -16,9 +16,9 @@ export default function HelpButton() {
       <SheetTrigger
         title="Help"
         aria-label="Help with this page"
-        className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-rule bg-paper-raised text-ink-soft hover:border-rule-strong hover:text-ink focus-ring"
+        className="inline-flex h-11 shrink-0 items-center rounded-lg px-3.5 text-sm font-semibold text-ink hover:bg-paper-sunken focus-ring"
       >
-        <HelpCircle className="h-[18px] w-[18px]" />
+        Help
       </SheetTrigger>
       <SheetContent side="right" className="w-full max-w-md overflow-y-auto bg-paper-raised text-ink">
         <SheetHeader className="text-left">

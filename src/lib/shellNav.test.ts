@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createChoices, currentItem, pickPhoneTabs, type ShellNavGroup } from "@/lib/shellNav";
+import { designMenu, findPages, createChoices, currentItem, pickPhoneTabs, type ShellNavGroup } from "@/lib/shellNav";
 
 const menu = (...paths: string[]): ShellNavGroup[] => [{ label: "Menu", items: paths.map((to) => ({ to, label: to })) }];
 const base = ["/app", "/app/todo", "/app/chat", "/app/calendar", "/app/finance/requests"];
@@ -51,5 +51,18 @@ describe("page title", () => {
   it("picks the most exact menu item", () => {
     const groups: ShellNavGroup[] = [{ label: "Menu", items: [{ to: "/app/kpi", label: "My KPI" }, { to: "/app/kpi/desk", label: "KPI desk" }] }];
     expect(currentItem(groups, "/app/kpi/desk", "")?.label).toBe("KPI desk");
+  });
+});
+
+describe("the designed menu", () => {
+  const g = [{ label: "A", items: ["/app", "/app/todo", "/app/finance", "/app/finance/cashbook", "/app/sales?tab=leads", "/app/sops", "/app/sops?dept=finance", "/app/brand-new"].map((to) => ({ to, label: to })) }];
+  it("keeps every page once, in its section", () => {
+    const m = designMenu(g, ["finance_ops"]);
+    expect(m.map((x) => x.label)).toEqual(["My day", "Finance", "Team space", "Sales", "More"]);
+    expect(m.flatMap((x) => x.items.map((i) => i.to)).sort()).toEqual(g[0].items.map((i) => i.to).filter((x) => !x.includes("?dept")).sort());
+  });
+  it("finds pages by name or section", () => {
+    expect(findPages(designMenu(g, []), "finance cash").map((x) => x.to)).toEqual(["/app/finance/cashbook"]);
+    expect(findPages(designMenu(g, []), " ")).toEqual([]);
   });
 });

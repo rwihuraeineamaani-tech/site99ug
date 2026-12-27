@@ -94,7 +94,7 @@ export function Segmented<T extends string>({
   return (
     <div
       className={cn(
-        "no-scrollbar relative inline-flex h-11 max-w-full shrink-0 items-center overflow-x-auto rounded-lg border border-input bg-paper-sunken p-1",
+        "no-scrollbar relative inline-flex max-w-full shrink-0 items-center gap-2 overflow-x-auto p-0.5",
         className
       )}
     >
@@ -105,8 +105,8 @@ export function Segmented<T extends string>({
           aria-pressed={value === o.value}
           onClick={() => onChange(o.value)}
           className={cn(
-            "h-9 flex-1 whitespace-nowrap rounded-md border px-3.5 text-[13px] font-semibold transition-colors focus-ring",
-            value === o.value ? "seg-thumb text-ink" : "border-transparent text-ink-soft hover:text-ink"
+            "tab-btn focus-ring",
+            value === o.value && "hero-ink"
           )}
         >
           {o.label}

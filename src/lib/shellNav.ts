@@ -30,6 +30,76 @@ export function menuAllows(groups: ShellNavGroup[], to: string): boolean {
   return groups.some((g) => g.items.some((i) => pathOf(i.to) === want));
 }
 
+/* ---- the menu as designed: the same pages a person already has, grouped by the work they belong to ---- */
+const PLACE: [string, string[]][] = [
+  ["My day", ["/app", "/app/todo", "/app/calendar", "/app/chat", "/app/approvals"]],
+  ["Clients", ["/app/residents", "/app/website-requests", "/app/relations*"]],
+  ["Team space", ["/app/work", "/app/briefs", "/app/announcements", "/app/kpi", "/app/kpi/desk", "/app/sops", "/app/settings", "/app/whats-new"]],
+  ["Content", ["/app/content", "/app/shoots", "/app/equipment"]],
+  ["Strategy", ["/app/strategy*"]],
+  ["Sales", ["/app/sales*"]],
+  ["Talent and campaigns", ["/app/talent*"]],
+  ["Legal", ["/app/legal*"]],
+  ["Finance", ["/app/finance*"]],
+  ["Management", ["/app/ops*"]],
+  ["Events and website", ["/app/events", "/app/scan", "/app/site"]],
+  ["System", ["/app/system-admin*"]],
+];
+const RENAME: Record<string, string> = {
+  "/app/content": "Content pipeline",
+  "/app/relations": "Client Relations",
+  "/app/relations/followups": "Client follow-ups",
+  "/app/relations/renewals": "Client renewals",
+  "/app/finance/filing": "Tax",
+  "/app/system-admin": "System administration",
+};
+/** The section that matters most for each job sits right under My day. */
+const FIRST: [string[], string][] = [
+  [["founder", "managing_director"], "Clients"],
+  [["finance_ops"], "Finance"],
+  [["sales_head"], "Sales"],
+  [["operations_manager", "hr"], "Management"],
+  [["strategist"], "Strategy"],
+  [["creative", "designer", "talent", "creative_director", "communications"], "Content"],
+  [["legal"], "Legal"],
+  [["event_manager", "scanner", "site_editor"], "Events and website"],
+];
+
+export function designMenu(groups: ShellNavGroup[], roles: string[]): ShellNavGroup[] {
+  const left = groups.flatMap((g) => g.items).filter((i) => !i.to.startsWith("/app/sops?"));
+  const out: ShellNavGroup[] = PLACE.map(([label, paths]) => {
+    const items: ShellNavItem[] = [];
+    for (const p of paths) {
+      const base = p.replace("*", "");
+      for (let k = 0; k < left.length; ) {
+        const path = pathOf(left[k].to);
+        if (path === base || (p.endsWith("*") && path.startsWith(`${base}/`))) items.push(...left.splice(k, 1).map((i) => ({ ...i, label: RENAME[i.to] ?? i.label })));
+        else k++;
+      }
+    }
+    return { label, items };
+  });
+  // Anything new that nobody placed yet still shows, so no page can disappear.
+  if (left.length) out.push({ label: "More", items: left });
+  const lead = FIRST.find(([r]) => r.some((x) => roles.includes(x)))?.[1];
+  const [day, ...rest] = out.filter((g) => g.items.length);
+  if (!day) return [];
+  return [day, ...rest.filter((g) => g.label === lead), ...rest.filter((g) => g.label !== lead)];
+}
+
+/** Pages whose name or section contains the words typed. */
+export function findPages(groups: ShellNavGroup[], q: string, max = 8) {
+  const words = q.toLowerCase().split(/\s+/).filter(Boolean);
+  if (!words.length) return [];
+  return groups
+    .flatMap((g) => g.items.map((i) => ({ ...i, group: g.label })))
+    .map((i) => ({ i, hay: `${i.label} ${i.group}`.toLowerCase(), name: i.label.toLowerCase() }))
+    .filter((x) => words.every((w) => x.hay.includes(w)))
+    .sort((a, b) => Number(b.name.startsWith(words[0])) - Number(a.name.startsWith(words[0])))
+    .slice(0, max)
+    .map((x) => x.i);
+}
+
 export type PhoneTab = { to: string; label: string };
 
 const TODO: PhoneTab = { to: "/app/todo", label: "To-Do" };

@@ -58,7 +58,6 @@ import {
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { supabase } from "@/integrations/supabase/client";
 import { cn } from "@/lib/utils";
-import HeaderClock from "@/components/deck/HeaderClock";
 import NotificationBell from "@/components/system/NotificationBell";
 import HelpButton from "@/components/system/HelpButton";
 import useActivityTracker from "@/hooks/useActivityTracker";
@@ -72,7 +71,7 @@ import {
   savedTheme,
 } from "@/lib/theme";
 import { SALES_PAGES, type SalesPageKey } from "@/lib/salesPages";
-import { createChoices, currentItem, itemIsActive, menuAllows, pickPhoneTabs, type PhoneTab, type ShellNavGroup, type ShellNavItem } from "@/lib/shellNav";
+import { createChoices, currentItem, designMenu, findPages, menuAllows, pickPhoneTabs, type PhoneTab, type ShellNavGroup, type ShellNavItem } from "@/lib/shellNav";
 import { CreateSheet, HomeIcon, PhoneMenuSheet, PhoneTabBar, type PhoneTabItem } from "@/components/system/PhoneShell";
 import mark from "@/assets/site99-mark.png";
 
@@ -103,7 +102,7 @@ import AccessLoading from "@/components/system/AccessLoading";
 export type { ShellNavItem } from "@/lib/shellNav";
 
 function useNavGroups(nav?: ShellNavItem[]): ShellNavGroup[] {
-  const { isStaff, isClient, talentId, departments, canScan, isLeadership, canSeeFinance, canAssignWork, has, userId: peopleUid } = useMyRoles();
+  const { isStaff, isClient, talentId, departments, canScan, isLeadership, canSeeFinance, canAssignWork, has, userId: peopleUid, roles, positions, viewRole } = useMyRoles();
   const [canPeople, setCanPeople] = useState(false);
   useEffect(() => {
     if (!peopleUid || !isStaff) return;
@@ -135,7 +134,7 @@ function useNavGroups(nav?: ShellNavItem[]): ShellNavGroup[] {
   if (isClient && !isStaff) {
     return [
       {
-        label: "Menu",
+        label: "Your portal",
         items: [
           { to: "/portal", label: "Dashboard", end: true, icon: LayoutDashboard },
           { to: "/portal/work", label: "Your work", icon: Clapperboard },
@@ -291,12 +290,18 @@ function useNavGroups(nav?: ShellNavItem[]): ShellNavGroup[] {
 
   if (winding.length) groups.push({ label: "Winding down", items: winding });
 
-  return groups;
+  // What a person sees is decided above; this only arranges it. Their job leads, not that they are also an administrator.
+  return designMenu(groups, viewRole ? [viewRole] : positions.length ? positions : roles);
 }
 
 
 const SALES_ICONS: Record<SalesPageKey, LucideIcon> = {
   overview: TrendingUp, leads: UserPlus, opportunities: Target, pipeline: Network, followups: PhoneCall, offers: FileText, renewals: RefreshCw, partnerships: Handshake, reports: BarChart3,
+};
+
+const GROUP_ICONS: Record<string, LucideIcon> = {
+  "My day": HomeIcon, Clients: Users, "Team space": MessageCircle, Content: Clapperboard, Strategy: Target, Sales: TrendingUp, "Talent and campaigns": Star,
+  Legal: Scale, Finance: Wallet, Management: Settings2, "Events and website": CalendarDays, System: ShieldCheck, "Your portal": HomeIcon, "Talent portal": Star,
 };
 
 const SIDEBAR_SCROLL_KEY = "site99:sidebar-scroll";
@@ -332,12 +337,13 @@ function ShellSidebar({ groups, compact = false, homeTo }: { groups: ShellNavGro
   // Section containing the current page is always open; "Overview" and the
   // first group start open; everything else starts closed. Choices are
   // remembered per browser session so navigating doesn't re-collapse them.
-  const activeLabel = groups.find((g) => g.items.some((i) => itemIsActive(i, pathname, search)))?.label;
+  const here = currentItem(groups, pathname, search);
+  const activeLabel = groups.find((g) => here && g.items.includes(here))?.label;
   const [open, setOpen] = useState<Record<string, boolean>>(() => {
     const saved = readOpenGroups();
     const next: Record<string, boolean> = {};
     groups.forEach((g, i) => {
-      next[g.label] = saved[g.label] ?? (g.label === "Overview" || i === 0);
+      next[g.label] = saved[g.label] ?? i === 0;
     });
     return next;
   });
@@ -351,8 +357,9 @@ function ShellSidebar({ groups, compact = false, homeTo }: { groups: ShellNavGro
   };
 
   return (
-    <Sidebar collapsible="icon" className="border-r border-rule">
-      <SidebarHeader className={cn("h-16 justify-center px-3 py-0", collapsed && "items-center px-0")}>
+    <Sidebar collapsible="icon" className="border-0 p-0 md:py-3 md:pl-3 [&>div]:!bg-transparent">
+      <div className="glass flex h-full min-h-0 flex-col overflow-hidden rounded-xl">
+      <SidebarHeader className={cn("h-16 shrink-0 justify-center px-3.5 py-0", collapsed && "items-center px-0")}>
         <Link to={homeTo} aria-label="Site 99, home" className="focus-ring inline-flex items-center rounded-lg">
           {collapsed ? (
             <img src={mark} alt="" className="h-8 w-8 rounded-md" />
@@ -363,74 +370,105 @@ function ShellSidebar({ groups, compact = false, homeTo }: { groups: ShellNavGro
           )}
         </Link>
       </SidebarHeader>
-      <SidebarContent ref={scrollRef} className="bg-transparent">
+      <SidebarContent ref={scrollRef} className="gap-0.5 bg-transparent px-2.5 pb-4">
         {groups.map((group) => {
           const isOpen = collapsed || open[group.label] || group.label === activeLabel;
+          const GroupIcon = GROUP_ICONS[group.label] ?? LayoutDashboard;
+          const waiting = group.items.reduce((n, i) => n + (i.badge ?? 0), 0);
           return (
-          <Collapsible
-            key={group.label}
-            open={isOpen}
-            onOpenChange={(next) => toggleGroup(group.label, next)}
-            className="group/collapsible"
-          >
-          <SidebarGroup className={compact ? "py-1" : undefined}>
-            {!collapsed && (
-              <SidebarGroupLabel asChild className="text-xs font-semibold text-ink-faint">
-                <CollapsibleTrigger className="flex w-full items-center justify-between gap-2 rounded-md px-2 py-1.5 text-left hover:text-ink focus-ring">
-                  <span className="truncate">{group.label}</span>
-                  <ChevronDown className={cn("h-3.5 w-3.5 shrink-0 transition-transform", !isOpen && "-rotate-90")} />
+            <Collapsible key={group.label} open={isOpen} onOpenChange={(next) => toggleGroup(group.label, next)}>
+              {!collapsed && (
+                <CollapsibleTrigger className={cn("focus-ring flex min-h-11 w-full items-center gap-2.5 rounded-[7px] px-2.5 text-left text-sm font-bold hover:bg-paper-sunken", group.label === activeLabel ? "text-signal" : "text-ink")}>
+                  <GroupIcon className="h-[18px] w-[18px] shrink-0" aria-hidden />
+                  <span className="min-w-0 flex-1 truncate">{group.label}</span>
+                  {!isOpen && waiting > 0 && <span className="tiny grid h-5 min-w-5 place-items-center rounded-full bg-signal px-1.5 text-[11px] font-bold text-paper">{countText(waiting)}</span>}
+                  <span className="num text-[13px] font-semibold text-ink-soft">{group.items.length}</span>
                 </CollapsibleTrigger>
-              </SidebarGroupLabel>
-            )}
-            <CollapsibleContent forceMount={collapsed ? true : undefined}>
-            <SidebarGroupContent>
-              <SidebarMenu className={compact ? "gap-0" : "gap-0.5"}>
-                {group.items.map((item) => {
-                  const active = itemIsActive(item, pathname, search);
-                  const Icon = item.icon ?? LayoutDashboard;
-                  return (
-                    <SidebarMenuItem key={`${group.label}-${item.to}-${item.label}`}>
-                      <SidebarMenuButton asChild isActive={active} tooltip={item.label}>
-                        <NavLink
-                          to={item.to}
-                          end={item.end}
-                          className={cn(
-                            "group relative flex h-auto min-h-9 items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium transition-colors focus-ring",
-                            compact && "min-h-8 py-1.5 text-[13px]",
-                            active
-                              ? "nav-active font-semibold text-ink"
-                              : "text-ink-soft hover:text-ink hover:bg-paper-sunken"
-                          )}
-                        >
-                          {active && (
-                            <span className="absolute left-0 top-1/2 -translate-y-1/2 h-5 w-1 rounded-full bg-signal" />
-                          )}
-                          <Icon className={cn("!h-[18px] !w-[18px] shrink-0", active ? "text-signal" : "text-ink-faint group-hover:text-ink")} />
-                          {!collapsed && <span className="truncate">{item.label}</span>}
-                          {!!item.badge && (
-                            <span
-                              className={cn(
-                                "tiny ml-auto grid h-5 min-w-5 place-items-center rounded-full bg-signal px-1.5 text-[11px] font-bold text-paper",
-                                collapsed && "absolute right-0.5 top-0.5 ml-0 h-4 min-w-4 px-1 text-[9px]"
-                              )}
-                            >
-                              {countText(item.badge)}
-                            </span>
-                          )}
-                        </NavLink>
-                      </SidebarMenuButton>
-                    </SidebarMenuItem>
-                  );
-                })}
-              </SidebarMenu>
-            </SidebarGroupContent>
-            </CollapsibleContent>
-          </SidebarGroup>
-          </Collapsible>
+              )}
+              <CollapsibleContent forceMount={collapsed ? true : undefined}>
+                <SidebarMenu className={cn("gap-0", !collapsed && "pb-2 pl-7", collapsed && "items-center")}>
+                  {group.items.map((item) => {
+                    const active = here === item;
+                    const Icon = item.icon ?? LayoutDashboard;
+                    return (
+                      <SidebarMenuItem key={`${item.to}-${item.label}`}>
+                        <SidebarMenuButton asChild isActive={active} tooltip={item.label}>
+                          <Link
+                            to={item.to}
+                            aria-current={active ? "page" : undefined}
+                            className={cn(
+                              "relative flex h-auto min-h-[38px] items-center gap-2 rounded-lg px-3 py-1.5 text-sm font-semibold focus-ring",
+                              compact && "min-h-[32px] py-1 text-[13px]",
+                              active ? "btn-red !bg-signal !text-paper hover:!text-paper" : "text-ink hover:bg-paper-sunken",
+                            )}
+                          >
+                            {collapsed && <Icon className="!h-[18px] !w-[18px] shrink-0" />}
+                            {!collapsed && <span className="min-w-0 flex-1 truncate">{item.label}</span>}
+                            {!!item.badge && (
+                              <span className={cn("num text-[13px] font-bold", active ? "text-paper" : "text-signal", collapsed && "absolute right-0 top-0 text-[10px]")}>{countText(item.badge)}</span>
+                            )}
+                          </Link>
+                        </SidebarMenuButton>
+                      </SidebarMenuItem>
+                    );
+                  })}
+                </SidebarMenu>
+              </CollapsibleContent>
+            </Collapsible>
           );
         })}
       </SidebarContent>
+      </div>
     </Sidebar>
+  );
+}
+
+/** Type a few letters, press Enter, and the page opens. */
+function PageFinder({ groups }: { groups: ShellNavGroup[] }) {
+  const navigate = useNavigate();
+  const [q, setQ] = useState("");
+  const [at, setAt] = useState(0);
+  const [focus, setFocus] = useState(false);
+  const hits = findPages(groups, q);
+  const go = (to: string) => {
+    setQ("");
+    setFocus(false);
+    (document.activeElement as HTMLElement | null)?.blur();
+    navigate(to);
+  };
+  return (
+    <div className="relative hidden lg:block">
+      <input
+        type="search"
+        role="combobox"
+        aria-label="Find a page"
+        aria-expanded={focus && hits.length > 0}
+        aria-controls="page-finder"
+        placeholder="Find a page"
+        value={q}
+        onChange={(e) => { setQ(e.target.value); setAt(0); }}
+        onFocus={() => setFocus(true)}
+        onBlur={() => setFocus(false)}
+        onKeyDown={(e) => {
+          if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); setAt((n) => (hits.length ? (n + (e.key === "ArrowDown" ? 1 : hits.length - 1)) % hits.length : 0)); }
+          else if (e.key === "Enter" && hits[at]) go(hits[at].to);
+          else if (e.key === "Escape") setQ("");
+        }}
+        className="h-11 w-[200px] rounded-lg border border-rule bg-paper-raised/70 px-4 text-sm font-medium text-ink outline-none placeholder:text-ink-soft focus:border-signal xl:w-[230px]"
+      />
+      {focus && !!q.trim() && (
+        <ul id="page-finder" role="listbox" aria-label="Pages" className="surface absolute right-0 top-[calc(100%+6px)] z-50 w-72 p-1.5">
+          {hits.map((h, n) => (
+            <li key={h.to + h.label} role="option" aria-selected={n === at}>
+              <button type="button" onMouseDown={(e) => { e.preventDefault(); go(h.to); }} onMouseEnter={() => setAt(n)} className={cn("flex min-h-11 w-full items-center justify-between gap-3 rounded-lg px-3 text-left text-sm font-semibold text-ink", n === at && "bg-paper-sunken")}>
+                {h.label}<span className="text-xs font-medium text-ink-soft">{h.group}</span>
+              </button>
+            </li>
+          ))}
+          {!hits.length && <li className="px-3 py-3 text-sm text-ink-soft">No page with that name.</li>}
+        </ul>
+      )}
+    </div>
   );
 }
 
@@ -477,9 +515,8 @@ function Avatar({ name, className }: { name: string; className?: string }) {
       .map((p) => p[0]?.toUpperCase() ?? "")
       .join("") || "S9";
   return (
-    <span className={cn("round relative grid h-10 w-10 shrink-0 place-items-center rounded-full border border-rule bg-paper-raised text-xs font-bold text-ink", className)}>
+    <span className={cn("round ball relative grid h-10 w-10 shrink-0 place-items-center rounded-full text-sm font-extrabold text-white", className)}>
       {initials}
-      <img src={mark} alt="" aria-hidden className="absolute -bottom-0.5 -right-0.5 h-3.5 w-3.5 rounded-[3px] ring-1 ring-paper" />
     </span>
   );
 }
@@ -566,6 +603,7 @@ function ShellFrame({
   const items = groups.flatMap((g) => g.items);
   const byPath = (to: string) => items.find((i) => i.to.split("?")[0] === to.split("?")[0]);
   const here = currentItem(groups, pathname, search);
+  const section = groups.find((g) => here && g.items.includes(here))?.label;
   const pageTitle = (here?.label ?? eyebrow).split(" · ")[0];
   const subLine = title || (isClient && !isStaff ? "Client portal" : talentId && !isStaff ? "Talent portal" : eyebrow);
   const chat = items.find((i) => i.label === "Chat");
@@ -603,22 +641,29 @@ function ShellFrame({
         {hasMenu && <ShellSidebar groups={groups} compact={navDensity === "compact"} homeTo={homeTo} />}
 
         <div className="flex-1 flex flex-col min-w-0">
-          <header className="glass sticky top-0 z-40 flex h-[calc(3.75rem+env(safe-area-inset-top))] items-center gap-2.5 px-3 pt-[env(safe-area-inset-top)] md:h-16 md:gap-3 md:px-6 md:pt-0">
+          <header className="shell-top sticky top-0 z-40 flex h-[calc(3.75rem+env(safe-area-inset-top))] items-center gap-2.5 px-3 pt-[env(safe-area-inset-top)] md:h-[72px] md:gap-3 md:px-8 md:pt-0">
             {hasMenu ? (
               <>
-                <SidebarTrigger className="hidden h-10 w-10 border border-rule bg-paper-raised text-ink-soft focus-ring md:inline-flex" />
+                <SidebarTrigger className="hidden h-11 w-11 rounded-lg text-ink-soft focus-ring md:inline-flex" />
                 <button type="button" onClick={() => setMenuOpen(true)} aria-label="Open the menu" aria-haspopup="dialog" className="round focus-ring shrink-0 rounded-full md:hidden">
                   <Avatar name={name} className="h-11 w-11" />
                 </button>
+                <Link to={isStaff ? "/app/settings" : homeTo} aria-label={isStaff ? "My settings" : name} className="round focus-ring hidden shrink-0 rounded-full md:inline-flex">
+                  <Avatar name={name} className="h-[42px] w-[42px]" />
+                </Link>
               </>
             ) : (
               <Link to="/" className="focus-ring shrink-0 rounded-md" aria-label="Site 99">
                 <img src={mark} alt="" className="h-9 w-9 rounded-md" />
               </Link>
             )}
-            <div className="min-w-0 flex-1">
-              <div className="truncate text-base font-extrabold leading-tight tracking-tight text-ink md:text-[17px]">{pageTitle}</div>
-              <div className="truncate text-xs leading-tight text-ink-soft"><span className="hidden md:inline">{name} · </span>{subLine}</div>
+            <div className="min-w-0 flex-1 md:hidden">
+              <div className="truncate text-base font-extrabold leading-tight tracking-tight text-ink">{pageTitle}</div>
+              <div className="truncate text-xs leading-tight text-ink-soft">{subLine}</div>
+            </div>
+            <div className="hidden min-w-0 flex-1 md:block">
+              <div className="truncate text-[15px] font-bold leading-snug text-ink">{name}</div>
+              <div className="truncate text-[13px] leading-snug text-ink-soft">{[section, pageTitle].filter(Boolean).join(" / ")}</div>
             </div>
             <div className="flex shrink-0 items-center gap-2">
               <span className="hidden lg:inline-flex"><HelpButton /></span>
@@ -629,26 +674,16 @@ function ShellFrame({
                 </Link>
               )}
               {userId && <NotificationBell />}
-              <span className="hidden xl:inline-flex">
-                <Link to="/app/calendar" className="ctl h-10 px-3 text-[13px] font-semibold text-ink-soft focus-ring">
-                  <CalendarDays className="h-4 w-4" />
-                  Calendar
-                </Link>
-              </span>
-              <span className="hidden h-10 items-center xl:inline-flex"><HeaderClock /></span>
-              <Link to={isStaff ? "/app/settings" : homeTo} title={isStaff ? "My settings" : name} aria-label={isStaff ? "My settings" : name} className="round focus-ring hidden rounded-full md:inline-flex">
-                <Avatar name={name} />
-              </Link>
+              {hasMenu && <PageFinder groups={groups} />}
               <span className="hidden md:inline-flex">
-                <button onClick={signOut} className="ctl h-10 px-3 text-[13px] font-semibold text-ink-soft focus-ring" aria-label="Sign out" title="Sign out">
-                  <LogOut className="h-4 w-4" />
-                  <span className="hidden xl:inline">Sign out</span>
+                <button onClick={signOut} className="grid h-11 w-11 place-items-center rounded-lg text-ink-soft hover:bg-paper-sunken hover:text-ink focus-ring" aria-label="Sign out" title="Sign out">
+                  <LogOut className="h-[18px] w-[18px]" />
                 </button>
               </span>
             </div>
           </header>
 
-          <main className="mobile-page flex-1 min-w-0 overflow-x-clip px-3 pb-[calc(6.5rem+env(safe-area-inset-bottom))] pt-4 sm:px-4 md:px-8 md:py-8">{children}</main>
+          <main className="mobile-page flex-1 min-w-0 overflow-x-clip px-3 pb-[calc(6.5rem+env(safe-area-inset-bottom))] pt-4 sm:px-4 md:px-8 md:pb-10 md:pt-3">{children}</main>
 
           {hasMenu && (
             <>

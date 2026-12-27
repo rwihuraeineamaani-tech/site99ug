@@ -432,10 +432,10 @@
 
   --acc-violet: 265 60% 44%;
   --acc-violet-soft: 265 70% 95%;
-  --acc-teal: 172 70% 24%;
-  --acc-teal-soft: 172 55% 93%;
-  --acc-amber: 30 88% 30%;
-  --acc-amber-soft: 40 90% 93%;
+  --acc-teal: 105 60% 23%;
+  --acc-teal-soft: 105 50% 91%;
+  --acc-amber: 38 100% 24%;
+  --acc-amber-soft: 42 85% 88%;
   --acc-blue: 218 74% 42%;
   --acc-blue-soft: 214 90% 95%;
   --acc-pink: 335 66% 42%;
@@ -606,6 +606,18 @@ body.deck { background-color: hsl(var(--paper)); color: hsl(var(--ink)); }
   box-shadow: 0 6px 14px -8px hsl(240 20% 4% / 0.6);
 }
 .deck :is(.hero-red, .hero-ink) .focus-ring:focus-visible { outline-color: hsl(0 0% 100%); }
+
+/* --- Shared pieces of the design -------------------------------------- */
+.deck .shell-top { background: linear-gradient(180deg, hsl(var(--paper)) 62%, hsl(var(--paper) / 0)); }
+.deck .ball { background: radial-gradient(circle at 34% 24%, hsl(240 5% 46%), hsl(240 8% 14%) 62%); box-shadow: 0 6px 12px -5px hsl(240 20% 10% / 0.5); }
+.deck .ball-1 { background: radial-gradient(circle at 34% 24%, hsl(4 74% 66%), hsl(4 76% 36%) 66%); }
+.deck .ball-2 { background: radial-gradient(circle at 34% 24%, hsl(4 50% 48%), hsl(4 66% 22%) 66%); }
+.deck .ball-3 { background: radial-gradient(circle at 34% 24%, hsl(240 6% 66%), hsl(240 6% 32%) 66%); }
+.eyebrow-dot { display: flex; align-items: center; gap: 0.5rem; }
+.eyebrow-dot::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; flex: none; }
+.tab-btn { display: inline-flex; align-items: center; justify-content: center; gap: 0.4rem; min-height: 44px; flex: none; padding: 0 1rem; white-space: nowrap; border-radius: 8px; border: 1px solid hsl(var(--rule)); background: hsl(var(--paper-raised)); color: hsl(var(--ink)); font-size: 14px; font-weight: 700; transition: border-color 0.15s; }
+.tab-btn:hover { border-color: hsl(var(--rule-strong)); }
+.deck .tab-btn.hero-ink, .deck .tab-btn[data-state="active"] { border-color: transparent; color: #fff; background: linear-gradient(180deg, #33333a, #131316 60%); box-shadow: inset 0 1px 0 hsl(0 0% 100% / 0.24), 0 8px 16px -9px hsl(240 20% 8% / 0.6); }
 
 /* --- Phone tags and money in ------------------------------------------ */
 .deck .tag-ok { background: hsl(150 45% 30% / 0.35); color: hsl(148 60% 78%); }
