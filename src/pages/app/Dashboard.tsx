@@ -5,7 +5,7 @@ import { supabase } from "@/integrations/supabase/client";
 import Seo from "@/components/Seo";
 import AppShell from "@/components/system/AppShell";
 import { StatusChip } from "@/components/system";
-import { DeckHeader, DeckPanel, DeckList, DeckColumn, DeckCard } from "@/components/deck";
+import { DeckPanel, DeckList, DeckColumn, DeckCard } from "@/components/deck";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { CalendarEntry, KIND_LABEL, addDays, loadCalendar, weekStart } from "@/lib/calendarFeed";
 
@@ -26,6 +26,7 @@ import { AssignedWorkPanel, SignOffPanel, TeamLoadPanel, useAssignedWork } from 
 import { RolePanel } from "@/components/dashboard/RolePanels";
 import DeptDashboard from "@/components/dashboard/DeptDashboard";
 import ClockInCard from "@/components/dashboard/ClockInCard";
+import TopJobs from "@/components/dashboard/TopJobs";
 import MyTodosCard from "@/components/dashboard/MyTodosCard";
 import PushPromptBanner from "@/components/dashboard/PushPromptBanner";
 import { deptFor } from "@/lib/deptMetrics";
@@ -167,8 +168,6 @@ export default function Dashboard() {
     return rows.slice(0, 8);
   }, [shootPrompts, flow, todoItems]);
 
-  const titles = title ? [title] : [];
-
   /* ---- KPI performance: last 30 days against the 30 before ---- */
   const windows = useMemo(() => kpiWindows(), []);
   const [kpiRaw, setKpiRaw] = useState<KpiRaw | null>(null);
@@ -279,49 +278,44 @@ export default function Dashboard() {
       <Seo title="Command deck · Site 99" description="Site 99 operating system." path="/app" noindex />
       <OnboardingSignoffs />
 
-      <DeckHeader
-        name={displayName || email || "there"}
-        titles={titles}
-        tagline={tagline}
-        headline={headline}
-        figures={[
-          { label: "Waiting on you", value: todoItems.length, to: "/app/todo" },
-          { label: "Today and late", value: today.length, to: "/app/todo?when=today" },
-          { label: "This week", value: thisWeek.length, to: "/app/calendar" },
-        ]}
-        actions={
-          <div className="flex flex-wrap items-center gap-2">
-            {positions.length > 1 && <label className="sr-only" htmlFor="dashboard-position">Dashboard view</label>}
-            {positions.length > 1 && <select id="dashboard-position" className="field min-h-11 w-auto py-1.5 text-sm" value={viewRole ?? "all"} onChange={(event) => setViewRole(event.target.value === "all" ? null : event.target.value as StaffRole)}><option value="all">Main position</option>{positions.map((position) => <option key={position} value={position}>{ROLE_LABELS[position]}</option>)}</select>}
-            <Link to="/app/todo" className="hero-btn press focus-ring inline-flex min-h-11 items-center px-4 text-sm font-bold">Open my To-Do</Link>
-          </div>
-        }
-      />
+      <header className="rise mb-5 flex flex-wrap items-center justify-between gap-3">
+        <div className="min-w-0">
+          <p className="eyebrow eyebrow-dot mb-1.5 text-signal">Your day</p>
+          <h1 className="display text-[1.7rem] md:text-[42px] md:leading-[1.05]">{headline}</h1>
+          <p className="mt-2 text-sm text-ink-soft md:text-[15px]">{new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: "Africa/Kampala" })}. {tagline}</p>
+        </div>
+        {positions.length > 1 && (
+          <label className="text-sm font-semibold text-ink-soft">
+            <span className="sr-only">Dashboard view</span>
+            <select id="dashboard-position" className="field min-h-11 w-auto py-1.5 text-sm" value={viewRole ?? "all"} onChange={(event) => setViewRole(event.target.value === "all" ? null : event.target.value as StaffRole)}>
+              <option value="all">Main position</option>
+              {positions.map((position) => <option key={position} value={position}>{ROLE_LABELS[position]}</option>)}
+            </select>
+          </label>
+        )}
+      </header>
 
       <PushPromptBanner userId={userId} />
-
-      <section aria-labelledby="dash-first" className="rise">
-        <h2 id="dash-first" className="display mb-3 text-lg md:text-xl">Needs you first</h2>
-        <ClockInCard userId={userId} />
-        <div className={`grid items-start gap-3 ${layout.some((i) => i.key === "today") ? "lg:grid-cols-2" : ""}`}>
-          <MyTodosCard userId={userId} className="mb-0" />
-          {layout.some((i) => i.key === "today") && (
-            <DeckColumn title="Today and late" count={today.length} to="/app/shoots" empty="Nothing due today.">
-              {today.map((r) => (
-                <DeckCard key={r.id} to={r.to} eyebrow={r.when} title={r.title} note={r.note} tone={r.late ? "late" : "default"} />
-              ))}
-            </DeckColumn>
-          )}
-        </div>
-      </section>
+      <TopJobs userId={userId} items={todoItems} />
+      <div className="mt-3.5"><ClockInCard userId={userId} /></div>
 
       <DeptDashboard dept={deptFor(viewRole, positions)} userId={userId} canSeeFinance={canSeeFinance} />
 
-      <h2 className="display mb-1 mt-8 text-lg md:text-xl">Your week</h2>
+      <h2 className="display mb-3 mt-8 text-lg md:text-xl">Your week</h2>
+      <div className={`grid items-start gap-3.5 ${layout.some((i) => i.key === "today") ? "lg:grid-cols-2" : ""}`}>
+        <MyTodosCard userId={userId} className="mb-0" />
+        {layout.some((i) => i.key === "today") && (
+          <DeckColumn title="Today and late" count={today.length} to="/app/todo?when=today" empty="Nothing due today.">
+            {today.map((r) => (
+              <DeckCard key={r.id} to={r.to} eyebrow={r.when} title={r.title} note={r.note} tone={r.late ? "late" : "default"} />
+            ))}
+          </DeckColumn>
+        )}
+      </div>
 
       {(() => {
         const columnPanel = (key: PanelKey) => {
-          if (key === "today") return null; // shown at the top, under "Needs you first"
+          if (key === "today") return null; // shown above, beside my own to-dos
           if (key === "week")
             return (
               <DeckColumn key="week" title="This week" count={thisWeek.length} to="/app/calendar" toLabel="Calendar" empty="Nothing else this week." delay={60}>
@@ -345,16 +339,14 @@ export default function Dashboard() {
                 empty="No figures yet."
               >
                 {isLeadership && (
-                  <div className="mb-1 flex items-center overflow-hidden rounded-lg border border-rule bg-paper-sunken p-0.5 text-xs">
+                  <div className="mb-1 flex items-center gap-2">
                     {(["mine", "studio"] as KpiScope[]).map((s) => (
                       <button
                         key={s}
                         type="button"
                         onClick={() => setScope(s)}
                         aria-pressed={scope === s}
-                        className={`min-h-9 flex-1 rounded-md px-3 py-1.5 text-xs font-semibold focus-ring ${
-                          scope === s ? "seg-thumb border text-ink" : "text-ink-soft hover:text-ink"
-                        }`}
+                        className={`tab-btn focus-ring !flex-1 ${scope === s ? "hero-ink" : ""}`}
                       >
                         {s === "mine" ? "Mine" : "Studio"}
                       </button>

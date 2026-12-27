@@ -606,7 +606,7 @@ export default function ContentPipeline() {
             type="button"
             disabled={busy}
             onClick={() => (a.run ? a.run() : openEdit(i))}
-            className={`press rounded-full border px-2.5 py-1 text-[11px] font-semibold focus-ring disabled:opacity-50 ${
+            className={`press min-h-9 rounded-lg border px-3 py-1 text-[13px] font-bold focus-ring disabled:opacity-50 ${
               a.ghost
                 ? "border-rule bg-paper-raised text-ink-soft hover:border-ink"
                 : "border-signal bg-signal text-paper hover:opacity-90"
@@ -1367,40 +1367,34 @@ export default function ContentPipeline() {
           empty="No content items yet."
         />
       ) : (
-        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+        <div className="surface p-3 md:p-4">
+        <div className="flex snap-x snap-mandatory gap-3 overflow-x-auto pb-2 md:snap-none" tabIndex={0} role="region" aria-label="Pipeline board, scroll sideways for more stages">
           {STAGES.map((s) => {
             const col = filtered.filter((i) => i.stage === s);
-            const tone = toneFor(s);
             return (
-              <section key={s} className="rounded-2xl border border-rule bg-paper-raised p-3 min-h-[10rem]">
-                <div className="mb-1 flex items-center justify-between gap-2">
-                  <span
-                    className={`inline-flex items-center gap-2 rounded-full px-2.5 py-1 eyebrow text-[10px] tracking-[0.16em] ${TONE_SOFT[tone]}`}
-                  >
-                    <span className={`h-1.5 w-1.5 rounded-full ${TONE_SOLID[tone]}`} />
-                    {s}
-                  </span>
-                  <span className={`num text-xs font-semibold ${TONE_TEXT[tone]}`}>{col.length}</span>
+              <section key={s} aria-label={s} className="flex max-h-[75vh] min-h-[16rem] w-[78vw] max-w-72 shrink-0 snap-start flex-col rounded-lg bg-paper-sunken p-3 md:w-[232px]">
+                <div className="flex items-center justify-between gap-2">
+                  <h2 className="text-[15px] font-bold text-ink">{s}</h2>
+                  <span className="num text-sm font-semibold text-ink-soft">{col.length}</span>
                 </div>
-                <div className="mb-3 text-[10px] text-ink-faint">{STAGE_NOTE[s]}</div>
-                <div className="space-y-2">
+                <p className="mb-3 text-[13px] text-ink-soft">{STAGE_NOTE[s]}</p>
+                <div className="-mx-1 flex-1 space-y-2 overflow-y-auto px-1 pb-1">
                   {col.map((i) => (
                     <article
                       key={i.id}
                       onClick={() => openEdit(i)}
-                      className={`card-lift relative cursor-pointer overflow-hidden rounded-xl border border-rule bg-paper-raised p-3 pl-4 hover:border-ink`}
+                      className="card-lift relative cursor-pointer rounded-lg bg-paper-raised p-3 shadow-[0_1px_2px_hsl(var(--ink)/0.1),0_8px_16px_-12px_hsl(var(--ink)/0.35)]"
                     >
-                      <span className={`absolute left-0 top-0 bottom-0 w-1.5 ${TONE_SOLID[tone]}`} />
-                      <div className="num text-[10px] tracking-wider text-ink-faint">
+                      <div className="num text-xs text-ink-faint">
                         {refCode(i.ref_no)}
                         {(i as { spontaneous?: boolean }).spontaneous && <span className="ml-1.5 rounded bg-signal/10 px-1 text-signal">Added on the shoot day</span>}
                       </div>
-                      <div className={`text-sm font-semibold leading-snug ${i.cancelled_at && !i.posted_at ? "line-through decoration-state-stop decoration-2 text-ink-faint" : ""}`}>{i.title}</div>
+                      <button type="button" className={`focus-ring block w-full rounded text-left text-[15px] font-bold leading-snug ${i.cancelled_at && !i.posted_at ? "text-ink-faint line-through decoration-state-stop decoration-2" : "text-ink"}`}>{i.title}</button>
                       {i.cancelled_at && !i.posted_at && <div className="mt-1 text-[11px] font-semibold text-state-stop">Post cancelled{i.cancelled_reason ? `: ${i.cancelled_reason}` : ""}</div>}
-                      <div className="mt-1.5 text-[11px] text-ink-soft">
+                      <div className="mt-1 text-[13px] text-ink-soft">
                         {ownerLabel(i)}
-                        {" · "}
-                        <span className="font-semibold text-ink">{i.content_type}</span>
+                        {", "}
+                        <span>{i.content_type}</span>
                       </div>
                       {externalUrl(i.link) && (
                         <a
@@ -1424,6 +1418,7 @@ export default function ContentPipeline() {
                       {quickButtons(i, "mt-2.5")}
                     </article>
                   ))}
+                  {!col.length && s !== "Idea" && <p className="px-1 py-2 text-sm text-ink-soft">Empty</p>}
                   {isStaff && s === "Idea" && (
                     <button
                       className="press w-full rounded-xl border border-dashed border-rule px-3 py-2.5 text-left text-xs font-semibold text-ink-faint hover:border-signal hover:text-signal hover:bg-paper-sunken focus-ring"
@@ -1436,6 +1431,7 @@ export default function ContentPipeline() {
               </section>
             );
           })}
+        </div>
         </div>
       )}
 

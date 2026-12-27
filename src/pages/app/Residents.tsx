@@ -30,7 +30,7 @@ export type ResidentRecord = {
   archived_at?: string | null;
 };
 
-const VIEW_KEY = "site99:residents-view";
+const VIEW_KEY = "site99:residents-view-2";
 
 type Summary = {
   handler: string | null;
@@ -54,10 +54,10 @@ export default function ResidentsHub() {
   const [sum, setSum] = useState<Record<string, Summary>>({});
   const [tab, setTab] = useState<"clients" | "accounts" | "lifecycle">("clients");
   const [q, setQ] = useState("");
-  const [status, setStatus] = useState("Active");
+  const [status, setStatus] = useState("all");
   const [showArchived, setShowArchived] = useState(false);
   const [view, setView] = useState<"cards" | "list">(
-    () => (localStorage.getItem(VIEW_KEY) === "list" ? "list" : "cards")
+    () => (localStorage.getItem(VIEW_KEY) === "cards" ? "cards" : "list")
   );
 
   useEffect(() => {
@@ -142,24 +142,15 @@ export default function ResidentsHub() {
     <AppShell eyebrow="Residents">
       <Seo title="Residents · Site 99" description="Every resident we work with, in full." path="/app/residents" noindex />
       <PageHeader
-        eyebrow="Residents"
+        eyebrow="Clients"
         title="Residents."
-        lede={`${activeCount} active clients. Open any card for their full record, content, shoots, money, contracts and relations.`}
+        lede={`${activeCount} active ${activeCount === 1 ? "client" : "clients"}, ${rows.length} in total. Open one for the full record.`}
+        actions={has("admin", "founder", "managing_director", "operations_manager", "communications", "client_relations") ? <AddResidentDialog /> : undefined}
       />
-      {has("admin", "founder", "managing_director", "operations_manager", "communications", "client_relations") && (
-        <div className="-mt-2 mb-5 [&>button]:w-full sm:-mt-4 sm:mb-6 sm:[&>button]:w-auto"><AddResidentDialog /></div>
-      )}
 
-
-      <div className="no-scrollbar mb-6 flex max-w-full gap-1 overflow-x-auto rounded-full surface-sunken p-1 sm:mb-8 sm:w-fit" role="tablist">
+      <div className="no-scrollbar mb-5 flex max-w-full gap-2 overflow-x-auto p-0.5" role="tablist" aria-label="Residents">
         {tabs.map((t) => (
-          <button
-            key={t.key}
-            role="tab"
-            aria-selected={tab === t.key}
-            onClick={() => setTab(t.key as typeof tab)}
-            className={`press focus-ring rounded-full px-4 py-1.5 text-xs ${tab === t.key ? "bg-paper-raised text-ink" : "text-ink-soft"}`}
-          >
+          <button key={t.key} role="tab" aria-selected={tab === t.key} onClick={() => setTab(t.key as typeof tab)} className={`tab-btn focus-ring ${tab === t.key ? "hero-ink" : ""}`}>
             {t.label}
           </button>
         ))}
@@ -191,33 +182,9 @@ export default function ResidentsHub() {
                 options={[{ value: "all", label: "All statuses" }, { value: "__onboarding", label: "Being onboarded" }, ...statuses.map((s) => ({ value: s, label: s }))]}
               />
             )}
-            <button
-              onClick={() => { setShowArchived(false); setStatus(status === "__onboarding" ? "Active" : "__onboarding"); }}
-              aria-pressed={status === "__onboarding"}
-              className={`press focus-ring rounded-full px-3 py-1.5 text-[11px] ${status === "__onboarding" && !showArchived ? "bg-paper-raised text-ink" : "surface-sunken text-ink-soft"}`}
-            >
-              onboarding
-            </button>
-            <button
-              onClick={() => setShowArchived((v) => !v)}
-              aria-pressed={showArchived}
-              className={`press focus-ring rounded-full px-3 py-1.5 text-[11px] ${showArchived ? "bg-paper-raised text-ink" : "surface-sunken text-ink-soft"}`}
-            >
-              archived
-            </button>
-            <div className="ml-auto flex items-center gap-1 rounded-full surface-sunken p-1">
-              {(["cards", "list"] as const).map((v) => (
-                <button
-                  key={v}
-                  onClick={() => setView(v)}
-                  aria-pressed={view === v}
-                  className={`press focus-ring inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[11px] ${view === v ? "bg-paper-raised text-ink" : "text-ink-soft"}`}
-                >
-                  {v === "cards" ? <LayoutGrid className="h-3.5 w-3.5" /> : <Rows3 className="h-3.5 w-3.5" />}
-                  {v}
-                </button>
-              ))}
-            </div>
+            <button type="button" onClick={() => { setShowArchived(false); setStatus(status === "__onboarding" ? "all" : "__onboarding"); }} aria-pressed={status === "__onboarding" && !showArchived} className={`tab-btn focus-ring ${status === "__onboarding" && !showArchived ? "!border-signal bg-signal/5" : ""}`}>Being onboarded</button>
+            <button type="button" onClick={() => setShowArchived((v) => !v)} aria-pressed={showArchived} className={`tab-btn focus-ring ${showArchived ? "!border-signal bg-signal/5" : ""}`}>Archived</button>
+            <button type="button" onClick={() => setView(view === "cards" ? "list" : "cards")} className="tab-btn focus-ring ml-auto">{view === "cards" ? <Rows3 className="h-4 w-4" aria-hidden /> : <LayoutGrid className="h-4 w-4" aria-hidden />}{view === "cards" ? "See a list" : "See cards"}</button>
           </FilterBar>
 
           {list.length === 0 ? (
@@ -275,25 +242,28 @@ export default function ResidentsHub() {
               })}
             </div>
           ) : (
-            <ul className="surface rounded-2xl overflow-hidden divide-y divide-rule mt-4">
-              {list.map((r) => {
+            <ul className="surface mt-4 divide-y divide-rule overflow-hidden">
+              {list.map((r, n) => {
                 const x = sum[r.id];
+                const left = x?.endsOn ? daysLeft(x.endsOn) : null;
+                const facts = [r.territory, `${x?.moving ?? 0} in motion`, `${x?.accounts ?? 0} ${x?.accounts === 1 ? "account" : "accounts"}`, x?.handler ? `handled by ${x.handler}` : "no handler"].filter(Boolean).join(", ");
                 return (
                   <li key={r.id}>
-                    <Link to={`/app/residents/${r.id}`} className="press flex items-center gap-3 flex-wrap px-5 py-4 focus-ring hover:bg-paper-raised">
-                      <span className="h-8 w-8 rounded-lg surface-sunken overflow-hidden flex items-center justify-center shrink-0">
-                        {logos[r.id] ? <img src={logos[r.id]} alt="" className="h-full w-full object-contain" /> : <span className="text-[10px] text-ink-soft">{initials(r.name)}</span>}
+                    <Link to={`/app/residents/${r.id}`} className="press flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3 focus-ring hover:bg-paper-sunken/60 md:px-5">
+                      {logos[r.id] ? (
+                        <span className="grid h-[42px] w-[42px] shrink-0 place-items-center overflow-hidden rounded-lg bg-paper-sunken"><img src={logos[r.id]} alt="" className="h-full w-full object-contain" /></span>
+                      ) : (
+                        <span aria-hidden className={`round ball ${["ball-3", "ball-1", "ball-2", ""][n % 4]} grid h-[42px] w-[42px] shrink-0 place-items-center rounded-full text-sm font-extrabold text-white`}>{initials(r.name)}</span>
+                      )}
+                      <span className="min-w-0 flex-1 basis-48">
+                        <span className="block truncate text-[15px] font-bold text-ink">{r.name}</span>
+                        <span className="block truncate text-sm text-ink-soft">{facts}</span>
                       </span>
-                      <span className="display text-base">{r.name}</span>
-                      {r.status && <StatusChip value={r.status} tone={clientTone(r.status)} />}
                       {mine(r) && <StatusChip value="yours" tone="violet" />}
-                      <span className="ml-auto flex items-center gap-4 text-[11px] text-ink-soft">
-                        <span>{x?.handler ?? "no handler"}</span>
-                        <span className="num">{x?.moving ?? 0} in motion</span>
-                        <span className="num">{x?.endsOn ? `ends ${fmt(x.endsOn)}` : "no end date"}</span>
-                        {canSeeFinance && <span className={`num ${x?.owed ? "text-signal" : ""}`}>{x?.owed ? `UGX ${x.owed.toLocaleString()}` : "—"}</span>}
-                        <ChevronRight className="h-4 w-4" />
-                      </span>
+                      {!x?.contract && <StatusChip value="no contract" tone="amber" />}
+                      {r.status && <StatusChip value={r.status} tone={clientTone(r.status)} />}
+                      <span className="num text-sm font-semibold text-ink">{canSeeFinance && x?.owed ? `${x.owed.toLocaleString()} owed` : left !== null ? `${left < 0 ? "ended" : "ends"} ${fmt(x.endsOn as string)}` : ""}</span>
+                      <span className="hidden min-h-11 items-center rounded-lg border border-rule bg-paper-sunken px-3.5 text-sm font-bold text-ink md:inline-flex">Open record</span>
                     </Link>
                   </li>
                 );

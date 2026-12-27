@@ -27,11 +27,11 @@ export function PageHeader({
 }
 
 export function SectionHeading({
-  index,
   title,
   hint,
   className,
 }: {
+  /** Kept so older pages compile; the design has no running numbers. */
   index?: string;
   title: string;
   hint?: string;
@@ -39,7 +39,6 @@ export function SectionHeading({
 }) {
   return (
     <div className={cn("mb-4 flex items-baseline gap-3", className)}>
-      {index && <span className="num text-xs font-semibold text-ink-faint">{index}</span>}
       <h2 className="display text-lg md:text-xl">{title}</h2>
       {hint && <span className="ml-auto text-xs text-ink-soft">{hint}</span>}
     </div>

@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { Area, AreaChart, Bar, BarChart, CartesianGrid, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { Info, Lock } from "lucide-react";
+import { Area, AreaChart, Bar, BarChart, CartesianGrid, Cell, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { Lock } from "lucide-react";
 import FinanceProjections from "@/components/finance/FinanceProjections";
 import { DEPT_LABEL, loadDeptBoard, type ChartSpec, type DeptBoard, type DeptKey } from "@/lib/deptMetrics";
 
@@ -56,7 +56,15 @@ function BigChart({ c, canMoney }: { c: ChartSpec; canMoney: boolean }) {
         <CartesianGrid stroke="hsl(var(--rule))" strokeDasharray="3 3" vertical={h} horizontal={!h} />
         {h ? <><XAxis type="number" {...axis} tickFormatter={short} /><YAxis type="category" dataKey={c.xKey} {...axis} width={110} /></> : <><XAxis dataKey={c.xKey} {...axis} /><YAxis {...axis} tickFormatter={short} width={44} /></>}
         <Tooltip {...tip} cursor={{ fill: "hsl(var(--rule) / 0.4)" }} />{c.series.length > 1 && <Legend wrapperStyle={{ fontSize: 12 }} />}
-        {c.series.map((s, i) => <Bar key={s.key} dataKey={s.key} name={s.label} fill={COLORS[i]} radius={h ? [0, 4, 4, 0] : [4, 4, 0, 0]} maxBarSize={36} />)}
+        <defs>
+          <linearGradient id="bar-red" x1="0" x2="1"><stop offset="0%" stopColor="#f27a70" /><stop offset="40%" stopColor="#e03c30" /><stop offset="100%" stopColor="#b42a20" /></linearGradient>
+          <linearGradient id="bar-grey" x1="0" x2="1"><stop offset="0%" stopColor="#dcdce2" /><stop offset="45%" stopColor="#c3c3cc" /><stop offset="100%" stopColor="#a0a0ab" /></linearGradient>
+        </defs>
+        {c.series.length === 1 ? (
+          <Bar dataKey={c.series[0].key} name={c.series[0].label} radius={h ? [0, 5, 5, 0] : [5, 5, 0, 0]} maxBarSize={h ? 34 : 84}>
+            {c.data.map((d, i) => <Cell key={i} fill={Number(d[c.series[0].key]) === Math.max(...c.data.map((x) => Number(x[c.series[0].key]) || 0)) ? "url(#bar-red)" : "url(#bar-grey)"} />)}
+          </Bar>
+        ) : c.series.map((s, i) => <Bar key={s.key} dataKey={s.key} name={s.label} fill={COLORS[i]} radius={h ? [0, 4, 4, 0] : [4, 4, 0, 0]} maxBarSize={36} />)}
       </BarChart>
     );
   })();
@@ -66,8 +74,8 @@ function BigChart({ c, canMoney }: { c: ChartSpec; canMoney: boolean }) {
       <header className="mb-3 flex items-start justify-between gap-3">
         <h3 className="text-base font-bold leading-tight tracking-tight">{c.title}</h3>
         <div className="flex shrink-0 items-center gap-2">
-          <button onClick={() => setOpen((o) => !o)} className="press flex min-h-9 items-center gap-1 rounded-full border border-rule px-2.5 py-1 text-xs font-semibold text-ink-soft hover:text-signal focus-ring" aria-expanded={open}><Info className="h-3 w-3" /> Explain</button>
-          {c.to && <Link to={c.to} className="inline-flex min-h-9 items-center text-xs font-semibold text-signal focus-ring">Open →</Link>}
+          <button onClick={() => setOpen((o) => !o)} className="press inline-flex min-h-9 items-center px-2 text-[13px] font-bold text-ink-soft hover:text-ink focus-ring" aria-expanded={open}>Explain</button>
+          {c.to && <Link to={c.to} className="inline-flex min-h-9 items-center px-2 text-[13px] font-bold text-signal focus-ring">Open page</Link>}
         </div>
       </header>
       <p className="mb-3 text-sm text-ink-soft">{c.explain.what}</p>
@@ -98,24 +106,18 @@ export default function DeptDashboard({ dept, userId, canSeeFinance }: { dept: D
   }, [dept, userId]);
 
   return (
-    <div className="mt-8 space-y-4">
-      <div className="flex flex-wrap items-end justify-between gap-2">
-        <div>
-          <h2 className="display text-lg md:text-xl">Your numbers</h2>
-          <p className="text-xs font-semibold text-signal">{DEPT_LABEL[dept]}</p>
-          <p className="text-sm text-ink-soft">{INTRO[dept]}</p>
-        </div>
-      </div>
-      <div className="no-scrollbar -mx-3 flex snap-x gap-3 overflow-x-auto px-3 pb-1 sm:mx-0 sm:grid sm:grid-cols-2 sm:px-0 lg:grid-cols-4">
+    <div className="space-y-3.5">
+      <h2 className="sr-only">Your numbers, {DEPT_LABEL[dept]}. {INTRO[dept]}</h2>
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {(board?.figures ?? Array.from({ length: 4 }, () => null)).map((f, i) => {
           const body = f ? (
             <>
-              <p className="text-xs font-semibold text-ink-soft">{f.label}</p>
-              <p className="display mt-2 text-2xl tabular-nums sm:text-3xl">{f.money && !canSeeFinance ? "—" : typeof f.value === "number" ? (f.money ? short(f.value) : f.value.toLocaleString()) : f.value}</p>
+              <p className="text-sm font-semibold text-ink-soft">{f.label}</p>
+              <p className="display mt-1.5 whitespace-nowrap text-xl tabular-nums sm:text-[30px]">{f.money && !canSeeFinance ? "—" : typeof f.value === "number" ? Math.round(f.value).toLocaleString() : f.value}</p>
               {f.delta != null && !(f.money && !canSeeFinance) && <p className={`mt-1 text-xs ${f.delta >= 0 ? "text-signal" : "text-ink-soft"}`}>{f.delta >= 0 ? "▲" : "▼"} {Math.abs(f.delta)}% vs last week</p>}
             </>
           ) : <div className="h-16 animate-pulse rounded bg-rule/40" />;
-          return f?.to ? <Link key={i} to={f.to} className="surface card-lift w-[72vw] max-w-72 shrink-0 snap-start rounded-2xl p-4 focus-ring sm:w-auto sm:max-w-none">{body}</Link> : <div key={i} className="surface w-[72vw] max-w-72 shrink-0 snap-start rounded-2xl p-4 sm:w-auto sm:max-w-none">{body}</div>;
+          return f?.to ? <Link key={i} to={f.to} className="surface card-lift min-w-0 rounded-2xl p-4 focus-ring">{body}</Link> : <div key={i} className="surface min-w-0 rounded-2xl p-4">{body}</div>;
         })}
       </div>
       <div className="grid gap-4 lg:grid-cols-2">

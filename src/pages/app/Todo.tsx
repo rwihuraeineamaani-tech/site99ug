@@ -333,10 +333,10 @@ export default function TodoPage() {
       </section>
 
       <div className="mb-3 flex flex-wrap items-end gap-3">
-        <div role="group" aria-label="Show Site 99 work, your own, or both" className="inline-flex max-w-full rounded-lg border border-rule bg-paper-sunken p-1">
+        <div role="group" aria-label="Show Site 99 work, your own, or both" className="inline-flex max-w-full gap-2">
           {([["all", "All"], ["site", "Site 99"], ["mine", "Mine"]] as const).map(([value, text]) => (
-            <button key={value} type="button" aria-pressed={filters.source === value} onClick={() => setFilter("source", value)} className={cn("focus-ring min-h-9 rounded-md px-3 text-sm font-semibold sm:px-4", filters.source === value ? "seg-thumb border text-ink" : "border border-transparent text-ink-soft hover:text-ink")}>
-              {text} <span className="num text-xs text-ink-soft">{countWith(rows, filters, "source", value)}</span>
+            <button key={value} type="button" aria-pressed={filters.source === value} onClick={() => setFilter("source", value)} className={cn("tab-btn focus-ring", filters.source === value && "hero-ink")}>
+              {text} <span className="num text-xs">{countWith(rows, filters, "source", value)}</span>
             </button>
           ))}
         </div>

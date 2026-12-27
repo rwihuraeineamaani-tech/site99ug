@@ -62,24 +62,19 @@ export default function ClockInCard({ userId }: { userId: string | null }) {
   if (rec?.clock_out_at) status += ` · out at ${hm(rec.clock_out_at)}`;
 
   return (
-    <section className="mb-6 flex flex-col gap-3 rounded-2xl border border-rule bg-card p-4 sm:flex-row sm:items-center sm:justify-between">
-      <div>
-        <p className="eyebrow text-[10px] text-ink-soft">Daily clock-in</p>
-        <p className="mt-1 font-medium">{status}</p>
-        <p className="text-xs text-ink-soft">
-          {workday ? (s.enforce_cutoff ? `Clock in by ${cutoff} (${s.grace_min} min grace). It counts a little towards your KPI.` : "Clock in when you start work.") : "Not a working day, clocking in is optional."}
-        </p>
-      </div>
+    <section className="mb-3.5 flex flex-col gap-3 rounded-xl border border-rule bg-paper-sunken px-5 py-3 sm:flex-row sm:items-center sm:justify-between">
+      <p className="text-sm text-ink-soft">
+        <strong className="font-bold text-ink">{status}{/[.!?]$/.test(status) ? "" : "."}</strong>{" "}
+        {workday ? (s.enforce_cutoff ? `Clock in by ${cutoff}, with ${s.grace_min} minutes to spare.` : "Clock in when you start work.") : "It is not a working day, so it is optional."}
+      </p>
       <div className="flex flex-wrap items-center gap-2">
         {!rec?.clock_in_at && rec?.status !== "excused" && (
           <>
-            <input className="field min-h-9 py-1.5 text-sm" placeholder="Note (optional, e.g. traffic)" value={note} onChange={(e) => setNote(e.target.value)} maxLength={200} />
-            <button disabled={busy} onClick={clockIn} className="press rounded-full bg-signal px-4 py-2 text-sm font-medium text-background focus-ring disabled:opacity-50">Clock in</button>
+            {workday && <input className="field min-h-11 w-auto py-1.5 text-sm" aria-label="Note" placeholder="Note, if you are late" value={note} onChange={(e) => setNote(e.target.value)} maxLength={200} />}
+            <button disabled={busy} onClick={clockIn} className="tab-btn focus-ring disabled:opacity-50">Clock in</button>
           </>
         )}
-        {rec?.clock_in_at && !rec.clock_out_at && (
-          <button disabled={busy} onClick={clockOut} className="press rounded-full border border-rule px-4 py-2 text-sm focus-ring disabled:opacity-50">Clock out</button>
-        )}
+        {rec?.clock_in_at && !rec.clock_out_at && <button disabled={busy} onClick={clockOut} className="tab-btn focus-ring disabled:opacity-50">Clock out</button>}
       </div>
     </section>
   );
