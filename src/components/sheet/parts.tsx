@@ -14,10 +14,11 @@ export function useFullScreen(full: boolean, onFull: (v: boolean) => void) {
     const root = document.documentElement, was = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     root.requestFullscreen?.().catch(() => undefined);
-    const esc = (e: globalThis.KeyboardEvent) => { if (e.key === "Escape" && !busy()) onFull(false); };
     const busy = () => !!document.querySelector(`[role="dialog"], [data-cell-editor]`);
+    let typing = 0; // Esc in a cell closes the cell, not the sheet, even when the browser drops its own full screen.
+    const esc = (e: globalThis.KeyboardEvent) => { if (e.key !== "Escape") return; if (busy()) typing = Date.now(); else onFull(false); };
     let entered = false;
-    const change = () => { if (document.fullscreenElement) entered = true; else if (entered) { entered = false; if (!busy()) onFull(false); } };
+    const change = () => { if (document.fullscreenElement) entered = true; else if (entered) { entered = false; if (!busy() && Date.now() - typing > 800) onFull(false); } };
     const back = () => onFull(false);
     history.pushState({ ...history.state, full: true }, "");
     addEventListener("keydown", esc, true); addEventListener("popstate", back); document.addEventListener("fullscreenchange", change);
