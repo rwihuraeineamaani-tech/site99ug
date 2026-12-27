@@ -3,6 +3,22 @@ export type Release = { version: string; date: string; title: string; notes: str
 
 export const RELEASES: Release[] = [
   {
+    version: "3.4.0",
+    date: "2026-12-27",
+    title: "Shoot days, equipment and talent, rebuilt",
+    notes: [
+      "A shoot day opens on the shot list and the call sheet. Money and what the client brings have their own tabs.",
+      "Press Shot, Partly or Not shot for each one on the day. You cannot wrap until every shot is marked.",
+      "Plan a day in one go: the client, the date, the place and the posts to film. It checks everyone's calendar first.",
+      "Shoot days shows which clients have approved posts waiting to be filmed.",
+      "Put one person on every shot at once, and take the same kit as last time.",
+      "Equipment says where each piece is and which shoot has it next, with a two-week view.",
+      "The roster has a page for each person: rate, followers, bookings, agreements and what we owe. Find who is free on a date.",
+      "Confirming a booking now shows the bill before it goes to finance.",
+      "Only finance and leadership see a client's money on a shoot day.",
+    ],
+  },
+  {
     version: "3.3.2",
     date: "2026-12-27",
     title: "A content calendar sheet for every client",

@@ -1,838 +1,155 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { supabase } from "@/integrations/supabase/client";
+import { ArrowLeft, Camera, Check, ChevronRight, FileText, MapPin, MessageCircle, MoreHorizontal, Pencil, Plus, Send, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import Seo from "@/components/Seo";
 import AppShell from "@/components/system/AppShell";
-import { FoldOnPhone, ShellName } from "@/components/phone/PhonePages";
-import { PageHeader, SectionHeading, StatusChip } from "@/components/system";
-import ClientNeedsPanel from "@/components/shoots/ClientNeedsPanel";
+import { StatusChip } from "@/components/system/StatusChip";
+import { Avatar } from "@/components/system/MyAvatar";
+import { Panel } from "@/components/chat/pieces";
+import { ShellName } from "@/components/phone/PhonePages";
 import ShootRating from "@/components/clientspace/ShootRating";
-import { Button } from "@/components/ui/button";
+import ClientNeedsPanel from "@/components/shoots/ClientNeedsPanel";
+import DayMoney from "@/components/shoots/DayMoney";
+import { AddShots, BriefSheet, CrewSheet, KitSheet, PlanSheet, ShotSheet } from "@/components/shoots/DaySheets";
+import { Box, Cover, kindWord, red, soft } from "@/components/content/bits";
+import { supabase } from "@/integrations/supabase/client";
 import { useMyRoles } from "@/hooks/useMyRoles";
+import { useShoots } from "@/hooks/useShoots";
+import { OUTCOME_LABEL, OUTCOME_TONE, setOutcome, type Outcome } from "@/lib/clientMoney";
 import { refCode } from "@/lib/contentFlow";
-import {
-  OUTCOME_LABEL,
-  OUTCOME_TONE,
-  PAY_METHODS,
-  SPEND_CATEGORIES,
-  addFunds,
-  addSpend,
-  budgetState,
-  dayLabel,
-  dayTotals,
-  loadClientMoney,
-  loadDayFunds,
-  loadDayMoney,
-  potBalance,
-  removeSpend,
-  setOutcome,
-  todayKampala,
-  ugx,
-  type FundLine,
-  type Outcome,
-  type SpendLine,
-} from "@/lib/clientMoney";
-import { ArrowLeft, Camera, Clock, FileText, MapPin, Plus, Trash2, Users, Wallet } from "lucide-react";
+import { openDirectChat } from "@/lib/chat";
+import { callAt, checks, crewOfDay, dayStatus, gap, mapLink, type GearBooking, type Shot } from "@/lib/shoots";
+import { niceDay, statusOf } from "@/lib/studio";
+import { cn } from "@/lib/utils";
 
-const field =
-  "mt-1.5 w-full rounded-lg border border-rule bg-paper-raised px-3 py-2 text-sm outline-none press focus:border-signal focus:ring-4 focus:ring-signal/10";
+type Sheet = "plan" | "add" | "kit" | "crew" | "brief" | "more" | "wrap" | null;
+const MARKS: [Outcome, string][] = [["shot", "Shot"], ["partly", "Partly"], ["missed", "Not shot"]];
+const big = (d: string, o: Intl.DateTimeFormatOptions) => new Date(`${d}T12:00:00Z`).toLocaleDateString("en-GB", { ...o, timeZone: "UTC" });
+const hhmm = (iso: string) => new Date(iso).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "Africa/Kampala" });
 
-type Day = {
-  id: string;
-  resident_id: string | null;
-  project_id: string | null;
-  status: string;
-  shoot_date: string | null;
-  call_time: string | null;
-  location: string | null;
-  notes: string | null;
-  budget_ugx: number;
-  budget_note: string | null;
-};
+/** One shoot day: the call sheet before it, the shot list on it, and where everything went after. */
+export default function ShootDayPage() {
+  const { dayId = "" } = useParams(), go = useNavigate(), s = useShoots(), { st } = s;
+  const { isLeadership, canSeeFinance } = useMyRoles();
+  const [sheet, setSheet] = useState<Sheet>(null), [tab, setTab] = useState<"day" | "money" | "client">("day"), [openShot, setOpenShot] = useState<string | null>(null), [busy, setBusy] = useState(false), [sure, setSure] = useState(false);
+  const [marked, setMarked] = useState<Record<string, Outcome>>({});
+  useEffect(() => { window.scrollTo({ top: 0 }); setSheet(null); setTab("day"); setMarked({}); }, [dayId]);
+  useEffect(() => { setSure(false); }, [sheet]);
+  const day = s.days.find((d) => d.id === dayId);
+  if (!day) return <AppShell eyebrow="Content"><p className="py-10 text-base text-ink-soft">{s.loading ? "Loading the day." : s.error ? `The day did not load. ${s.error.message}` : "That shoot day is not here. It may have been deleted."}</p>{!s.loading && <Link to="/app/shoots" className={soft}>All shoot days</Link>}</AppShell>;
 
-type Piece = {
-  rowId: string;
-  contentId: string;
-  ref_no: number;
-  title: string;
-  content_type: string;
-  outcome: Outcome;
-  outcome_note: string | null;
-  footage_where: string | null;
-};
+  const today = st.today, status = dayStatus(day, today), owner = s.owner(day), draft = day.status === "draft", live = ["confirmed", "shooting"].includes(day.status), done = day.status === "done", onSet = day.status === "shooting" || (live && !!day.shoot_date && day.shoot_date <= today);
+  const shots = s.shots.filter((x) => x.shoot_day_id === day.id).map((x) => ({ ...x, outcome: marked[x.id] ?? x.outcome, item: st.items.find((i) => i.id === x.content_id) ?? null }));
+  const ids = shots.map((x) => x.content_id), crew = crewOfDay(ids.flatMap((i) => st.crew[i] ?? []), ids, (u) => st.person(u)?.name ?? "Someone");
+  const kit = s.books.filter((b) => b.shoot_day_id === day.id).map((b) => ({ b, g: s.gear.find((g) => g.id === b.equipment_id) })).filter((x) => !!x.g), talent = s.talent.filter((t) => t.shoot_day_id === day.id);
+  const onCrew = crew.people.some((p) => p.user === st.userId), edit = st.content, run = edit || onCrew;
+  const list = checks(day, shots.length, crew.people.length, crew.open.length, kit.length), ok = list.filter((c) => c.ok).length;
+  const got = shots.filter((x) => x.outcome === "shot").length, left = shots.filter((x) => x.outcome === "planned").length, away = day.shoot_date ? gap(today, day.shoot_date) : null;
+  const goTo: Record<string, Sheet> = { date: "plan", time: "plan", place: "plan", shots: "add", crew: "crew", kit: "kit", brief: "brief" };
+  const tracks = kit.some((x) => "out_at" in x.b), out = kit.filter((x) => x.b.out_at && !x.b.back_at).length;
 
-const STATUS_LABEL: Record<string, string> = {
-  draft: "Needs a date",
-  confirmed: "Confirmed",
-  shooting: "On the shoot",
-  done: "Wrapped",
-  cancelled: "Cancelled",
-};
-
-export default function ShootDayRun() {
-  const { dayId = "" } = useParams();
-  const nav = useNavigate();
-  const { userId, canEditContent, isLeadership, canSeeFinance } = useMyRoles();
-
-  const [loading, setLoading] = useState(true);
-  const [day, setDay] = useState<Day | null>(null);
-  const [ownerName, setOwnerName] = useState("Shoot day");
-  const [pieces, setPieces] = useState<Piece[]>([]);
-  const [crewNames, setCrewNames] = useState<string[]>([]);
-  const [gearNames, setGearNames] = useState<string[]>([]);
-  const [spend, setSpend] = useState<SpendLine[]>([]);
-  const [dayFunds, setDayFunds] = useState<FundLine[]>([]);
-  const [pot, setPot] = useState<{ balance: number } | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [amCrew, setAmCrew] = useState(false);
-
-  const [spendOpen, setSpendOpen] = useState(false);
-  const [sd, setSd] = useState({
-    payer: "studio" as "studio" | "client",
-    amount: "",
-    category: "transport",
-    note: "",
-    spent_on: todayKampala(),
-  });
-
-  const [budgetOpen, setBudgetOpen] = useState(false);
-  const [bd, setBd] = useState({ amount: "", note: "" });
-
-  const [payOpen, setPayOpen] = useState(false);
-  const [otherDays, setOtherDays] = useState<{ id: string; shoot_date: string | null; status: string }[]>([]);
-  const [pd, setPd] = useState({
-    amount: "",
-    method: "mobile money" as string,
-    reference: "",
-    note: "",
-    received_on: todayKampala(),
-  });
-
-  const load = async () => {
-    const { data: d } = await supabase.from("shoot_days").select("*").eq("id", dayId).maybeSingle();
-    if (!d) {
-      setLoading(false);
-      return;
-    }
-    const dd = d as unknown as Day;
-    setDay(dd);
-    setBd({ amount: dd.budget_ugx ? String(dd.budget_ugx) : "", note: dd.budget_note ?? "" });
-
-    const [{ data: rows }, { data: books }, { data: sp }, funds] = await Promise.all([
-      supabase.from("shoot_day_items").select("*").eq("shoot_day_id", dayId),
-      supabase.from("shoot_day_equipment").select("equipment_id, qty").eq("shoot_day_id", dayId),
-      loadDayMoney(dayId).then((x) => ({ data: x })),
-      loadDayFunds(dayId),
-    ]);
-    setSpend(sp as SpendLine[]);
-    setDayFunds(funds);
-    {
-      let q = supabase
-        .from("shoot_days")
-        .select("id, shoot_date, status")
-        .in("status", ["draft", "confirmed", "shooting"])
-        .neq("id", dayId);
-      q = dd.resident_id ? q.eq("resident_id", dd.resident_id) : q.eq("project_id", dd.project_id ?? "");
-      const { data: od } = await q.order("shoot_date", { ascending: true, nullsFirst: false });
-      setOtherDays((od ?? []) as { id: string; shoot_date: string | null; status: string }[]);
-    }
-
-
-    const contentIds = (rows ?? []).map((r) => (r as { content_id: string }).content_id);
-    const [{ data: content }, { data: crew }, { data: gear }] = await Promise.all([
-      contentIds.length
-        ? supabase.from("content_items").select("id, ref_no, title, content_type").in("id", contentIds)
-        : Promise.resolve({ data: [] as never[] }),
-      contentIds.length
-        ? supabase.from("content_crew").select("content_id, role, user_id, note").in("content_id", contentIds)
-        : Promise.resolve({ data: [] as never[] }),
-      (books ?? []).length
-        ? supabase
-            .from("equipment")
-            .select("id, name")
-            .in("id", (books ?? []).map((b) => (b as { equipment_id: string }).equipment_id))
-        : Promise.resolve({ data: [] as never[] }),
-    ]);
-
-    const byId = new Map((content ?? []).map((c) => [(c as { id: string }).id, c as { id: string; ref_no: number; title: string; content_type: string }]));
-    setPieces(
-      (rows ?? []).map((r) => {
-        const row = r as { id: string; content_id: string; outcome: string | null; outcome_note: string | null; footage_where: string | null };
-        const c = byId.get(row.content_id);
-        return {
-          rowId: row.id,
-          contentId: row.content_id,
-          ref_no: c?.ref_no ?? 0,
-          title: c?.title ?? "Untitled",
-          content_type: c?.content_type ?? "",
-          outcome: (row.outcome ?? "planned") as Outcome,
-          outcome_note: row.outcome_note,
-          footage_where: row.footage_where,
-        };
-      })
-    );
-    setGearNames((gear ?? []).map((g) => (g as { name: string }).name));
-
-    const crewRows = (crew ?? []) as { role: string; user_id: string | null; note: string | null }[];
-    setAmCrew(!!userId && crewRows.some((c) => c.user_id === userId));
-    const uids = [...new Set(crewRows.map((c) => c.user_id).filter(Boolean))] as string[];
-    const { data: members } = uids.length
-      ? await supabase.from("team_members").select("user_id, display_name, email").in("user_id", uids)
-      : { data: [] as never[] };
-    const nameOf = (uid: string | null) => {
-      const m = (members ?? []).find((x) => (x as { user_id: string }).user_id === uid) as
-        | { display_name: string | null; email: string }
-        | undefined;
-      return m?.display_name || m?.email || null;
-    };
-    setCrewNames(crewRows.map((c) => `${c.role}: ${nameOf(c.user_id) ?? c.note ?? "unassigned"}`));
-
-    if (dd.resident_id) {
-      const [{ data: res }, money] = await Promise.all([
-        supabase.from("residents").select("name").eq("id", dd.resident_id).maybeSingle(),
-        loadClientMoney(dd.resident_id),
-      ]);
-      setOwnerName((res as { name: string } | null)?.name ?? "Client");
-      setPot({ balance: potBalance(money.funds, money.spend).balance });
-    } else if (dd.project_id) {
-      const { data: p } = await supabase.from("projects").select("title").eq("id", dd.project_id).maybeSingle();
-      setOwnerName(`${(p as { title: string } | null)?.title ?? "Project"} (project)`);
-    }
-    setLoading(false);
+  const call = async (fn: "confirm_shoot_day" | "start_shoot_day" | "finish_shoot_day", words: string) => { setBusy(true); const { error } = await supabase.rpc(fn, { _day_id: day.id }); setBusy(false); setSheet(null); if (error) return void toast.error(error.message); toast.success(words); await s.refresh(); };
+  const mark = async (x: Shot, o: Outcome) => {
+    const to = x.outcome === o ? "planned" : o; setMarked((m) => ({ ...m, [x.id]: to }));
+    try { await setOutcome(x.id, to, x.outcome_note, x.footage_where, st.userId); } catch (e) { toast.error((e as Error).message); }
+    await s.refresh(); setMarked((m) => { const n = { ...m }; delete n[x.id]; return n; });
   };
-
-  useEffect(() => {
-    void load();
-  }, [dayId]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  const canRun = canEditContent || amCrew;
-  const canLogSpend = canRun || canSeeFinance || isLeadership;
-  const canTakePayment = canSeeFinance || isLeadership || canEditContent;
-  const totals = useMemo(() => dayTotals(spend), [spend]);
-  const budget = useMemo(() => budgetState(day?.budget_ugx ?? 0, totals.total), [day?.budget_ugx, totals.total]);
-  const paidInHere = useMemo(
-    () => dayFunds.reduce((a, f) => a + (f.direction === "top_up" ? f.amount_ugx : -f.amount_ugx), 0),
-    [dayFunds]
-  );
-  const unmarked = pieces.filter((p) => p.outcome === "planned").length;
-
-  const saveBudget = async () => {
-    setBusy(true);
-    const { error } = await supabase
-      .from("shoot_days")
-      .update({ budget_ugx: Math.round(Number(bd.amount) || 0), budget_note: bd.note || null } as never)
-      .eq("id", dayId);
-    setBusy(false);
-    if (error) return toast.error(error.message);
-    toast.success("Budget saved");
-    setBudgetOpen(false);
-    void load();
-  };
-
-  const takePayment = async () => {
-    const amount = Number(pd.amount);
-    if (!day?.resident_id) return toast.error("This day is not tied to a client.");
-    if (!amount || amount <= 0) return toast.error("Put in an amount first.");
+  const carry = async (list: GearBooking[], back: boolean) => { const now = new Date().toISOString(); setBusy(true); const { data, error } = await supabase.from("shoot_day_equipment").update((back ? { back_at: now, back_by: st.userId } : { out_at: now, out_by: st.userId, back_at: null, back_by: null }) as never).in("id", list.map((b) => b.id)).select("id"); setBusy(false); if (error || !data?.length) toast.error(error?.message ?? "You cannot change the kit on this day."); await s.refresh(); };
+  const remove = async () => {
     setBusy(true);
     try {
-      await addFunds({
-        residentId: day.resident_id,
-        direction: "top_up",
-        amount,
-        receivedOn: pd.received_on,
-        method: pd.method,
-        reference: pd.reference || null,
-        note: pd.note || null,
-        shootDayId: dayId,
-      });
-      toast.success("Client payment recorded");
-      setPayOpen(false);
-      setPd({ ...pd, amount: "", reference: "", note: "" });
-      await load();
-    } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Could not save that.");
-    }
-    setBusy(false);
+      for (const x of shots.filter((y) => y.outcome === "planned")) { const { error } = await supabase.rpc("remove_from_shoot_day" as never, { _content_id: x.content_id } as never) as { error: { message: string } | null }; if (error) throw new Error(error.message); }
+      const { data, error } = await supabase.from("shoot_days").delete().eq("id", day.id).select("id"); if (error || !data?.length) throw new Error(error?.message ?? "You cannot delete this day.");
+      toast.success("Deleted. Its posts are waiting for a new day."); go("/app/shoots");
+    } catch (e) { toast.error((e as Error).message); setBusy(false); } finally { void s.refresh(); }
   };
-
-
-  const mark = async (p: Piece, outcome: Outcome) => {
-    setPieces((prev) => prev.map((x) => (x.rowId === p.rowId ? { ...x, outcome } : x)));
-    try {
-      await setOutcome(p.rowId, outcome, p.outcome_note, p.footage_where, userId ?? null);
-    } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Could not save that.");
-      void load();
-    }
-  };
-
-  const moveTo = async (p: Piece, target: string) => {
-    const label = target === "new" ? "a new shoot day" : "that shoot day";
-    if (!window.confirm(`Move "${p.title}" to ${label}? Its pipeline date will follow.`)) return;
-    const { data, error } = await supabase.rpc("move_shoot_day_item" as never, {
-      _content_id: p.contentId,
-      _to_day_id: target === "new" ? null : target,
-    } as never);
-    if (error) return toast.error(error.message);
-    toast.success("Idea moved", {
-      action: { label: "Open that day", onClick: () => nav(`/app/shoots/${data as unknown as string}`) },
-    });
-    void load();
-  };
-
-  const saveDetail = async (p: Piece) => {
-    try {
-      await setOutcome(p.rowId, p.outcome, p.outcome_note, p.footage_where, userId ?? null);
-      toast.success("Saved");
-    } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Could not save that.");
-    }
-  };
-
-  const call = async (fn: "start_shoot_day" | "finish_shoot_day", ok: string) => {
-    setBusy(true);
-    const { error } = await supabase.rpc(fn, { _day_id: dayId });
-    setBusy(false);
-    if (error) return toast.error(error.message);
-    toast.success(ok);
-    void load();
-  };
-
-  const logSpend = async () => {
-    const amount = Number(sd.amount);
-    if (!amount || amount <= 0) return toast.error("Put in an amount first.");
-    setBusy(true);
-    try {
-      await addSpend({
-        shootDayId: dayId,
-        residentId: day?.resident_id ?? null,
-        payer: sd.payer,
-        amount,
-        category: sd.category,
-        note: sd.note || null,
-        spentOn: sd.spent_on,
-      });
-      toast.success("Spend logged");
-      setSpendOpen(false);
-      setSd({ ...sd, amount: "", note: "" });
-      await load();
-    } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Could not save that.");
-    }
-    setBusy(false);
-  };
-
-  const drop = async (id: string) => {
-    try {
-      await removeSpend(id);
-      await load();
-    } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Could not remove that.");
-    }
-  };
-
-  if (loading) {
-    return (
-      <AppShell>
-        <p className="text-sm text-ink-soft">Loading the day…</p>
-      </AppShell>
-    );
-  }
-  if (!day) {
-    return (
-      <AppShell>
-        <p className="text-sm text-ink-soft">That shoot day is not there.</p>
-        <Button variant="outline" size="sm" className="mt-3" onClick={() => nav("/app/shoots")}>
-          Back to shoot days
-        </Button>
-      </AppShell>
-    );
-  }
+  const main = draft && edit ? { label: !day.shoot_date ? "Set the date" : !shots.length ? "Add the first shot" : "Confirm the day", run: () => (!day.shoot_date ? setSheet("plan") : !shots.length ? setSheet("add") : void call("confirm_shoot_day", day.resident_id ? "Confirmed. The client has been told." : "Confirmed.")) }
+    : day.status === "confirmed" && run ? { label: (away ?? 0) > 0 ? (day.brief_sent_at || !edit ? "Open the brief" : "Send the brief") : "Start the shoot", run: () => ((away ?? 0) > 0 ? setSheet("brief") : void call("start_shoot_day", "The shoot has started.")) }
+      : day.status === "shooting" && run ? { label: "Wrap the day", run: () => setSheet("wrap") } : null;
+  const second = day.status === "confirmed" && run && (away ?? 0) < 0 ? { label: "Wrap the day", run: () => setSheet("wrap") } : null;
+  const tabs = [["day", "The day"], ...(run || canSeeFinance || isLeadership ? [["money", "Money"]] : []), ...(day.resident_id ? [["client", "Client"]] : [])] as [typeof tab, string][];
+  const more = "focus-ring flex min-h-[52px] w-full items-center gap-3.5 rounded-md px-1 text-left text-base font-semibold text-ink";
+  const add = (t: string, f: () => void) => <button type="button" onClick={f} className="focus-ring inline-flex min-h-9 items-center gap-1 rounded-md font-bold text-signal"><Plus className="h-4 w-4" aria-hidden />{t}</button>;
 
   return (
-    <AppShell>
-      <Seo title={`Shoot day · ${ownerName} · Site 99`} description="Run the shoot day: what was shot, what was spent, and wrap." path={`/app/shoots/${dayId}`} />
-
-      <ShellName name={ownerName} />
-      <PageHeader
-        eyebrow="Shoot day"
-        title={ownerName}
-        className="max-md:hidden"
-        lede={`${dayLabel(day.shoot_date)}${day.call_time ? ` · call ${day.call_time.slice(0, 5)}` : ""}${
-          day.location ? ` · ${day.location}` : ""
-        }`}
-        actions={
-          <>
-            <Button variant="ghost" size="sm" asChild>
-              <Link to="/app/shoots">
-                <ArrowLeft className="h-4 w-4" /> All shoot days
-              </Link>
-            </Button>
-            <Button variant="outline" size="sm" asChild>
-              <Link to={`/app/shoots/${dayId}/report`}>
-                <FileText className="h-4 w-4" /> Day report
-              </Link>
-            </Button>
-            <StatusChip value={STATUS_LABEL[day.status] ?? day.status} />
-          </>
-        }
-
-      />
-
-      <section aria-label="The day so far" className="hero-ink p-5 md:hidden">
-        <p className="num text-3xl font-extrabold leading-none tracking-tight">{pieces.filter((p) => p.outcome === "shot").length} of {pieces.length}</p>
-        <p className="mt-1.5 text-[15px]">{pieces.length ? "shots done" : "No shots added yet"}</p>
-        <span className="mt-3 block h-2 overflow-hidden rounded-full bg-white/20"><span className="block h-full rounded-full bg-white" style={{ width: `${pieces.length ? (pieces.filter((p) => p.outcome === "shot").length / pieces.length) * 100 : 0}%` }} /></span>
-        <dl className="mt-4 grid grid-cols-2 gap-3">
-          {[["Day", dayLabel(day.shoot_date)], ["Call time", day.call_time ? day.call_time.slice(0, 5) : "Not set"], ["Place", day.location || "Not set"], ["Crew", crewNames.length ? crewNames.join(", ") : "No one yet"]].map(([k, v]) => <div key={k} className="min-w-0"><dt className="text-sm opacity-80">{k}</dt><dd className="break-words text-base font-bold leading-snug">{v}</dd></div>)}
-        </dl>
-      </section>
-      <div className="mt-3 flex gap-2 md:hidden">
-        <Button variant="outline" className="min-h-12 flex-1 text-base" asChild><Link to={`/app/shoots/${dayId}/report`}><FileText className="h-4 w-4" /> Day report</Link></Button>
-      </div>
-      <div className="hidden gap-3 sm:grid-cols-4 md:grid">
-        <div className="rounded-xl border border-rule bg-paper-raised p-4 text-sm">
-          <div className="eyebrow text-ink-faint">Call time</div>
-          <div className="mt-1 inline-flex items-center gap-1.5">
-            <Clock className="h-4 w-4 text-ink-faint" /> {day.call_time ? day.call_time.slice(0, 5) : "not set"}
+    <AppShell eyebrow="Content">
+      <Seo title={`${owner} shoot · Site 99`} description="The call sheet, the shot list and the kit for one shoot day." path={`/app/shoots/${day.id}`} noindex />
+      <ShellName name={owner} />
+      <Link to="/app/shoots" className="focus-ring mb-2 inline-flex min-h-11 items-center gap-2 rounded-md text-[15px] font-semibold text-ink-soft max-md:hidden"><ArrowLeft className="h-4 w-4" aria-hidden />Shoot days</Link>
+      <section aria-label="The day" className={cn("p-5 md:p-6", live && (away ?? 1) <= 0 ? "hero-red" : "hero-ink")}>
+        <div className="flex items-start justify-between gap-3"><div className="flex flex-wrap items-center gap-2"><StatusChip value={status.text} tone={status.tone} />{away !== null && away > 0 && live && <span className="text-[15px] font-semibold">{away === 1 ? "Tomorrow" : `In ${away} days`}</span>}</div>
+          <button type="button" onClick={() => setSheet("more")} aria-label="More options" className="focus-ring -mr-1 -mt-1 grid h-11 w-11 shrink-0 place-items-center rounded-lg bg-white/15"><MoreHorizontal className="h-5 w-5" aria-hidden /></button></div>
+        <div className="mt-2 flex flex-wrap items-end justify-between gap-x-10 gap-y-5">
+          <div className="flex min-w-0 items-end gap-4">
+            <span className="num text-[76px] font-black leading-[0.86] tracking-[-0.05em] md:text-[96px]">{day.shoot_date ? Number(day.shoot_date.slice(8)) : "?"}</span>
+            <span className="min-w-0 pb-0.5"><span className="block text-lg font-bold leading-tight">{day.shoot_date ? big(day.shoot_date, { weekday: "long" }) : "No date"}</span><span className="block text-lg leading-tight">{day.shoot_date ? big(day.shoot_date, { month: "long", ...(day.shoot_date.slice(0, 4) !== today.slice(0, 4) ? { year: "numeric" } : {}) }) : "yet"}</span></span>
           </div>
+          <dl className="flex min-w-0 flex-wrap gap-x-10 gap-y-3">
+            <div className="max-md:hidden"><dt className="text-sm opacity-80">Client</dt><dd className="text-lg font-bold">{day.resident_id ? <Link to={`/app/residents/${day.resident_id}`} className="focus-ring rounded underline-offset-4 hover:underline">{owner}</Link> : owner}</dd></div>
+            <div><dt className="text-sm opacity-80">Call time</dt><dd className="num text-lg font-bold">{callAt(day) ?? "Not set"}</dd></div>
+            <div className="min-w-0"><dt className="text-sm opacity-80">Place</dt><dd className="min-w-0 text-lg font-bold">{day.location ? <a href={mapLink(day.location)} target="_blank" rel="noopener noreferrer" className="focus-ring inline-flex max-w-full items-start gap-1.5 rounded underline-offset-4 hover:underline"><MapPin className="mt-1 h-[18px] w-[18px] shrink-0" aria-hidden /><span className="min-w-0 break-words">{/^https?:/.test(day.location) ? "Open the map" : day.location}</span></a> : "Not set"}</dd></div>
+            <div><dt className="text-sm opacity-80">{draft || live ? "Shots done" : "Shots"}</dt><dd className="num text-lg font-bold">{shots.length ? `${got} of ${shots.length}` : "None yet"}</dd></div>
+          </dl>
         </div>
-        <div className="rounded-xl border border-rule bg-paper-raised p-4 text-sm">
-          <div className="eyebrow text-ink-faint">Location</div>
-          <div className="mt-1 inline-flex items-center gap-1.5">
-            <MapPin className="h-4 w-4 text-ink-faint" /> {day.location || "not set"}
-          </div>
-        </div>
-        <div className="rounded-xl border border-rule bg-paper-raised p-4 text-sm">
-          <div className="eyebrow text-ink-faint">Crew</div>
-          <div className="mt-1 inline-flex items-center gap-1.5">
-            <Users className="h-4 w-4 text-ink-faint" /> {crewNames.length || "no"} on the call sheet
-          </div>
-        </div>
-        <div className="rounded-xl border border-rule bg-paper-raised p-4 text-sm">
-          <div className="eyebrow text-ink-faint">Gear</div>
-          <div className="mt-1 inline-flex items-center gap-1.5">
-            <Camera className="h-4 w-4 text-ink-faint" /> {gearNames.length || "no"} item{gearNames.length === 1 ? "" : "s"}
-          </div>
-        </div>
-      </div>
-
-      {(crewNames.length > 0 || gearNames.length > 0 || day.notes) && (
-        <div className="mt-3 grid gap-3 md:grid-cols-3">
-          <div className="rounded-xl border border-rule bg-paper-sunken p-4 text-sm max-md:hidden">
-            <div className="eyebrow text-ink-faint">Who is on it</div>
-            <ul className="mt-2 space-y-1 text-ink-soft">
-              {crewNames.map((c) => (
-                <li key={c}>{c}</li>
-              ))}
-              {crewNames.length === 0 && <li>No crew yet.</li>}
-            </ul>
-          </div>
-          <div className={`rounded-xl border border-rule bg-paper-sunken p-4 text-sm ${gearNames.length ? "" : "max-md:hidden"}`}>
-            <div className="eyebrow text-ink-faint">Gear booked</div>
-            <p className="mt-2 text-ink-soft">{gearNames.join(", ") || "Nothing booked."}</p>
-          </div>
-          <div className={`rounded-xl border border-rule bg-paper-sunken p-4 text-sm ${day.notes ? "" : "max-md:hidden"}`}>
-            <div className="eyebrow text-ink-faint">Notes</div>
-            <p className="mt-2 whitespace-pre-wrap text-ink-soft">{day.notes || "No notes."}</p>
-          </div>
-        </div>
-      )}
-
-      {/* what was shot */}
-      <section className="mt-10">
-        <SectionHeading index="01" title="What we shot" hint={unmarked ? `${unmarked} still to mark` : "all marked"} />
-        {pieces.length === 0 ? (
-          <p className="text-sm text-ink-soft">No ideas are attached to this day yet.</p>
-        ) : (
-          <ul className="space-y-3">
-            {pieces.map((p) => (
-              <li key={p.rowId} className="rounded-xl border border-rule bg-paper-raised p-4">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="min-w-0 flex-1"><span className="block text-base font-bold leading-snug">{p.title}</span><span className="block text-sm text-ink-soft">{[refCode(p.ref_no), p.content_type].filter(Boolean).join(", ")}</span></span>
-                  <StatusChip className="ml-auto" value={OUTCOME_LABEL[p.outcome]} tone={OUTCOME_TONE[p.outcome]} />
-                </div>
-                {canRun && (
-                  <>
-                    <div className="mt-3 flex flex-wrap gap-2">
-                      {(["shot", "partly", "missed"] as Outcome[]).map((o) => (
-                        <button
-                          key={o}
-                          onClick={() => mark(p, o)}
-                          aria-pressed={p.outcome === o}
-                          className={`tab-btn focus-ring max-md:flex-1 ${p.outcome === o ? "hero-ink" : ""}`}
-                        >
-                          {OUTCOME_LABEL[o]}
-                        </button>
-                      ))}
-                    </div>
-                    <FoldOnPhone label="Add a note, the footage or a new day" open={!!(p.outcome_note || p.footage_where)}>
-                    {p.outcome !== "shot" && (
-                      <label className="mt-3 flex flex-wrap items-center gap-2 text-xs text-ink-soft">
-                        <span>Reschedule to</span>
-                        <select
-                          className="field min-h-11 text-base max-md:w-full md:text-sm"
-                          value=""
-                          onChange={(e) => e.target.value && moveTo(p, e.target.value)}
-                        >
-                          <option value="">Pick a shoot day…</option>
-                          {otherDays.map((d) => (
-                            <option key={d.id} value={d.id}>
-                              {d.shoot_date ?? "No date yet"} · {STATUS_LABEL[d.status] ?? d.status}
-                            </option>
-                          ))}
-                          <option value="new">+ A new shoot day</option>
-                        </select>
-                      </label>
-                    )}
-                    <div className="mt-3 grid gap-3 sm:grid-cols-2">
-                      <label className="text-sm">
-                        <span className="eyebrow text-ink-faint">Note</span>
-                        <input
-                          className={field}
-                          value={p.outcome_note ?? ""}
-                          onChange={(e) =>
-                            setPieces((prev) => prev.map((x) => (x.rowId === p.rowId ? { ...x, outcome_note: e.target.value } : x)))
-                          }
-                          onBlur={() => saveDetail(p)}
-                          placeholder="Why it went that way"
-                        />
-                      </label>
-                      <label className="text-sm">
-                        <span className="eyebrow text-ink-faint">Where the footage is</span>
-                        <input
-                          className={field}
-                          value={p.footage_where ?? ""}
-                          onChange={(e) =>
-                            setPieces((prev) => prev.map((x) => (x.rowId === p.rowId ? { ...x, footage_where: e.target.value } : x)))
-                          }
-                          onBlur={() => saveDetail(p)}
-                          placeholder="Card 2, drive, folder…"
-                        />
-                      </label>
-                    </div>
-                    </FoldOnPhone>
-                  </>
-                )}
-                {!canRun && (p.outcome_note || p.footage_where) && (
-                  <p className="mt-2 text-xs text-ink-soft">
-                    {[p.outcome_note, p.footage_where].filter(Boolean).join(" · ")}
-                  </p>
-                )}
-              </li>
-            ))}
-          </ul>
-        )}
+        {(day.status === "shooting" || done) && shots.length > 0 && <span role="img" aria-label={`${got} of ${shots.length} shot`} className="mt-5 flex h-2 gap-1">{[...shots].sort((a, b) => MARKS.findIndex((m) => m[0] === a.outcome) - MARKS.findIndex((m) => m[0] === b.outcome)).sort((a, b) => Number(a.outcome === "planned") - Number(b.outcome === "planned")).map((x) => <span key={x.id} className={cn("h-full flex-1 rounded-sm", x.outcome === "shot" ? "bg-white" : x.outcome === "partly" ? "bg-white/60" : "bg-white/20")} />)}</span>}
+        {(main || second || (edit && !done)) && <div className="mt-5 flex flex-wrap gap-2">{main && <button type="button" disabled={busy} onClick={main.run} className="hero-btn focus-ring min-h-12 px-6 text-base font-bold max-md:flex-1">{main.label}</button>}{second && <button type="button" disabled={busy} onClick={second.run} className="focus-ring min-h-12 rounded-lg bg-white/20 px-5 text-base font-bold">{second.label}</button>}{edit && !done && <button type="button" onClick={() => setSheet("plan")} className="focus-ring inline-flex min-h-12 items-center gap-2 rounded-lg bg-white/15 px-5 text-base font-bold"><Pencil className="h-4 w-4" aria-hidden />Change</button>}</div>}
       </section>
 
-      <ClientNeedsPanel dayId={dayId} />
-      <section className="surface mt-6 rounded-2xl p-5"><h3 className="mb-3 text-sm font-medium">Client rating</h3><ShootRating dayId={dayId} residentId={null} status="" readOnly /></section>
+      {!done && day.status !== "cancelled" && ok < list.length && day.status !== "shooting" && (
+        <section aria-label="Before the day" className="surface mt-3 p-4"><div className="flex flex-wrap items-center gap-x-5 gap-y-1"><h2 className="text-base font-extrabold">{ok} of {list.length} ready</h2>
+          <ul className="flex flex-wrap gap-x-1 gap-y-1">{list.map((c) => <li key={c.key}><button type="button" disabled={!edit && !(onCrew && ["shots", "kit"].includes(c.key))} onClick={() => setSheet(goTo[c.key])} className={cn("focus-ring inline-flex min-h-11 items-center gap-2 rounded-md px-2 text-[15px]", c.ok ? "text-ink-soft" : "font-bold text-ink")}>{c.ok ? <Check className="h-4 w-4 text-acc-teal" strokeWidth={3} aria-label="Done" /> : <span aria-label="Missing" className="round h-3.5 w-3.5 rounded-full border-2 border-signal" />}{c.label}</button></li>)}</ul></div></section>)}
 
-      {/* the budget for the day */}
-      <section className="mt-10">
-        <SectionHeading
-          index="02"
-          title="Budget for the day"
-          hint={day.budget_ugx ? (budget.over ? "over budget" : `${ugx(budget.left)} still to use`) : "no budget set"}
-        />
-        <div className="rounded-xl border border-rule bg-paper-raised p-4">
-          <div className="grid gap-4 sm:grid-cols-3">
-            <div>
-              <div className="eyebrow text-ink-faint">Set aside</div>
-              <div className="num mt-1 text-2xl">{day.budget_ugx ? ugx(day.budget_ugx) : "—"}</div>
-            </div>
-            <div>
-              <div className="eyebrow text-ink-faint">Spent so far</div>
-              <div className="num mt-1 text-2xl">{ugx(budget.spent)}</div>
-            </div>
-            <div>
-              <div className="eyebrow text-ink-faint">{budget.over ? "Over by" : "Left"}</div>
-              <div className={`num mt-1 text-2xl ${budget.over ? "text-signal" : ""}`}>
-                {day.budget_ugx ? ugx(Math.abs(budget.left)) : "—"}
-              </div>
-            </div>
-          </div>
+      {tabs.length > 1 && <div role="tablist" aria-label="Parts of the day" className="no-scrollbar my-3 flex gap-2 overflow-x-auto p-0.5">{tabs.map(([k, l]) => <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className={cn("tab-btn focus-ring shrink-0", tab === k && "hero-ink")}>{l}</button>)}</div>}
 
-          {day.budget_ugx > 0 && (
-            <div className="mt-4">
-              <div className="h-2 rounded-full bg-paper-sunken overflow-hidden">
-                <div
-                  className={`h-full ${budget.over ? "bg-signal" : "bg-acc-lime"}`}
-                  style={{ width: `${Math.min(100, budget.pct)}%` }}
-                />
-              </div>
-              <p className="mt-2 text-xs text-ink-soft">{budget.pct}% of the budget used.</p>
-            </div>
-          )}
-
-          {day.budget_note && <p className="mt-3 text-sm text-ink-soft whitespace-pre-wrap">{day.budget_note}</p>}
-
-          {canLogSpend && (
-            <div className="mt-4">
-              {budgetOpen ? (
-                <div className="space-y-3">
-                  <div className="grid gap-3 sm:grid-cols-2">
-                    <label className="text-sm">
-                      <span className="eyebrow text-ink-faint">Budget (UGX)</span>
-                      <input
-                        className={field}
-                        inputMode="numeric"
-                        value={bd.amount}
-                        onChange={(e) => setBd({ ...bd, amount: e.target.value.replace(/[^0-9]/g, "") })}
-                      />
-                    </label>
-                    <label className="text-sm">
-                      <span className="eyebrow text-ink-faint">What it covers</span>
-                      <input className={field} value={bd.note} onChange={(e) => setBd({ ...bd, note: e.target.value })} />
-                    </label>
-                  </div>
-                  <div className="flex gap-2">
-                    <Button size="sm" disabled={busy} onClick={saveBudget}>
-                      Save budget
-                    </Button>
-                    <Button size="sm" variant="ghost" onClick={() => setBudgetOpen(false)}>
-                      Cancel
-                    </Button>
-                  </div>
+      {tab === "money" && <DayMoney day={day} userId={st.userId} canSpend={run || canSeeFinance || isLeadership} seesClient={canSeeFinance || isLeadership} canRemove={canSeeFinance || isLeadership} onSaved={() => void s.refresh()} />}
+      {tab === "client" && <div className="grid items-start gap-4 lg:grid-cols-2"><ClientNeedsPanel dayId={day.id} /><Box title="What they thought">{done ? <ShootRating dayId={day.id} residentId={null} status="" readOnly /> : <p className="text-[15px] text-ink-soft">They can rate the shoot once it is wrapped.</p>}</Box></div>}
+      {tab === "day" && (
+        <div className={cn("grid items-start gap-4 lg:grid-cols-[minmax(0,1.6fr)_minmax(310px,1fr)]", tabs.length < 2 && "mt-3")}>
+          <Box title="Shot list" hint={run && day.status !== "cancelled" ? add(done ? "Filmed on the spot" : "Add a shot", () => setSheet("add")) : left && live ? `${left} to go` : undefined}>
+            {shots.length ? <ol className="divide-y divide-rule">{shots.map((x, n) => { const i = x.item; return (
+              <li key={x.id} className="py-3.5 first:pt-0 last:pb-0">
+                <div className="flex items-center gap-3">
+                  <span className="num w-5 shrink-0 text-center text-base font-extrabold text-ink-soft max-md:hidden">{n + 1}</span>
+                  <button type="button" onClick={() => setOpenShot(x.id)} className="focus-ring flex min-h-[60px] min-w-0 flex-1 items-center gap-3 rounded-lg text-left"><Cover id={x.content_id} className="!h-[60px] !w-[46px]" />
+                    <span className="min-w-0 flex-1"><span className={cn("line-clamp-2 break-words text-base font-bold leading-snug", x.outcome === "missed" && "text-ink-soft")}>{i?.title ?? "A post that was removed"}</span><span className="mt-0.5 block text-sm text-ink-soft">{i ? `${kindWord(i.content_type)}, ${refCode(i.ref_no)}` : ""}{x.outcome === "shot" && x.outcome_at && live ? `, at ${hhmm(x.outcome_at)}` : ""}</span>{(x.footage_where || x.outcome_note) && <span className="mt-0.5 line-clamp-1 block text-sm text-ink-soft">{[x.footage_where, x.outcome_note].filter(Boolean).join(". ")}</span>}</span></button>
+                  {onSet && run ? <span className="hidden shrink-0 gap-1.5 md:flex">{MARKS.map(([o, l]) => <button key={o} type="button" aria-pressed={x.outcome === o} onClick={() => void mark(x, o)} className={cn("focus-ring min-h-11 rounded-lg px-3.5 text-[15px] font-bold", x.outcome === o ? (o === "shot" ? "bg-[#1f6b3a] text-white" : "hero-ink") : "bg-paper-sunken text-ink")}>{l}</button>)}</span>
+                    : done ? <span className="flex shrink-0 flex-col items-end gap-1 text-sm">{x.outcome !== "shot" && <StatusChip value={OUTCOME_LABEL[x.outcome]} tone={OUTCOME_TONE[x.outcome]} />}{i && <StatusChip {...(({ text, tone }) => ({ value: text, tone }))(statusOf(i, st.around(i)))} />}</span> : <ChevronRight className="h-5 w-5 shrink-0 text-ink-faint" aria-hidden />}
                 </div>
-              ) : (
-                <Button size="sm" variant="outline" onClick={() => setBudgetOpen(true)}>
-                  {day.budget_ugx ? "Change the budget" : "Set a budget"}
-                </Button>
-              )}
-            </div>
-          )}
-        </div>
-      </section>
-
-      {/* money on the day */}
-      <section className="mt-10">
-        <SectionHeading
-          index="03"
-          title="Spent on the day"
-          hint={pot ? `${ugx(pot.balance)} left in the client pot` : "studio spend"}
-        />
-        <div className="grid gap-3 sm:grid-cols-3">
-          <div className="rounded-xl border border-rule bg-paper-raised p-4">
-            <div className="eyebrow text-ink-faint">Total spent</div>
-            <div className="num mt-1 text-2xl">{ugx(totals.total)}</div>
+                {onSet && run && <div className="mt-2.5 grid grid-cols-3 gap-2 md:hidden">{MARKS.map(([o, l]) => <button key={o} type="button" aria-pressed={x.outcome === o} onClick={() => void mark(x, o)} className={cn("focus-ring min-h-12 rounded-lg text-[15px] font-bold", x.outcome === o ? (o === "shot" ? "bg-[#1f6b3a] text-white" : "hero-ink") : "bg-paper-sunken text-ink")}>{l}</button>)}</div>}
+              </li>); })}</ol> : <p className="text-[15px] text-ink-soft">{done ? "No posts were attached to this day." : "Nothing to film yet. Add the posts you will shoot."}</p>}
+          </Box>
+          <div className="grid gap-4">
+            {day.notes && <Box title="Notes"><p className="whitespace-pre-wrap break-words text-base">{day.notes}</p></Box>}
+            <Box title="Crew" hint={edit && shots.length > 0 && !done ? add("Add", () => setSheet("crew")) : undefined}>
+              <ul className="divide-y divide-rule">{crew.people.map((p) => { const m = st.person(p.user); return <li key={p.user ?? p.name} className="flex min-h-[58px] items-center gap-3 py-2"><Avatar name={p.name} photo={m?.photo} /><span className="min-w-0 flex-1"><span className="block truncate text-base font-bold">{p.name}</span><span className="block text-sm leading-snug text-ink-soft">{p.jobs.join(", ")}{p.shots < shots.length && `, ${p.shots} of ${shots.length} shots`}</span></span>{p.user && p.user !== st.userId && <button type="button" aria-label={`Message ${p.name}`} onClick={() => void openDirectChat(p.user as string).then((t) => go(`/app/chat/${t}`), (e: Error) => toast.error(e.message))} className="focus-ring grid h-11 w-11 shrink-0 place-items-center rounded-lg bg-paper-sunken"><MessageCircle className="h-5 w-5" aria-hidden /></button>}</li>; })}
+                {talent.map((t) => <li key={t.id} className="flex min-h-[58px] items-center gap-3 py-2"><Avatar name={t.name} /><span className="min-w-0 flex-1"><span className="block truncate text-base font-bold">{t.name}</span><span className="block text-sm text-ink-soft">Talent{t.status === "requested" && ", not confirmed yet"}</span></span></li>)}</ul>
+              {!crew.people.length && !talent.length && <p className="text-[15px] text-ink-soft">{shots.length ? "Nobody yet." : "Add a shot first, then its crew."}</p>}
+              {crew.open.length > 0 && !done && <p className="mt-2 text-[15px] font-semibold text-signal">Still needed: {crew.open.join(", ")}</p>}
+            </Box>
+            <Box title="Kit" hint={run && !done ? add("Choose", () => setSheet("kit")) : undefined}>
+              {kit.length ? <ul className="divide-y divide-rule">{kit.map(({ b, g }) => <li key={b.id} className="flex min-h-[52px] items-center gap-3 py-1.5"><span className="min-w-0 flex-1"><span className="block text-base font-bold">{g?.name}{b.qty > 1 && `, ${b.qty}`}</span>{tracks && (b.out_at || g?.condition === "repair") && <span className="block text-sm text-ink-soft">{b.back_at ? `Back at ${hhmm(b.back_at)}` : b.out_at ? `Out since ${hhmm(b.out_at)}${b.out_by ? `, ${st.person(b.out_by)?.name ?? ""}` : ""}` : "Needs repair"}</span>}</span>{tracks && run && (onSet || (b.out_at && !b.back_at)) && (b.back_at ? <Check className="h-5 w-5 text-acc-teal" aria-label="Back in the studio" /> : <button type="button" disabled={busy} onClick={() => void carry([b], !!b.out_at)} className="tab-btn focus-ring shrink-0">{b.out_at ? "Bring back" : "Take out"}</button>)}</li>)}</ul> : <p className="text-[15px] text-ink-soft">No kit chosen.</p>}
+              {tracks && run && kit.length > 1 && (out > 0 ? <button type="button" disabled={busy} onClick={() => void carry(kit.filter((x) => x.b.out_at && !x.b.back_at).map((x) => x.b), true)} className={cn(soft, "mt-3 w-full")}>Everything is back</button> : onSet && kit.some((x) => !x.b.out_at) && <button type="button" disabled={busy} onClick={() => void carry(kit.filter((x) => !x.b.out_at).map((x) => x.b), false)} className={cn(soft, "mt-3 w-full")}>Take it all out</button>)}
+            </Box>
+            <button type="button" onClick={() => setSheet("brief")} className="surface focus-ring flex min-h-[68px] items-center gap-3.5 !p-4 text-left"><span className="hero-ink grid h-11 w-11 shrink-0 place-items-center !rounded-lg"><Send className="h-5 w-5" aria-hidden /></span><span className="min-w-0 flex-1"><span className="block text-base font-bold">The brief</span><span className="block text-sm text-ink-soft">{day.brief_sent_at ? `Sent ${niceDay(new Date(Date.parse(day.brief_sent_at) + 3 * 3600_000).toISOString(), today)}` : "Not sent yet"}</span></span><ChevronRight className="h-5 w-5 text-ink-faint" aria-hidden /></button>
           </div>
-          <div className="rounded-xl border border-rule bg-paper-sunken p-4">
-            <div className="eyebrow text-ink-faint">Paid by the studio</div>
-            <div className="num mt-1 text-xl">{ugx(totals.studio)}</div>
-          </div>
-          <div className="rounded-xl border border-rule bg-paper-sunken p-4">
-            <div className="eyebrow text-ink-faint">Paid from the client pot</div>
-            <div className="num mt-1 text-xl">{ugx(totals.client)}</div>
-          </div>
-        </div>
+        </div>)}
 
-
-        {canLogSpend && (
-          <div className="mt-3">
-            {spendOpen ? (
-              <div className="rounded-xl border border-rule bg-paper-raised p-4 space-y-3">
-                <div className="grid gap-3 sm:grid-cols-3">
-                  <label className="text-sm">
-                    <span className="eyebrow text-ink-faint">Who paid</span>
-                    <select className={field} value={sd.payer} onChange={(e) => setSd({ ...sd, payer: e.target.value as "studio" | "client" })}>
-                      <option value="studio">The studio</option>
-                      <option value="client">The client pot</option>
-                    </select>
-                  </label>
-                  <label className="text-sm">
-                    <span className="eyebrow text-ink-faint">Amount (UGX)</span>
-                    <input
-                      className={field}
-                      inputMode="numeric"
-                      value={sd.amount}
-                      onChange={(e) => setSd({ ...sd, amount: e.target.value.replace(/[^0-9]/g, "") })}
-                    />
-                  </label>
-                  <label className="text-sm">
-                    <span className="eyebrow text-ink-faint">What for</span>
-                    <select className={field} value={sd.category} onChange={(e) => setSd({ ...sd, category: e.target.value })}>
-                      {SPEND_CATEGORIES.map((c) => (
-                        <option key={c} value={c}>
-                          {c}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                  <label className="text-sm">
-                    <span className="eyebrow text-ink-faint">Date</span>
-                    <input type="date" className={field} value={sd.spent_on} onChange={(e) => setSd({ ...sd, spent_on: e.target.value })} />
-                  </label>
-                  <label className="text-sm sm:col-span-2">
-                    <span className="eyebrow text-ink-faint">Note</span>
-                    <input className={field} value={sd.note} onChange={(e) => setSd({ ...sd, note: e.target.value })} />
-                  </label>
-                </div>
-                {sd.payer === "client" && pot && Number(sd.amount) > pot.balance && (
-                  <p className="text-xs text-signal">That is more than what is left in the client pot.</p>
-                )}
-                <div className="flex gap-2">
-                  <Button size="sm" disabled={busy} onClick={logSpend}>
-                    Save
-                  </Button>
-                  <Button size="sm" variant="ghost" onClick={() => setSpendOpen(false)}>
-                    Cancel
-                  </Button>
-                </div>
-              </div>
-            ) : (
-              <Button size="sm" variant="outline" onClick={() => setSpendOpen(true)}>
-                <Plus className="h-4 w-4" /> Log a spend
-              </Button>
-            )}
-          </div>
-        )}
-
-        <ul className="mt-4 divide-y divide-rule rounded-xl border border-rule bg-paper-sunken px-4">
-          {spend.length === 0 && <li className="py-3 text-xs text-ink-soft">Nothing spent on this day yet.</li>}
-          {spend.map((s) => (
-            <li key={s.id} className="flex flex-wrap items-center gap-2 py-2 text-sm">
-              <StatusChip value={s.payer === "studio" ? "studio" : "client pot"} tone={s.payer === "studio" ? "blue" : "teal"} />
-              <span>{s.category}</span>
-              {s.note && <span className="text-xs text-ink-faint truncate">{s.note}</span>}
-              <span className="ml-auto text-xs text-ink-faint">{dayLabel(s.spent_on)}</span>
-              <span className="num w-32 text-right">{ugx(s.amount_ugx)}</span>
-              {(isLeadership || canSeeFinance || s.spent_by === userId) && (
-                <button onClick={() => drop(s.id)} aria-label="Remove" className="text-ink-faint hover:text-signal focus-ring">
-                  <Trash2 className="h-4 w-4" />
-                </button>
-              )}
-            </li>
-          ))}
-        </ul>
-      </section>
-
-      {/* client money paid in for this day */}
-      {day.resident_id && (
-        <section className="mt-10">
-          <SectionHeading
-            index="04"
-            title="Client payments"
-            hint={pot ? `${ugx(pot.balance)} in their pot right now` : "money the client has put in"}
-          />
-          <div className="grid gap-3 sm:grid-cols-3">
-            <div className="rounded-xl border border-rule bg-paper-raised p-4">
-              <div className="eyebrow text-ink-faint">Paid in for this day</div>
-              <div className="num mt-1 text-2xl">{ugx(paidInHere)}</div>
-            </div>
-            <div className="rounded-xl border border-rule bg-paper-sunken p-4">
-              <div className="eyebrow text-ink-faint">Used from their pot today</div>
-              <div className="num mt-1 text-xl">{ugx(totals.client)}</div>
-            </div>
-            <div className="rounded-xl border border-rule bg-paper-sunken p-4">
-              <div className="eyebrow text-ink-faint">Pot balance</div>
-              <div className={`num mt-1 text-xl ${pot && pot.balance < 0 ? "text-signal" : ""}`}>
-                {pot ? ugx(pot.balance) : "—"}
-              </div>
-            </div>
-          </div>
-
-          {canTakePayment && (
-            <div className="mt-3">
-              {payOpen ? (
-                <div className="rounded-xl border border-rule bg-paper-raised p-4 space-y-3">
-                  <div className="grid gap-3 sm:grid-cols-3">
-                    <label className="text-sm">
-                      <span className="eyebrow text-ink-faint">Amount (UGX)</span>
-                      <input
-                        className={field}
-                        inputMode="numeric"
-                        value={pd.amount}
-                        onChange={(e) => setPd({ ...pd, amount: e.target.value.replace(/[^0-9]/g, "") })}
-                      />
-                    </label>
-                    <label className="text-sm">
-                      <span className="eyebrow text-ink-faint">How it came in</span>
-                      <select className={field} value={pd.method} onChange={(e) => setPd({ ...pd, method: e.target.value })}>
-                        {PAY_METHODS.map((m) => (
-                          <option key={m} value={m}>
-                            {m}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
-                    <label className="text-sm">
-                      <span className="eyebrow text-ink-faint">Date</span>
-                      <input
-                        type="date"
-                        className={field}
-                        value={pd.received_on}
-                        onChange={(e) => setPd({ ...pd, received_on: e.target.value })}
-                      />
-                    </label>
-                    <label className="text-sm">
-                      <span className="eyebrow text-ink-faint">Reference / TID</span>
-                      <input className={field} value={pd.reference} onChange={(e) => setPd({ ...pd, reference: e.target.value })} />
-                    </label>
-                    <label className="text-sm sm:col-span-2">
-                      <span className="eyebrow text-ink-faint">Note</span>
-                      <input className={field} value={pd.note} onChange={(e) => setPd({ ...pd, note: e.target.value })} />
-                    </label>
-                  </div>
-                  <div className="flex gap-2">
-                    <Button size="sm" disabled={busy} onClick={takePayment}>
-                      Record payment
-                    </Button>
-                    <Button size="sm" variant="ghost" onClick={() => setPayOpen(false)}>
-                      Cancel
-                    </Button>
-                  </div>
-                </div>
-              ) : (
-                <Button size="sm" variant="outline" onClick={() => setPayOpen(true)}>
-                  <Wallet className="h-4 w-4" /> Record a client payment
-                </Button>
-              )}
-            </div>
-          )}
-
-          <ul className="mt-4 divide-y divide-rule rounded-xl border border-rule bg-paper-sunken px-4">
-            {dayFunds.length === 0 && (
-              <li className="py-3 text-xs text-ink-soft">The client has not paid anything in against this day.</li>
-            )}
-            {dayFunds.map((f) => (
-              <li key={f.id} className="flex flex-wrap items-center gap-2 py-2 text-sm">
-                <StatusChip value={f.direction === "top_up" ? "paid in" : "refunded"} tone={f.direction === "top_up" ? "teal" : "amber"} />
-                <span className="text-xs text-ink-faint">{f.method ?? "—"}</span>
-                {f.reference && <span className="num text-xs text-ink-faint truncate">{f.reference}</span>}
-                {f.note && <span className="text-xs text-ink-faint truncate">{f.note}</span>}
-                <span className="ml-auto text-xs text-ink-faint">{dayLabel(f.received_on)}</span>
-                <span className="num w-32 text-right">{ugx(f.amount_ugx)}</span>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-
-
-      {canRun && ["confirmed", "shooting"].includes(day.status) && (
-        <div className="mt-10 flex flex-wrap items-center gap-3">
-          {day.status === "confirmed" && (
-            <Button disabled={busy} onClick={() => call("start_shoot_day", "The shoot has started")}>
-              Start the shoot
-            </Button>
-          )}
-          <Button variant="outline" disabled={busy || unmarked > 0} onClick={() => call("finish_shoot_day", "Wrapped")}>
-            Wrap the day
-          </Button>
-          {unmarked > 0 && <span className="text-xs text-ink-soft">Mark every piece shot, partly shot or not shot before wrapping.</span>}
-        </div>
-      )}
-
-      {day.resident_id && (
-        <p className="mt-8 text-xs text-ink-faint">
-          <Link className="text-signal underline focus-ring" to={`/app/residents/${day.resident_id}`}>
-            Open the client hub
-          </Link>{" "}
-          for their money pot, content and brand.
-        </p>
-      )}
+      <PlanSheet s={s} day={day} open={sheet === "plan"} onClose={() => setSheet(null)} />
+      <AddShots s={s} day={day} open={sheet === "add"} onClose={() => setSheet(null)} />
+      <KitSheet s={s} day={day} open={sheet === "kit"} onClose={() => setSheet(null)} />
+      <CrewSheet s={s} ids={ids} open={sheet === "crew"} onClose={() => setSheet(null)} />
+      <BriefSheet s={s} day={day} canSend={edit} open={sheet === "brief"} onClose={() => setSheet(null)} />
+      <ShotSheet s={s} day={day} shot={shots.find((x) => x.id === openShot) ?? null} item={shots.find((x) => x.id === openShot)?.item ?? null} canRun={run} onClose={() => setOpenShot(null)} />
+      <Panel title="Wrap the day" sub={left ? undefined : `${got} of ${shots.length} shot`} open={sheet === "wrap"} onClose={() => setSheet(null)}>
+        {left > 0 ? <div className="grid gap-4"><p className="text-base">{left === 1 ? "One shot is" : `${left} shots are`} not marked yet. Say what happened to {left === 1 ? "it" : "each one"} first.</p><button type="button" onClick={() => { setSheet(null); setTab("day"); }} className={red}>Mark them</button></div>
+          : <div className="grid gap-4"><p className="text-base">What was shot is with editing. {day.resident_id ? "The client will be asked how the day went." : ""}</p>{out > 0 && <p className="text-[15px] font-semibold text-signal">{out} {out === 1 ? "piece" : "pieces"} of kit {out === 1 ? "is" : "are"} still out.</p>}<button type="button" disabled={busy} onClick={() => void call("finish_shoot_day", "Wrapped. Well done.")} className={red}>Wrap the day</button></div>}
+      </Panel>
+      <Panel title="More" sub={owner} open={sheet === "more"} onClose={() => setSheet(null)}>
+        <Link to={`/app/shoots/${day.id}/report`} className={more}><FileText className="h-5 w-5" aria-hidden />Day report</Link>
+        {day.resident_id && <Link to={`/app/residents/${day.resident_id}`} className={more}><Camera className="h-5 w-5" aria-hidden />Open {owner}</Link>}
+        {edit && (sure ? <div className="mt-2 rounded-lg bg-signal/10 p-4"><p className="text-[15px]">Delete this day for good? Posts that were not filmed go back to waiting. What was spent and its report are deleted with it.</p><div className="mt-3 flex gap-2"><button type="button" disabled={busy} onClick={() => void remove()} className={red}>Delete it</button><button type="button" onClick={() => setSure(false)} className={soft}>Keep it</button></div></div> : <button type="button" onClick={() => setSure(true)} className={cn(more, "text-signal")}><Trash2 className="h-5 w-5" aria-hidden />Delete this day</button>)}
+      </Panel>
     </AppShell>
   );
 }
