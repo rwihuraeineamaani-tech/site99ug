@@ -1,3 +1,4 @@
+import { showStored } from "@/lib/files";
 import { readable } from "@/lib/heic";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -141,9 +142,7 @@ export default function BrandGuidelines({
 
   const openPdf = async () => {
     if (!row?.pdf_path) return;
-    const { data, error } = await supabase.storage.from("brand-files").createSignedUrl(row.pdf_path, 300);
-    if (error || !data) return toast.error(error?.message ?? "Could not open that file.");
-    window.open(data.signedUrl, "_blank", "noopener");
+    showStored("brand-files", row.pdf_path, "Brand guidelines");
   };
 
   const uploadLogo = async (file: File) => {

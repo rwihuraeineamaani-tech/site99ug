@@ -1,3 +1,4 @@
+import { showStored } from "@/lib/files";
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { Ban, FileText, Link2, MoreHorizontal, Printer, Undo2 } from "lucide-react";
@@ -31,7 +32,7 @@ export default function PaymentBoardPanel() {
   if (!s) return error ? <p className="surface p-5 text-[15px]">The payments did not load. {(error as Error).message} <button type="button" className="focus-ring font-bold text-signal" onClick={() => void refetch()}>Try again</button></p> : <div className="surface h-48 animate-pulse" aria-busy="true" />;
   const total = (l: Bill[]) => l.reduce((a, b) => a + b.left, 0), late = s.due.filter((b) => when(b.due, now) === "Overdue"), have = s.accounts.filter((a) => a.active).reduce((a, x) => a + (s.balances[x.id] ?? 0), 0), pairs = s.due.filter((b) => s.looks.has(b.id)).map((b) => ({ bill: b, line: s.looks.get(b.id)! })), done = () => refetch();
   const words = q.trim().toLowerCase(), paid = s.paid.filter((p) => (words ? [p.counterparty_name, p.note, p.tid, p.reference, p.doc_number, p.amount_ugx, p.bill?.number].join(" ").toLowerCase().includes(words) : p.entry_date.startsWith(month)));
-  const openFile = async (path: string) => { const w = window.open("", "_blank"), { data } = await supabase.storage.from("finance-files").createSignedUrl(path, 300); if (data?.signedUrl && w) w.location.href = data.signedUrl; else { w?.close(); toast.error("Could not open that file."); } };
+  const openFile = (path: string) => showStored("finance-files", path);
   const cancel = async () => {
     if (!more || !why.trim() || !(await requirePin())) return; setBusy(true);
     try {

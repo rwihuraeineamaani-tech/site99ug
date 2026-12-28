@@ -1,3 +1,4 @@
+import { showStored } from "@/lib/files";
 import { Who } from "@/components/people/Who";
 import { useCallback, useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -439,10 +440,7 @@ export default function ContractDetail({
                         {x.attachment_path && (
                           <button
                             className="text-[11px] text-signal focus-ring"
-                            onClick={async () => {
-                              const { data } = await supabase.storage.from("cashbook-receipts").createSignedUrl(x.attachment_path as string, 120);
-                              if (data?.signedUrl) window.open(data.signedUrl, "_blank");
-                            }}
+                            onClick={() => showStored("cashbook-receipts", x.attachment_path as string, "Receipt")}
                           >
                             receipt
                           </button>

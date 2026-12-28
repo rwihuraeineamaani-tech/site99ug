@@ -1,3 +1,4 @@
+import { showStored } from "@/lib/files";
 import ScanField from "@/components/system/ScanField";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -78,9 +79,7 @@ export default function Documents() {
 
   const openFile = async (path: string | null) => {
     if (!path) return;
-    const { data, error } = await supabase.storage.from("legal-files").createSignedUrl(path, 120);
-    if (error || !data) return toast.error(error?.message ?? "Could not open that file.");
-    window.open(data.signedUrl, "_blank", "noopener");
+    showStored("legal-files", path);
   };
 
   const remove = async (id: string) => {

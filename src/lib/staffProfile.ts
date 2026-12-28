@@ -1,3 +1,4 @@
+import { showStored } from "@/lib/files";
 import { readable } from "@/lib/heic";
 import { supabase } from "@/integrations/supabase/client";
 
@@ -187,9 +188,7 @@ export async function uploadDoc(uid: string, kind: string, file: File) {
 }
 
 export async function openDoc(path: string) {
-  const { data, error } = await supabase.storage.from("staff-docs").createSignedUrl(path, 120);
-  if (error) throw error;
-  window.open(data.signedUrl, "_blank", "noopener");
+  showStored("staff-docs", path);
 }
 
 export async function uploadAvatar(uid: string, raw: File) {

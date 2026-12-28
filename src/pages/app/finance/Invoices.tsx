@@ -1,3 +1,4 @@
+import { showStored } from "@/lib/files";
 import ScanField from "@/components/system/ScanField";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { downloadFinanceDoc, loadDocProfile } from "@/lib/financeDocs";
@@ -373,8 +374,7 @@ export default function Invoices() {
   };
 
   const openFile = async (path: string) => {
-    const { data } = await supabase.storage.from("finance-files").createSignedUrl(path, 60);
-    if (data?.signedUrl) window.open(data.signedUrl, "_blank");
+    showStored("finance-files", path);
   };
 
   if (!canSeeFinance) return null;

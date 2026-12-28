@@ -1,3 +1,4 @@
+import { showStored } from "@/lib/files";
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -104,9 +105,7 @@ export default function PortalContract({ residentId, residentName }: { residentI
   });
 
   const openSignedCopy = async (path: string) => {
-    const { data, error } = await supabase.storage.from("resident-contracts").createSignedUrl(path, 120);
-    if (error || !data?.signedUrl) return toast.error("Could not open the signed copy.");
-    window.open(data.signedUrl, "_blank", "noopener");
+    showStored("resident-contracts", path, "Signed contract");
   };
 
   const downloadInvoice = async (inv: Invoice) => {

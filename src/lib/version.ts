@@ -3,6 +3,18 @@ export type Release = { version: string; date: string; title: string; notes: str
 
 export const RELEASES: Release[] = [
   {
+    version: "3.4.11",
+    date: "2026-12-28",
+    title: "Open any document inside the app",
+    notes: [
+      "PDF, Word, Excel, CSV, photos, video and sound now open inside the app, with zoom and Download.",
+      "This works for contracts, company papers, receipts, invoices, client files, staff files and task files.",
+      "In chat, the paper clip adds photos and files, scans a paper, or picks a contract. You can also drag files in or paste them.",
+      "Only the two people in a chat can open its files. Deleting the message deletes the file.",
+      "Press the i at the top of a chat to see every file shared there.",
+    ],
+  },
+  {
     version: "3.4.10",
     date: "2026-12-28",
     title: "Set your own opening and closing balances",

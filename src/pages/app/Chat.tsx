@@ -22,7 +22,7 @@ export default function ChatPage() {
   const { threadId } = useParams();
   const navigate = useNavigate();
   const phone = useIsMobile();
-  const { userId, isClient, isStaff, has, displayName, email } = useMyRoles();
+  const { userId, isClient, isStaff, has, canSeeFinance, displayName, email } = useMyRoles();
   const base = isClient && !isStaff ? "/portal/chat" : has("resident") && !isStaff ? "/residents/chat" : "/app/chat";
   const [threads, setThreads] = useState<ChatThread[]>([]);
   const [people, setPeople] = useState<ChatPerson[]>([]);
@@ -54,7 +54,7 @@ export default function ChatPage() {
   const found = people.filter((p) => `${p.display_name} ${p.subtitle}`.toLowerCase().includes(search.trim().toLowerCase()));
 
   const list = <ChatList threads={threads} me={userId ?? ""} base={base} open={threadId ?? null} pins={pins} isStaff={isStaff} onPin={pin} onRead={(id) => { if (userId) markChatRead(id, userId).then(chatChanged).catch(() => undefined); }} onNew={() => setPicking(true)} />;
-  const chat = thread && userId ? <ChatThreadView key={thread.id} thread={thread} me={userId} myName={displayName || email || "Me"} items={items} all={all} isStaff={isStaff} phone={phone} pinned={pins.includes(thread.id)} onPin={() => pin(thread.id)} onBack={() => navigate(base)}
+  const chat = thread && userId ? <ChatThreadView key={thread.id} thread={thread} me={userId} myName={displayName || email || "Me"} items={items} all={all} isStaff={isStaff} canPaper={isStaff && (canSeeFinance || has("admin", "founder", "managing_director", "legal", "sales_head", "operations_manager"))} phone={phone} pinned={pins.includes(thread.id)} onPin={() => pin(thread.id)} onBack={() => navigate(base)}
     note={isStaff && thread.person.person_kind === "client" ? `Only work for ${thread.person.display_name} shows here, because this is a client chat.` : undefined} /> : null;
   const wait = <p className="py-10 text-center text-base text-ink-soft">{state === "failed" ? "Your chats could not load. Check your internet." : "Loading"}</p>;
 

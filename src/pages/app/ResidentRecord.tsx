@@ -1,3 +1,4 @@
+import { showStored } from "@/lib/files";
 import { readable } from "@/lib/heic";
 import { Who } from "@/components/people/Who";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -185,9 +186,7 @@ export default function ResidentRecordPage() {
 
   const openFile = async (c: Contract) => {
     if (!c.file_path) return toast.error("No file was attached to this one.");
-    const { data, error } = await supabase.storage.from("resident-contracts").createSignedUrl(c.file_path, 120);
-    if (error || !data) return toast.error(error?.message ?? "Could not open that file.");
-    window.open(data.signedUrl, "_blank", "noopener");
+    showStored("resident-contracts", c.file_path, c.title);
   };
 
   const renew = async (c: Contract) => {

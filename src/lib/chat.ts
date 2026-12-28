@@ -1,7 +1,8 @@
 import { supabase } from "@/integrations/supabase/client";
+import type { ChatFile } from "@/lib/chatFiles";
 
 export type ChatPerson = { user_id: string; display_name: string; person_kind: "staff" | "client"; subtitle: string };
-export type ChatMessage = { id: string; thread_id: string; sender_id: string; body: string; created_at: string; edited_at: string | null };
+export type ChatMessage = { id: string; thread_id: string; sender_id: string; body: string; created_at: string; edited_at: string | null; files?: unknown };
 export type ChatThread = {
   id: string;
   updated_at: string;
@@ -64,7 +65,7 @@ export async function openDirectChat(targetUser: string): Promise<string> {
 export async function loadThreadMessages(threadId: string, max = 200): Promise<ChatMessage[]> {
   const { data, error } = await supabase
     .from("chat_messages")
-    .select("id,thread_id,sender_id,body,created_at,edited_at")
+    .select("*")
     .eq("thread_id", threadId)
     .order("created_at", { ascending: false })
     .limit(max);
@@ -72,8 +73,8 @@ export async function loadThreadMessages(threadId: string, max = 200): Promise<C
   return ((data as unknown as ChatMessage[]) ?? []).reverse();
 }
 
-export async function sendChatMessage(threadId: string, userId: string, body: string, id: string = crypto.randomUUID()) {
-  const { error } = await supabase.from("chat_messages").insert({ id, thread_id: threadId, sender_id: userId, body: body.trim() } as never);
+export async function sendChatMessage(threadId: string, userId: string, body: string, id: string = crypto.randomUUID(), files: ChatFile[] = []) {
+  const { error } = await supabase.from("chat_messages").insert({ id, thread_id: threadId, sender_id: userId, body: body.trim(), ...(files.length ? { files } : {}) } as never);
   if (error) throw error;
 }
 

@@ -1,3 +1,4 @@
+import { showStored } from "@/lib/files";
 import { Who } from "@/components/people/Who";
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
@@ -66,9 +67,7 @@ export default function FinanceTransaction() {
 
   const openInvoice = async () => {
     if (!txn?.invoice_path) return;
-    const { data, error } = await supabase.storage.from("finance-files").createSignedUrl(txn.invoice_path, 120);
-    if (error || !data) return toast.error("Could not open that file.");
-    window.open(data.signedUrl, "_blank", "noopener");
+    showStored("finance-files", txn.invoice_path);
   };
 
   return (

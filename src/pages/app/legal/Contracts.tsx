@@ -1,3 +1,4 @@
+import { showStored } from "@/lib/files";
 import ScanField from "@/components/system/ScanField";
 import AttachFile from "@/components/system/AttachFile";
 import { scanFile } from "@/components/system/ScanField";
@@ -286,9 +287,7 @@ export default function Contracts() {
   const openFile = async (r: Contract) => {
     if (!r.file_path) return;
     const bucket = r.source === "resident" ? "resident-contracts" : "legal-files";
-    const { data, error } = await supabase.storage.from(bucket).createSignedUrl(r.file_path, 120);
-    if (error || !data) return toast.error(error?.message ?? "Could not open that file.");
-    window.open(data.signedUrl, "_blank", "noopener");
+    showStored(bucket, r.file_path, r.title);
   };
 
   return (

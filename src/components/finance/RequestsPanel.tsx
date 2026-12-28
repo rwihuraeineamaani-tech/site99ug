@@ -1,3 +1,4 @@
+import { showStored } from "@/lib/files";
 import ScanField from "@/components/system/ScanField";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -139,9 +140,7 @@ export default function RequestsPanel({
   };
 
   const openFile = async (path: string) => {
-    const { data, error } = await supabase.storage.from("finance-files").createSignedUrl(path, 120);
-    if (error || !data) return toast.error("Could not open that file.");
-    window.open(data.signedUrl, "_blank", "noopener");
+    showStored("finance-files", path);
   };
 
   const mineToDo = (r: CashRequest) => (r.status === "submitted" && isMd) || (r.status === "md_approved" && isFounder);

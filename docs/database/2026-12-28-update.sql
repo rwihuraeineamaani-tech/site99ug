@@ -3,7 +3,7 @@
 -- It adds features and corrects rules. It does not delete or rename any of your data.
 -- It is safe to run again. If it stops with a red message, copy that message to Claude.
 
--- ===== PART 1 of 6. Payments can be saved, and are safer =====
+-- ===== PART 1 of 7. Payments can be saved, and are safer =====
 -- Why no payment has ever saved: the numbering step used one name for both its own value and a column, so every payment stopped with an error.
 create or replace function public.transactions_set_ref() returns trigger language plpgsql security definer set search_path to 'public' as $$
 declare _period text := to_char(coalesce(new.paid_at, now()), 'YYMM'); _seq integer;
@@ -95,7 +95,7 @@ drop trigger if exists bill_approval_guard_trg on public.invoices;
 create trigger bill_approval_guard_trg before insert or update of status, total_ugx on public.invoices for each row execute function public.bill_approval_guard();
 revoke all on function public.cashbook_bill_sync(), public.bill_reopened(), public.bill_approval_guard() from public, anon, authenticated;
 
--- ===== PART 2 of 6. Picture uploads, and designs without a shoot day =====
+-- ===== PART 2 of 7. Picture uploads, and designs without a shoot day =====
 -- Designs, carousels and photos as uploaded files, and a design step without a shoot day.
 -- Only adds: one column, picture types in the existing private file store, and updated rules. Nothing is deleted or renamed.
 
@@ -161,7 +161,7 @@ BEGIN
   RETURN NEW;
 END $$;
 
--- ===== PART 3 of 6. Team alerts and deadlines =====
+-- ===== PART 3 of 7. Team alerts and deadlines =====
 -- Site 99: change the team on a post, set deadlines, and tell people at once. Adds only. Nothing is removed or renamed.
 alter table public.content_crew add column if not exists due_at timestamptz;
 
@@ -320,7 +320,7 @@ revoke all on function public.save_content_team(uuid,jsonb,uuid[]), public.save_
 grant execute on function public.save_content_team(uuid,jsonb,uuid[]), public.save_task_people(uuid,uuid[],timestamptz), public.staff_options(), public.can_change_team(uuid,uuid), public.due_words(timestamptz) to authenticated;
 do $cron$ begin perform cron.schedule('crew-deadlines','*/15 * * * *','select public.run_crew_deadlines()'); end $cron$;
 
--- ===== PART 4 of 6. Delete a cashbook line, and put it back =====
+-- ===== PART 4 of 7. Delete a cashbook line, and put it back =====
 -- Deleting cashbook lines. A deleted line leaves the book and every total, and waits in cashbook_deleted so it can be put back.
 create table if not exists public.cashbook_deleted (
   id uuid primary key, batch uuid not null, line jsonb not null, spend_ids uuid[] not null default '{}',
@@ -396,7 +396,7 @@ revoke all on function public.cash_delete_set(uuid[]), public.delete_cash_entrie
 grant execute on function public.cash_delete_set(uuid[]), public.delete_cash_entries(uuid[],text), public.restore_cash_entries(uuid) to authenticated;
 notify pgrst, 'reload schema';
 
--- ===== PART 5 of 6. Alerts to founders and Finance about money changes =====
+-- ===== PART 5 of 7. Alerts to founders and Finance about money changes =====
 -- Tells founders and Finance about every change to money. Adds one private table, four functions and triggers. No existing money record is touched.
 create table if not exists public.money_changes (
   id bigint generated always as identity primary key, tx bigint not null default txid_current(), at timestamptz not null default now(),
@@ -592,7 +592,7 @@ do $$ declare t text; begin
   end loop;
 end $$;
 
--- ===== PART 6 of 6. Founders can send a post back and correct its name or type =====
+-- ===== PART 6 of 7. Founders can send a post back and correct its name or type =====
 -- Lets founders send a post back a step and correct its name or type after planning. Adds two functions; the lock on names keeps working for everyone else.
 create or replace function public.can_fix_posts() returns boolean language sql stable security definer set search_path to 'public' as $$ select public.has_any_role(auth.uid(), array['admin','founder','managing_director','creative_director']::app_role[]) $$;
 create or replace function public.content_items_lock_provenance() returns trigger language plpgsql set search_path to 'public' as $function$
@@ -630,12 +630,34 @@ revoke all on function public.can_fix_posts(), public.founder_fix_post(uuid,text
 grant execute on function public.can_fix_posts(), public.founder_fix_post(uuid,text,text,text) to authenticated;
 notify pgrst, 'reload schema';
 
--- The answer you should see: six rows, each saying ready.
+-- ===== PART 7 of 7. Files and contracts in chat =====
+-- Files and contracts in team chat. Adds one column, one private file store and three rules. No message is changed.
+-- What was attached: name, size, type and where it is kept.
+alter table public.chat_messages add column if not exists files jsonb;
+do $$ begin
+  if not exists (select 1 from pg_constraint where conname = 'chat_messages_files_check' and conrelid = 'public.chat_messages'::regclass) then
+    alter table public.chat_messages add constraint chat_messages_files_check check (files is null or (jsonb_typeof(files) = 'array' and jsonb_array_length(files) between 1 and 10));
+  end if;
+end $$;
+-- Private, 25 MB for each file. Each chat has its own folder.
+insert into storage.buckets (id, name, public, file_size_limit) values ('chat-files', 'chat-files', false, 26214400)
+on conflict (id) do update set public = false, file_size_limit = 26214400;
+-- Only the people in a chat can open what is in its folder. Not founders, not admins, unless they are in the chat.
+drop policy if exists "Chat members read chat files" on storage.objects;
+create policy "Chat members read chat files" on storage.objects for select to authenticated using (bucket_id = 'chat-files' and exists (select 1 from public.chat_participants p where p.thread_id::text = (storage.foldername(objects.name))[1] and p.user_id = auth.uid()));
+drop policy if exists "Chat members add chat files" on storage.objects;
+create policy "Chat members add chat files" on storage.objects for insert to authenticated with check (bucket_id = 'chat-files' and exists (select 1 from public.chat_participants p where p.thread_id::text = (storage.foldername(objects.name))[1] and p.user_id = auth.uid()));
+drop policy if exists "Senders delete their chat files" on storage.objects;
+create policy "Senders delete their chat files" on storage.objects for delete to authenticated using (bucket_id = 'chat-files' and owner_id = auth.uid()::text);
+notify pgrst, 'reload schema';
+
+-- The answer you should see: seven rows, each saying ready.
 select * from (values
   ('1 Payments', case when pg_get_functiondef('public.record_payment'::regproc) like '%WRONG_PIN%' then 'ready' else 'MISSING' end),
   ('2 Picture uploads', case when exists (select 1 from storage.buckets where id = 'content-videos' and 'image/jpeg' = any(allowed_mime_types)) and exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'content_videos' and column_name = 'pages') then 'ready' else 'MISSING' end),
   ('3 Team alerts', case when exists (select 1 from cron.job where jobname = 'crew-deadlines') and to_regprocedure('public.save_content_team(uuid,jsonb,uuid[])') is not null then 'ready' else 'MISSING' end),
   ('4 Cashbook deleting', case when to_regprocedure('public.delete_cash_entries(uuid[],text)') is not null then 'ready' else 'MISSING' end),
   ('5 Money alerts', case when (select count(*) from pg_trigger where tgname = 'money_change_trg') = 19 then 'ready' else 'MISSING' end),
-  ('6 Founder corrections', case when to_regprocedure('public.founder_fix_post(uuid,text,text,text)') is not null then 'ready' else 'MISSING' end)
+  ('6 Founder corrections', case when to_regprocedure('public.founder_fix_post(uuid,text,text,text)') is not null then 'ready' else 'MISSING' end),
+  ('7 Files in chat', case when exists (select 1 from storage.buckets where id = 'chat-files' and not public) and (select count(*) from pg_policies where schemaname = 'storage' and tablename = 'objects' and policyname in ('Chat members read chat files','Chat members add chat files','Senders delete their chat files')) = 3 and exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'chat_messages' and column_name = 'files') then 'ready' else 'MISSING' end)
 ) as done(part, result) order by part;

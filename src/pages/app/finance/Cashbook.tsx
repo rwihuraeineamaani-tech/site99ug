@@ -1,3 +1,4 @@
+import { showStored } from "@/lib/files";
 import SetBalances from "@/components/finance/SetBalances";
 import AttachFile from "@/components/system/AttachFile";
 import EntryForm, { type EntryStart } from "@/components/finance/EntryForm";
@@ -378,9 +379,7 @@ export default function Cashbook() {
   };
 
   const openReceipt = async (path: string, bucket = "cashbook-receipts") => {
-    const { data, error } = await supabase.storage.from(bucket).createSignedUrl(path, 120);
-    if (error || !data) return toast.error(error?.message ?? "Could not open that file.");
-    window.open(data.signedUrl, "_blank");
+    showStored(bucket, path, "Receipt");
   };
 
   const exportCsv = () => {

@@ -7,6 +7,7 @@ import TalentPortal from "./pages/app/TalentPortal";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Navigate, Route, Routes, useLocation, useParams } from "react-router-dom";
 import { AnimatePresence } from "framer-motion";
+import { FileHost } from "@/components/portal/DocViewer";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { Toaster } from "@/components/ui/toaster";
 import { FestiveLayer } from "@/components/festive/Festive";
@@ -587,6 +588,7 @@ const App = () => (
     <TooltipProvider>
       <Toaster />
       <Sonner />
+      <FileHost />
       <BrowserRouter>
         <AppSize />
         <RolesProvider>

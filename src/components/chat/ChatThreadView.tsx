@@ -3,6 +3,9 @@ import { Link } from "react-router-dom";
 import { ArrowDown, ChevronLeft, Copy, Info, ListTodo, MoreHorizontal, Pencil, Pin, PinOff, Reply, Trash2, UserRound } from "lucide-react";
 import { toast } from "sonner";
 import Composer, { type ComposerHandle } from "@/components/chat/Composer";
+import { FileRow, MessageFiles } from "@/components/chat/files";
+import { useCanShareFiles } from "@/hooks/useCanShareFiles";
+import { dropFiles, fileLine, filesOf, onlyFiles, plan, putFile } from "@/lib/chatFiles";
 import { Face, ItemCard, Panel, useHold, usePageOf } from "@/components/chat/pieces";
 import { QUICK } from "@/components/chat/emoji";
 import { deleteChatMessage, editChatMessage, loadSeenAt, loadThreadMessages, markChatRead, sendChatMessage, type ChatMessage, type ChatThread } from "@/lib/chat";
@@ -11,7 +14,7 @@ import { clock, dayOf, dayTitle, emojiCount, foldReactions, parts, plain, snippe
 import { addPersonalTodo } from "@/lib/personalTodos";
 import { cn } from "@/lib/utils";
 
-type Local = ChatMessage & { state?: "sending" | "failed" };
+type Local = ChatMessage & { state?: "sending" | "failed"; raw?: File[] };
 const STEP = 200;
 
 /** The space that is really free on a phone, with the keyboard open or shut. */
@@ -36,7 +39,7 @@ function Words({ list, mine }: { list: Part[]; mine: boolean }) {
     : <span key={i}>{p.text}</span>)}</>;
 }
 
-export default function ChatThreadView({ thread, me, myName, items, all, note, isStaff, phone, pinned, onPin, onBack }: { thread: ChatThread; me: string; myName: string; items: Linkable[]; all: Linkable[]; note?: string; isStaff: boolean; phone: boolean; pinned: boolean; onPin: () => void; onBack: () => void }) {
+export default function ChatThreadView({ thread, me, myName, items, all, note, isStaff, canPaper, phone, pinned, onPin, onBack }: { thread: ChatThread; me: string; myName: string; items: Linkable[]; all: Linkable[]; note?: string; isStaff: boolean; canPaper: boolean; phone: boolean; pinned: boolean; onPin: () => void; onBack: () => void }) {
   const { id, person } = thread;
   const [saved, setSaved] = useState<ChatMessage[] | null>(null);
   const [local, setLocal] = useState<Local[]>([]);
@@ -51,6 +54,7 @@ export default function ChatThreadView({ thread, me, myName, items, all, note, i
   const [info, setInfo] = useState(false);
   const [below, setBelow] = useState(0);
   const [away, setAway] = useState(false);
+  const canFile = useCanShareFiles(), [over, setOver] = useState(false);
   const free = useFreeHeight(phone);
   const list = useRef<HTMLDivElement>(null), composer = useRef<ComposerHandle>(null), bottom = useRef(true), opened = useRef(false), count = useRef(0), grow = useRef<number | null>(null);
   const channel = useRef<ReturnType<typeof joinTyping> | null>(null), typeTimer = useRef<number>();
@@ -109,11 +113,11 @@ export default function ChatThreadView({ thread, me, myName, items, all, note, i
   const push = async (m: Local) => {
     bottom.current = true;
     setLocal((l) => [...l.filter((x) => x.id !== m.id), { ...m, state: "sending" }]);
-    try { await sendChatMessage(id, me, m.body, m.id); setLocal((l) => l.map((x) => (x.id === m.id ? { ...x, state: undefined } : x))); void pingInbox(person.user_id); await read(); chatChanged(); }
+    try { const fs = filesOf(m); await Promise.all(fs.map((f, i) => (m.raw?.[i] ? putFile(m.raw[i], f) : undefined))); await sendChatMessage(id, me, m.body, m.id, fs); setLocal((l) => l.map((x) => (x.id === m.id ? { ...x, state: undefined } : x))); void pingInbox(person.user_id); await read(); chatChanged(); }
     catch { setLocal((l) => l.map((x) => (x.id === m.id ? { ...x, state: "failed" } : x))); }
   };
   const fresh = (body: string): Local => ({ id: crypto.randomUUID(), thread_id: id, sender_id: me, body, created_at: new Date().toISOString(), edited_at: null });
-  const send = async (text: string) => {
+  const send = async (text: string, raw: File[] = []) => {
     if (editing) {
       const old = editing, body = withQuote(text, splitQuote(old.body).quote);
       setEditing(null);
@@ -122,13 +126,14 @@ export default function ChatThreadView({ thread, me, myName, items, all, note, i
       return void read();
     }
     const q = quote; setQuote(null);
-    await push(fresh(withQuote(text, q)));
+    const files = raw.map((f) => plan(id, f));
+    await push({ ...fresh(withQuote(text || fileLine(files), q)), ...(files.length ? { files, raw } : {}) });
   };
   const remove = async (m: Local) => {
     setMenu(null);
-    if (m.state === "failed") return setLocal((l) => l.filter((x) => x.id !== m.id));
+    if (m.state === "failed") { void dropFiles(filesOf(m)).catch(() => undefined); return setLocal((l) => l.filter((x) => x.id !== m.id)); }
     setSaved((s) => s?.filter((x) => x.id !== m.id) ?? s);
-    try { await deleteChatMessage(m.id); void pingInbox(person.user_id); chatChanged(); } catch (e) { toast.error((e as Error).message); }
+    try { await deleteChatMessage(m.id); void dropFiles(filesOf(m)).catch(() => undefined); void pingInbox(person.user_id); chatChanged(); } catch (e) { toast.error((e as Error).message); }
     void read();
   };
   const react = (m: Local, e: string) => {
@@ -142,6 +147,7 @@ export default function ChatThreadView({ thread, me, myName, items, all, note, i
 
   const known = useMemo(() => [...all, ...items.filter((i) => !all.includes(i))], [all, items]);
   const shared = useMemo(() => { const seen = new Map<string, Linkable>(); [...shown].reverse().forEach((m) => parts(splitQuote(m.body).text, known).forEach((p) => { if ("item" in p && p.item.kind !== "person") seen.set(p.item.id, p.item); })); return [...seen.values()]; }, [shown, known]);
+  const papers = useMemo(() => [...shown].reverse().flatMap((m) => (m.state ? [] : filesOf(m))), [shown]);
   const page = usePageOf(isStaff)(person);
   const act = "focus-ring flex min-h-[52px] w-full items-center gap-3.5 rounded-md px-1 text-left text-base font-semibold text-ink";
   const icon = "focus-ring grid h-11 w-11 shrink-0 place-items-center rounded-lg text-ink";
@@ -157,7 +163,8 @@ export default function ChatThreadView({ thread, me, myName, items, all, note, i
         <button type="button" onClick={() => setInfo(true)} aria-label="About this chat" className={icon}><Info className="h-[22px] w-[22px]" aria-hidden /></button>
       </header>
 
-      <div className="relative min-h-0 flex-1">
+      <div className="relative min-h-0 flex-1" onDragOver={(e) => { if (canFile && !editing && e.dataTransfer.types.includes("Files")) { e.preventDefault(); setOver(true); } }} onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setOver(false); }} onDrop={(e) => { setOver(false); if (!canFile || !e.dataTransfer.files.length) return; e.preventDefault(); composer.current?.add([...e.dataTransfer.files]); }}>
+        {over && <div className="pointer-events-none absolute inset-3 z-[4] grid place-items-center rounded-xl border-2 border-dashed border-signal bg-paper-raised/90 text-lg font-extrabold">Drop to add to your message</div>}
         <div ref={list} onScroll={scrolled} tabIndex={0} role="log" aria-label="Messages" className="h-full overflow-y-auto overscroll-contain px-3 pb-2 outline-none md:px-5">
           <div className="flex min-h-full flex-col justify-end">
             {!saved ? <p className="m-auto text-base text-ink-soft">{error ? "This chat could not load. Check your internet." : "Loading"}</p> : !shown.length ? (
@@ -187,16 +194,16 @@ export default function ChatThreadView({ thread, me, myName, items, all, note, i
         {(away || below > 0) && <button type="button" onClick={() => { setBelow(0); toEnd(true); }} className="glass round focus-ring absolute bottom-3 right-3 z-[3] inline-flex h-11 min-w-11 items-center justify-center gap-1.5 rounded-full px-3 text-sm font-bold text-ink">{below > 0 && <span className="text-signal">{below} new</span>}<ArrowDown className="h-5 w-5" aria-hidden /><span className="sr-only">Go to the newest message</span></button>}
       </div>
       {error && saved && <p role="status" className="shrink-0 bg-signal px-4 py-1.5 text-center text-sm font-semibold text-white">No connection. Trying again.</p>}
-      <Composer key={id} ref={composer} threadId={id} phone={phone} items={items} note={note} quote={quote && { name: quote.name === myName ? "yourself" : quote.name, text: snippet(quote.text) }} editing={!!editing} onCancel={() => { setQuote(null); setEditing(null); }} onSend={(t) => void send(t)} onTyping={() => channel.current?.typing()} />
+      <Composer key={id} ref={composer} threadId={id} phone={phone} items={items} note={note} quote={quote && { name: quote.name === myName ? "yourself" : quote.name, text: snippet(quote.text) }} editing={!!editing} onCancel={() => { setQuote(null); setEditing(null); }} person={person} canFile={canFile} canPaper={canPaper} onSend={(t, f) => void send(t, f)} onTyping={() => channel.current?.typing()} />
 
       <Panel title={menu && menu.sender_id === me ? "Your message" : "Message"} sub={menu ? snippet(menu.body) : ""} open={!!menu} onClose={() => setMenu(null)}>
         {menu && <>
           {!menu.state && <div className="mb-2 flex justify-between gap-1 rounded-xl bg-paper-sunken p-1.5">{QUICK.map((e) => <button key={e} type="button" aria-label={`React with ${e}`} aria-pressed={!!on.get(menu.id)?.find((r) => r.emoji === e)?.mine} onClick={() => react(menu, e)} className={cn("focus-ring grid h-12 flex-1 place-items-center rounded-lg text-[27px]", on.get(menu.id)?.find((r) => r.emoji === e)?.mine && "bg-signal/15")}>{e}</button>)}</div>}
           <div className="divide-y divide-rule">
             {!menu.state && <button type="button" className={act} onClick={() => { setEditing(null); setQuote({ name: nameOf(menu.sender_id), text: menu.body }); setMenu(null); window.setTimeout(() => composer.current?.focus(), 250); }}><Reply className="h-5 w-5" aria-hidden />Answer</button>}
-            <button type="button" className={act} onClick={() => void copy(menu)}><Copy className="h-5 w-5" aria-hidden />Copy</button>
+            {!onlyFiles(splitQuote(menu.body).text, filesOf(menu)) && <button type="button" className={act} onClick={() => void copy(menu)}><Copy className="h-5 w-5" aria-hidden />Copy</button>}
             {isStaff && !menu.state && <button type="button" className={act} onClick={() => void todo(menu)}><ListTodo className="h-5 w-5" aria-hidden />Add to my to-dos</button>}
-            {menu.sender_id === me && !menu.state && <button type="button" className={act} onClick={() => { const m = menu; setQuote(null); setEditing(m); setMenu(null); window.setTimeout(() => composer.current?.fill(splitQuote(m.body).text), 250); }}><Pencil className="h-5 w-5" aria-hidden />Change</button>}
+            {menu.sender_id === me && !menu.state && !onlyFiles(splitQuote(menu.body).text, filesOf(menu)) && <button type="button" className={act} onClick={() => { const m = menu; setQuote(null); setEditing(m); setMenu(null); window.setTimeout(() => composer.current?.fill(splitQuote(m.body).text), 250); }}><Pencil className="h-5 w-5" aria-hidden />Change</button>}
             {menu.sender_id === me && <button type="button" className={cn(act, "text-signal")} onClick={() => (sure || menu.state === "failed" ? void remove(menu) : setSure(true))}><Trash2 className="h-5 w-5" aria-hidden />{sure ? "Press again to delete for both of you" : "Delete"}</button>}
           </div>
         </>}
@@ -207,6 +214,7 @@ export default function ChatThreadView({ thread, me, myName, items, all, note, i
           <button type="button" className={act} onClick={onPin}>{pinned ? <PinOff className="h-5 w-5" aria-hidden /> : <Pin className="h-5 w-5" aria-hidden />}{pinned ? "Unpin this chat" : "Pin to the top of my list"}</button>
           {page && <Link to={page} className={act}><UserRound className="h-5 w-5" aria-hidden />{person.person_kind === "client" ? "Open the client record" : "Open their profile"}</Link>}
         </div>
+        {papers.length > 0 && <><h3 className="mb-2 mt-5 text-lg font-extrabold tracking-tight">Files</h3><div className="grid gap-2">{papers.slice(0, 40).map((f) => <FileRow key={f.path} f={f} />)}</div></>}
         <h3 className="mb-2 mt-5 text-lg font-extrabold tracking-tight">Mentioned here</h3>
         {shared.length ? <div className="grid gap-2">{shared.slice(0, 30).map((i) => <ItemCard key={i.id} item={i} />)}</div> : <p className="text-[15px] text-ink-soft">Clients, posts and shoots named with @ in this chat show here.</p>}
       </Panel>
@@ -219,15 +227,18 @@ const Top = ({ to, onPress, children }: { to: string | null; onPress: () => void
 
 function Bubble({ m, mine, first, last, reactions, known, phone, myName, foot, onMenu, onReact, onRetry }: { m: Local; mine: boolean; first: boolean; last: boolean; reactions?: { emoji: string; ids: string[]; mine: string | null }[]; known: Linkable[]; phone: boolean; myName: string; foot: string | null; onMenu: () => void; onReact: (e: string) => void; onRetry: () => void }) {
   const hold = useHold(onMenu);
-  const { text, quote } = splitQuote(m.body), emojis = emojiCount(text), big = !quote && emojis > 0 && emojis <= 3;
+  const { text, quote } = splitQuote(m.body), files = filesOf(m), bare = onlyFiles(text, files), emojis = emojiCount(text), big = !quote && emojis > 0 && emojis <= 3;
   const list = useMemo(() => parts(text, known), [text, known]);
   const cards = [...new Map(list.flatMap((p) => ("item" in p && p.item.kind !== "person" ? [[p.item.id, p.item] as const] : []))).values()].slice(0, 2);
   return (
     <div className={cn("group flex max-w-full flex-col", mine ? "items-end" : "items-start", first ? "mt-2.5" : "mt-[3px]")}>
       <div className={cn("flex max-w-[82%] items-center gap-1 md:max-w-[70%]", mine && "flex-row-reverse")}>
-        <div {...hold} className={cn("relative min-w-0 select-none md:select-text", big ? "px-1 text-[44px] leading-tight" : cn("bubble px-3.5 py-2 text-base leading-[1.35]", mine ? "bubble-out" : "bubble-in", last && (mine ? "bubble-tail-out" : "bubble-tail-in")), m.state === "failed" && "opacity-70")}>
+        <div {...hold} className={cn("flex min-w-0 flex-col gap-1.5", mine ? "items-end" : "items-start")}>
+        {files.length > 0 && <MessageFiles files={files} local={m.raw} mine={mine} />}
+        {!(bare && !quote) && <div className={cn("relative min-w-0 select-none md:select-text", big ? "px-1 text-[44px] leading-tight" : cn("bubble px-3.5 py-2 text-base leading-[1.35]", mine ? "bubble-out" : "bubble-in", last && (mine ? "bubble-tail-out" : "bubble-tail-in")), m.state === "failed" && "opacity-70")}>
           {quote && <span className={cn("mb-1.5 block rounded-md border-l-[3px] px-2.5 py-1 text-sm leading-snug", mine ? "border-white/70 bg-black/15" : "border-signal bg-paper-sunken")}><b className="block">{quote.name === myName ? "You" : quote.name}</b><span className="line-clamp-2">{quote.text}</span></span>}
-          <span className="whitespace-pre-wrap break-words [overflow-wrap:anywhere]"><Words list={list} mine={mine} /></span>
+          {!bare && <span className="whitespace-pre-wrap break-words [overflow-wrap:anywhere]"><Words list={list} mine={mine} /></span>}
+        </div>}
         </div>
         {!phone && <button type="button" aria-label="Message options" onClick={onMenu} className="focus-ring grid h-9 w-9 shrink-0 place-items-center rounded-lg text-ink-soft opacity-0 hover:bg-paper-sunken focus-visible:opacity-100 group-hover:opacity-100"><MoreHorizontal className="h-5 w-5" aria-hidden /></button>}
       </div>

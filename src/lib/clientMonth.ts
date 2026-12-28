@@ -1,3 +1,4 @@
+import { showStored } from "@/lib/files";
 import { jsPDF } from "jspdf";
 import { supabase } from "@/integrations/supabase/client";
 
@@ -92,8 +93,6 @@ export function downloadMonthPdf(clientName: string, month: string, m: MonthMetr
   doc.save(`Site99-${clientName.replace(/\s+/g, "-")}-${month.slice(0, 7)}.pdf`);
 }
 
-export async function openStorageFile(path: string, download?: string) {
-  const { data, error } = await supabase.storage.from("resident-files").createSignedUrl(path, 300, download ? { download } : undefined);
-  if (error || !data) throw new Error(error?.message ?? "Could not open file");
-  window.open(data.signedUrl, "_blank", "noopener");
+export async function openStorageFile(path: string, title?: string) {
+  showStored("resident-files", path, title);
 }
