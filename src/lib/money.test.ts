@@ -15,7 +15,8 @@ describe("accounts", () => {
     expect(balanceBefore(A[0], moves)).toBe(1200);
     expect(balanceBefore(A[0], moves, "2026-12-01")).toBe(1300);
     expect(balanceBefore(A[0], moves, "2026-11-01")).toBe(1000);
-    expect(balanceBefore(A[0], moves, "2026-10-15")).toBe(500);
+    expect(balanceBefore(A[0], moves, "2026-10-15")).toBe(1000);
+    expect(balanceBefore(A[0], moves, "2026-10-01")).toBe(500);
     expect(balanceBefore(A[2], moves)).toBe(50);
   });
   it("spots a note that names another account", () => {

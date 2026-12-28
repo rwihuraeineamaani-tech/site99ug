@@ -3,6 +3,19 @@ export type Release = { version: string; date: string; title: string; notes: str
 
 export const RELEASES: Release[] = [
   {
+    version: "3.4.10",
+    date: "2026-12-28",
+    title: "Set your own opening and closing balances",
+    notes: [
+      "In the cashbook, press Set balances, the Brought in figure, or any Balance cell.",
+      "Type what an account really held at the start of a month, at the end, or both. One is enough.",
+      "With both, the book shows how much is missing and opens a new entry for it.",
+      "Old lines from before that date no longer pull the balance down.",
+      "One month now always ends where the next one starts.",
+      "The cashbook warns you when cash or mobile money goes below zero.",
+    ],
+  },
+  {
     version: "3.4.9",
     date: "2026-12-28",
     title: "iPhone photos work everywhere",

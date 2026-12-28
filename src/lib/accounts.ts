@@ -30,10 +30,9 @@ const sign = (m: { direction: string; amount_ugx: number }) => (m.direction === 
  * everything before its own date, so older lines are never added on top. Every page uses this one rule.
  */
 export function balanceBefore(a: Account, moves: Move[], day?: string) {
-  const mine = moves.filter((m) => m.wallet_id === a.id && (!day || m.entry_date < day));
-  // A month before the opening date: the opening balance is not known yet, so show the plain running total.
-  if (day && day < a.opening_date) return mine.reduce((t, m) => t + sign(m), 0);
-  return Number(a.opening_balance_ugx || 0) + mine.filter((m) => m.entry_date >= a.opening_date).reduce((t, m) => t + sign(m), 0);
+  const start = Number(a.opening_balance_ugx || 0), between = (from: string, to?: string) => moves.filter((m) => m.wallet_id === a.id && m.entry_date >= from && (!to || m.entry_date < to)).reduce((t, m) => t + sign(m), 0);
+  // Before the opening date it is worked backwards, so one month always ends where the next one starts.
+  return day && day < a.opening_date ? start - between(day, a.opening_date) : start + between(a.opening_date, day);
 }
 export const balancesNow = (accounts: Account[], moves: Move[]) => Object.fromEntries(accounts.map((a) => [a.id, balanceBefore(a, moves)])) as Record<string, number>;
 

@@ -219,7 +219,7 @@ export default function FinanceOffice() {
         ))}
 
         <section className="rounded-2xl border border-rule bg-paper-raised p-4">
-          <SectionHeading title="Our accounts" hint="Every account we hold money in. Opening balances are left for Finance to fill in from 1 November 2026." />
+          <SectionHeading title="Our accounts" hint="Every account we hold money in. Finance sets what each one started with in the cashbook, under Set balances." />
           <ul className="divide-y divide-rule/60">
             {wallets.map((w) => (
               <li key={w.id} className="flex flex-wrap items-center gap-3 py-2 text-sm">

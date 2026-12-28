@@ -1,3 +1,4 @@
+import SetBalances from "@/components/finance/SetBalances";
 import AttachFile from "@/components/system/AttachFile";
 import EntryForm, { type EntryStart } from "@/components/finance/EntryForm";
 import { DeletedLines, DeleteLines, useCanDelete } from "@/components/finance/DeleteLines";
@@ -96,6 +97,7 @@ export default function Cashbook() {
   const [moves, setMoves] = useState<(Move & PastEntry & { note: string | null })[]>([]);
   const [accountId, setAccountId] = useState(() => new URLSearchParams(window.location.search).get("account") ?? "");
   const [entry, setEntry] = useState<EntryStart | null>(() => { const n = new URLSearchParams(window.location.search).get("new"); return n ? { mode: n === "move" ? "move" : "out" } : null; });
+  const [setting, setSetting] = useState(() => new URLSearchParams(window.location.search).has("balances"));
   const [full, setFull] = useState(false);
   const [editing, setEditing] = useState<Entry | null>(null);
   const [sorting, setSorting] = useState(false);
@@ -180,6 +182,8 @@ export default function Cashbook() {
   /** Moves between our own accounts only show when one account is open; across all of them they cancel out. */
   const shown = useCallback((x: { wallet_id: string; category: string }) => (accountId ? x.wallet_id === accountId : x.category !== "transfer"), [accountId]);
   const account = wallets.find((w) => w.id === accountId);
+  /** Cash and mobile money cannot hold less than nothing, so this means a missing or wrong opening balance. */
+  const below = useMemo(() => { const b = monthBounds(month); return wallets.filter((w) => ["cash", "mobile_money"].includes(w.kind) && (!accountId || w.id === accountId) && moves.some((m) => m.wallet_id === w.id) && (balanceBefore(w, moves, b.from) < 0 || balanceBefore(w, moves, b.to) < 0)); }, [wallets, moves, month, accountId]);
 
 
   const noReceipt = useMemo(() => missingReceipts(rows, txns), [rows, txns]);
@@ -445,6 +449,12 @@ export default function Cashbook() {
           </button>
         ))}
       </div>
+      {canLog && below.length > 0 && (
+        <div className="surface mb-3.5 flex flex-wrap items-center gap-3 !border-signal/50 p-4">
+          <p className="min-w-0 flex-1 basis-60 text-[15px]"><strong>{below.map((w) => w.name).join(", ")} {below.length === 1 ? "goes" : "go"} below zero, which cannot be right.</strong> The book does not know what {below.length === 1 ? "it" : "each one"} held at the start. Set it once and every balance follows.</p>
+          <button type="button" className="ctl ctl-solid focus-ring min-h-11 px-5 text-sm font-bold" onClick={() => setSetting(true)}>Set balances</button>
+        </div>
+      )}
       {canLog && wrong.length > 0 && (
         <div className="surface mb-3.5 flex flex-wrap items-center gap-3 !border-signal/50 p-4">
           <p className="min-w-0 flex-1 basis-60 text-[15px]"><strong>{wrong.length} {wrong.length === 1 ? "line looks" : "lines look"} like the wrong account.</strong> Their notes mention another one.</p>
@@ -466,6 +476,7 @@ export default function Cashbook() {
           canLog={canLog}
           onLog={() => setEntry({ mode: "out", accountId })}
           onMove={() => setEntry({ mode: "move", accountId })}
+          onBalances={() => setSetting(true)}
           onEdit={(id) => setEditing(byId(id) ?? null)}
           onDelete={canDelete ? (id) => setDeleting([id]) : undefined}
           account={account?.name}
@@ -493,7 +504,7 @@ export default function Cashbook() {
           choices={sheetChoices} can={(id, f) => { const r = byId(id); return r ? whyNot(r, f, f === "counterparty_name" ? r.counterparty_name || "-" : "", wallets) : "That line has gone."; }} onChange={changeLines} onNewOn={(date) => setEntry({ mode: "out", accountId, date })}
           month={month} onMonth={setMonth} lines={sheet} opening={opening} canLog={canLog} canLink={canLink}
           showTotals={showTotals} showHelp={showHelp} onTotals={() => setShowTotals((v) => !v)} onHelp={() => setShowHelp((v) => !v)}
-          title={account ? account.name : "All accounts"} onNew={() => setEntry({ mode: "out", accountId })} onMove={() => setEntry({ mode: "move", accountId })} onEdit={(id) => setEditing(byId(id) ?? null)} onSort={() => setSorting(true)} onMatch={toggleMatched} onExport={exportCsv}
+          title={account ? account.name : "All accounts"} onBalances={canLog ? () => setSetting(true) : undefined} onNew={() => setEntry({ mode: "out", accountId })} onMove={() => setEntry({ mode: "move", accountId })} onEdit={(id) => setEditing(byId(id) ?? null)} onSort={() => setSorting(true)} onMatch={toggleMatched} onExport={exportCsv}
           onLink={(id) => { const r = byId(id); if (r) openLink(r); }}
           onDelete={canDelete ? setDeleting : undefined} onDeleted={canDelete ? () => setBin(true) : undefined}
           onReverse={(id) => { const r = byId(id); if (r) reverse(r); }}
@@ -911,6 +922,7 @@ export default function Cashbook() {
           </div>
         </div>
       )}
+      {setting && canLog && !loading && <SetBalances accounts={wallets} moves={moves} month={month} accountId={accountId} onClose={() => setSetting(false)} onDone={load} onLog={setEntry} />}
       {deleting && <DeleteLines ids={deleting} accounts={wallets} invoiceNo={(id) => invoices.find((i) => i.id === id)?.number ?? ""} onClose={() => setDeleting(null)} onDone={load} />}
       {bin && canDelete && <DeletedLines accounts={wallets} onClose={() => setBin(false)} onDone={load} />}
     </FinancePage>

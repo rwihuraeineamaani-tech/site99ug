@@ -1,3 +1,4 @@
+import { balanceBefore, type Account, type Move } from "@/lib/accounts";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
@@ -71,11 +72,7 @@ export default function FinancialStatements() {
 
   const inPeriod = useMemo(() => entries.filter((x) => x.entry_date >= from && x.entry_date < to), [entries, from, to]);
   const st = useMemo(() => buildStatements(inPeriod), [inPeriod]);
-  const balances = useMemo(() => wallets.map((w) => {
-    const moved = entries.filter((x) => x.wallet_id === w.id && x.entry_date >= w.opening_date && x.entry_date < to)
-      .reduce((t, x) => t + (x.direction === "in" ? 1 : -1) * x.amount_ugx, 0);
-    return { ...w, balance: Number(w.opening_balance_ugx || 0) + moved };
-  }), [wallets, entries, to]);
+  const balances = useMemo(() => wallets.map((w) => ({ ...w, balance: balanceBefore(w as unknown as Account, entries as unknown as Move[], to) })), [wallets, entries, to]);
   const cash = balances.reduce((t, b) => t + b.balance, 0);
   const assets = cash + receivable;
   const liabilities = payable + loansOwed;

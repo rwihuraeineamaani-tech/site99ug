@@ -8,7 +8,7 @@ export type PhoneBookFilter = "all" | "in" | "out" | "open" | "norec";
 
 /** The cashbook on a phone: money today, one card for each line, tick to match, add a receipt. */
 export default function PhoneCashbook({
-  month, onMonth, closing, inn, out, entries, filter, onFilter, counts, canLog, onLog, onMove, onEdit, onDelete, account, onMatch, onReceipt, onAttach, calendar,
+  month, onMonth, closing, inn, out, entries, filter, onFilter, counts, canLog, onLog, onMove, onBalances, onEdit, onDelete, account, onMatch, onReceipt, onAttach, calendar,
 }: {
   month: string;
   onMonth: (m: string) => void;
@@ -22,6 +22,7 @@ export default function PhoneCashbook({
   canLog: boolean;
   onLog: () => void;
   onMove: () => void;
+  onBalances: () => void;
   onEdit: (id: string) => void;
   /** Missing when lines cannot be deleted. */
   onDelete?: (id: string) => void;
@@ -36,7 +37,7 @@ export default function PhoneCashbook({
   return (
     <div>
       <PhoneHero label={account ? `${account}, end of this month` : "All accounts, end of this month"} value={`UGX ${ugx(closing)}`} facts={[{ label: "Money in", value: ugx(inn) }, { label: "Money out", value: ugx(out) }]} />
-      {canLog && <div className="mt-3 grid grid-cols-2 gap-2"><PhoneButton look="red" onClick={onLog}>Log an entry</PhoneButton><PhoneButton onClick={onMove}>Move money</PhoneButton></div>}
+      {canLog && <div className="mt-3 grid grid-cols-2 gap-2"><PhoneButton look="red" onClick={onLog}>Log an entry</PhoneButton><PhoneButton onClick={onMove}>Move money</PhoneButton><div className="col-span-2 grid"><PhoneButton onClick={onBalances}>Set opening or closing balance</PhoneButton></div></div>}
       <div className="mt-3">
         <PhoneChips<PhoneBookFilter> label="Show" value={filter} onChange={onFilter} options={[{ value: "all", label: "All" }, { value: "in", label: "In" }, { value: "out", label: "Out" }, { value: "open", label: `Not matched ${counts.open}` }, { value: "norec", label: `No receipt ${counts.norec}` }]} />
       </div>

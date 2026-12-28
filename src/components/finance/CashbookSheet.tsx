@@ -23,7 +23,7 @@ type Props = {
   choices: Choices; can: (id: string, field: CashField) => string | null; onChange: (ids: string[], field: CashField, value: string) => Promise<boolean>; onNewOn: (day: string) => void;
   month: string; onMonth: (m: string) => void; lines: SheetLine[]; opening: number; canLog: boolean; canLink: boolean; showTotals: boolean; showHelp: boolean;
   full: boolean; onFull: (v: boolean) => void; title: string; onMove: () => void; onEdit: (id: string) => void; onSort: () => void;
-  onNew: () => void; onMatch: (id: string, on: boolean) => void; onLink: (id: string) => void; onReverse: (id: string) => void; /** Missing when lines cannot be deleted. */ onDelete?: (ids: string[]) => void; onDeleted?: () => void; onReceipt: (id: string) => void;
+  /** Opens the place to set opening and closing balances. */ onBalances?: () => void; onNew: () => void; onMatch: (id: string, on: boolean) => void; onLink: (id: string) => void; onReverse: (id: string) => void; /** Missing when lines cannot be deleted. */ onDelete?: (ids: string[]) => void; onDeleted?: () => void; onReceipt: (id: string) => void;
   attach: (id: string) => ReactNode; onExport: () => void; onTotals: () => void; onHelp: () => void;
 };
 
@@ -86,6 +86,7 @@ export default function CashbookSheet(p: Props) {
   const undo = async () => { const u = past.current.pop(); setCanUndo(!!past.current.length); if (!u) return; setBusy(true); for (const x of u) await p.onChange(x.ids, x.field, x.value); setBusy(false); };
   const open = (first?: string) => {
     if (!sel || busy) return; const f = EDITS[key]; setTyped(""); shut.current = false;
+    if (key === "balance" && p.onBalances) return p.onBalances();
     if (!f) return ["in", "out", "date", "balance"].includes(key) && p.canLog ? void toast(p.onDelete ? "Amounts and dates never change. Delete the line and log it again." : "Amounts and dates never change. Reverse the line and log it again.") : setPanel(true);
     if (!p.canLog) return setPanel(true);
     const no = p.can(sel.id, f); if (no) return void toast(no);
@@ -155,7 +156,7 @@ export default function CashbookSheet(p: Props) {
       <div className="flex min-h-[78px] shrink-0 items-stretch overflow-x-auto border-b border-rule bg-paper-sunken/40" role="tabpanel" aria-label={tab}>
         {tab === "File" && <Group name="Take it out"><Btn icon={Download} label="Download" run={p.onExport} off={!p.lines.length} /><Btn icon={Printer} label="Print" run={() => printSheet(p.month, rows, inn, out, closing)} off={!rows.length} /></Group>}
         {tab === "Home" && <>
-          {p.canLog && <Group name="Entries"><Btn icon={Plus} label="New entry" run={p.onNew} /><Btn icon={ArrowLeftRight} label="Move money" run={p.onMove} /><Btn icon={Pencil} label="Edit" run={() => sel && p.onEdit(sel.id)} off={!sel} /><Btn icon={Check} label={sel?.matched ? "Unmatch" : "Match"} run={() => sel && p.onMatch(sel.id, !sel.matched)} off={!sel} /><Btn icon={Undo2} label="Reverse" run={() => sel && p.onReverse(sel.id)} off={!sel || sel.reversal} />{p.onDelete && <Btn icon={Trash2} label="Delete" run={() => sel && p.onDelete?.([sel.id])} off={!sel} />}</Group>}
+          {p.canLog && <Group name="Entries"><Btn icon={Plus} label="New entry" run={p.onNew} /><Btn icon={ArrowLeftRight} label="Move money" run={p.onMove} />{p.onBalances && <Btn icon={Landmark} label="Set balances" run={p.onBalances} />}<Btn icon={Pencil} label="Edit" run={() => sel && p.onEdit(sel.id)} off={!sel} /><Btn icon={Check} label={sel?.matched ? "Unmatch" : "Match"} run={() => sel && p.onMatch(sel.id, !sel.matched)} off={!sel} /><Btn icon={Undo2} label="Reverse" run={() => sel && p.onReverse(sel.id)} off={!sel || sel.reversal} />{p.onDelete && <Btn icon={Trash2} label="Delete" run={() => sel && p.onDelete?.([sel.id])} off={!sel} />}</Group>}
           <Group name="This row">{p.canLink && <Btn icon={Link2} label="Link invoice" run={() => sel && p.onLink(sel.id)} off={!sel} />}<Btn icon={Receipt} label="Open receipt" run={() => sel && p.onReceipt(sel.id)} off={sel?.receipt !== "yes"} /><Btn icon={Copy} label="Copy" run={copy} off={!sel} /></Group>
           <Group name="Panel"><Btn icon={PanelRight} label="Details" run={() => setPanel((v) => !v)} on={panel} /><Btn icon={BarChart3} label="Totals" run={p.onTotals} on={p.showTotals} /></Group>
         </>}
@@ -222,7 +223,7 @@ export default function CashbookSheet(p: Props) {
           <label className="flex shrink-0 items-center px-2"><span className="sr-only">Another month</span><input type="month" value={p.month} onChange={(e) => e.target.value && p.onMonth(e.target.value)} className="field h-9 !w-40 text-sm" /></label>
           <Link to="/app/finance/reports" className="focus-ring flex min-h-11 shrink-0 items-center px-3 text-sm font-bold">Year</Link>
         </div>
-        <p className="num shrink-0 px-4 text-sm font-semibold max-md:border-t max-md:border-rule max-md:py-2">Brought in {money(p.opening)}<span className="mx-3">In {money(inn)}</span>Out {money(out)}<span className="ml-3 font-extrabold">Balance {money(closing)}</span></p>
+        <p className="num shrink-0 px-4 text-sm font-semibold max-md:border-t max-md:border-rule max-md:py-2">{p.onBalances ? <button type="button" onClick={p.onBalances} title="Set what the account really held" className="focus-ring min-h-10 rounded-md underline decoration-dotted underline-offset-4 hover:text-signal">Brought in {money(p.opening)}</button> : <>Brought in {money(p.opening)}</>}<span className="mx-3">In {money(inn)}</span>Out {money(out)}<span className="ml-3 font-extrabold">Balance {money(closing)}</span></p>
       </div>
     </section>
   );

@@ -68,7 +68,7 @@ export default function FinanceAccounts() {
   return (
     <FinancePage
       title="Accounts."
-      lede="Every place the company keeps money, its colour, opening balance on 1 November 2026, and what it holds now."
+      lede="Every place the company keeps money, its colour, what it started with, and what it holds now."
       path="/app/finance/accounts"
       actions={
         <div className="flex gap-2">
@@ -88,7 +88,7 @@ export default function FinanceAccounts() {
             <div className="flex items-baseline justify-between gap-2"><h2 className="text-[15px] font-bold">{a.name}</h2><span className="text-sm text-ink-soft">{KINDS[a.kind] ?? a.kind}{a.active ? "" : ", hidden"}</span></div>
             <p className={`display num mt-1.5 text-2xl ${(balances[a.id] ?? 0) < 0 ? "text-signal" : ""}`}>{(balances[a.id] ?? 0).toLocaleString("en-GB")}</p>
             <p className="mt-1 text-sm text-ink-soft">Opened with {Number(a.opening_balance_ugx).toLocaleString("en-GB")} on {dayLabel(a.opening_date)}{a.account_number ? `, no. ${a.account_number}` : ""}</p>
-            <div className="mt-3 flex flex-wrap gap-2"><Link className="tab-btn focus-ring" to={`/app/finance/cashbook?account=${a.id}`}>See its entries</Link><button type="button" className="tab-btn focus-ring" onClick={() => setForm({ id: a.id, name: a.name, kind: a.kind, color: a.color, opening: String(a.opening_balance_ugx ?? 0), openingDate: a.opening_date, number: a.account_number ?? "", active: a.active })}>Edit</button></div>
+            <div className="mt-3 flex flex-wrap gap-2"><Link className="tab-btn focus-ring" to={`/app/finance/cashbook?account=${a.id}`}>See its entries</Link><Link className="tab-btn focus-ring" to={`/app/finance/cashbook?account=${a.id}&balances=1`}>Set balance</Link><button type="button" className="tab-btn focus-ring" onClick={() => setForm({ id: a.id, name: a.name, kind: a.kind, color: a.color, opening: String(a.opening_balance_ugx ?? 0), openingDate: a.opening_date, number: a.account_number ?? "", active: a.active })}>Edit</button></div>
           </div>
         ))}
       </div>
