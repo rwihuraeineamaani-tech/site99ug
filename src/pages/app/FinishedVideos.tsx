@@ -124,7 +124,7 @@ export default function FinishedVideos() {
         </section>
       ) : (
         <section className="surface p-5 md:p-6"><h2 className="text-lg font-extrabold tracking-tight">The rules</h2>
-          <ul className="mt-3 max-w-prose list-disc space-y-2 pl-5 text-[15px]"><li>Keep the original in Google Drive. The system does not copy it there for you.</li><li>Videos: MP4 or MOV, up to 2 GB.</li>{pics && <li>Designs and photos: JPG, PNG, WebP or PDF. A carousel takes up to 20, in order.</li>}<li>If the internet drops, the upload carries on when it is back. Keep the page open.</li><li>The client can see it, comment and download it until it is deleted. On a video, a comment lands on the exact second.</li><li>30 days after posting the file is deleted. The post, comments and numbers stay.</li></ul>
+          <ul className="mt-3 max-w-prose list-disc space-y-2 pl-5 text-[15px]"><li>Keep the original in Google Drive. The system does not copy it there for you.</li><li>Videos: MP4 or MOV, up to 2 GB.</li>{pics && <li>Designs and photos: JPG, PNG, iPhone HEIC, WebP or PDF. A carousel takes up to 20, in order.</li>}<li>If the internet drops, the upload carries on when it is back. Keep the page open.</li><li>The client can see it, comment and download it until it is deleted. On a video, a comment lands on the exact second.</li><li>30 days after posting the file is deleted. The post, comments and numbers stay.</li></ul>
         </section>
       )}
       </>}

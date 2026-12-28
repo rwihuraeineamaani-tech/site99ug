@@ -1,3 +1,4 @@
+import { readable } from "@/lib/heic";
 import { useSyncExternalStore } from "react";
 import { VIDEO_BUCKET, MAX_SLIDES, checkPicture, checkVideo, saveVideo } from "@/lib/contentVideos";
 import { uploadPieces } from "@/lib/videoUpload";
@@ -19,21 +20,24 @@ export async function startUpload(itemId: string, title: string, given: File | F
   if (!f) return false;
   if (!still && files.length > 1) throw new Error("Choose one video.");
   if (files.length > MAX_SLIDES) throw new Error(`Choose up to ${MAX_SLIDES} pictures.`);
-  const types = files.map((x) => { const ok = (still ? checkPicture : checkVideo)(x); if ("problem" in ok) throw new Error(ok.problem); return ok.type; });
+  files.forEach((x) => { const ok = (still ? checkPicture : checkVideo)(x); if ("problem" in ok) throw new Error(ok.problem); });
   if (list.some((u) => u.itemId === itemId && (u.state === "sending" || u.state === "waiting"))) throw new Error("Something is already going up for this post.");
   list = [...list.filter((u) => u.itemId !== itemId), { itemId, title, file: files.length > 1 ? `${files.length} pictures` : f.name, pct: 0, state: "sending" }];
   subs.forEach((x) => x());
   const stop = new AbortController(); stops.set(itemId, stop);
   addEventListener("beforeunload", warn);
   try {
-    const total = files.reduce((n, x) => n + x.size, 0), paths: string[] = [];
-    let before = 0;
-    for (const [n, x] of files.entries()) {
+    const paths: string[] = [];
+    let size = 0;
+    for (const [n, raw] of files.entries()) {
+      const x = still ? await readable(raw) : raw, kind = (still ? checkPicture : checkVideo)(x);
+      if (stop.signal.aborted) throw new DOMException("Stopped", "AbortError");
+      if ("problem" in kind) throw new Error(kind.problem);
       const path = `${itemId}/${crypto.randomUUID()}.${x.name.split(".").pop()?.toLowerCase()}`;
-      await uploadPieces({ file: x, bucket: VIDEO_BUCKET, path, type: types[n], signal: stop.signal, onProgress: (a) => set(itemId, { pct: Math.round(((before + a) / total) * 100) }), onWaiting: (w) => set(itemId, { state: w ? "waiting" : "sending" }) });
-      paths.push(path); before += x.size;
+      await uploadPieces({ file: x, bucket: VIDEO_BUCKET, path, type: kind.type, signal: stop.signal, onProgress: (a) => set(itemId, { pct: Math.round(((n + a / x.size) / files.length) * 100) }), onWaiting: (w) => set(itemId, { state: w ? "waiting" : "sending" }) });
+      paths.push(path); size += x.size;
     }
-    await saveVideo({ content_item_id: itemId, path: paths[0], file_name: f.name.slice(0, 200), size_bytes: total, ...(paths.length > 1 ? { pages: paths.slice(1) } : {}) });
+    await saveVideo({ content_item_id: itemId, path: paths[0], file_name: f.name.slice(0, 200), size_bytes: size, ...(paths.length > 1 ? { pages: paths.slice(1) } : {}) });
     set(itemId, { pct: 100, state: "done" });
     window.dispatchEvent(new CustomEvent(UPLOADED, { detail: itemId }));
     setTimeout(() => { if (list.find((u) => u.itemId === itemId)?.state === "done") set(itemId, null); }, 6000);

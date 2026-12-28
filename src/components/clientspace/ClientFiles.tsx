@@ -1,3 +1,4 @@
+import { readable } from "@/lib/heic";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Trash2, Upload } from "lucide-react";
@@ -39,7 +40,9 @@ export default function ClientFiles({ residentId, staff = false }: { residentId:
 
   const upload = async (list: FileList) => {
     setBusy(true);
-    for (const f of Array.from(list)) {
+    for (const raw of Array.from(list)) {
+      const f = await readable(raw).catch((x: Error) => { toast.error(x.message); return null; });
+      if (!f) continue;
       const path = `${residentId}/files/${cat}-${Date.now()}-${f.name.replace(/[^\w.-]/g, "_")}`;
       const up = await supabase.storage.from("resident-files").upload(path, f);
       if (up.error) { toast.error(up.error.message); continue; }

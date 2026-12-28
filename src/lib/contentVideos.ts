@@ -19,7 +19,7 @@ export type VideoComment = { id: string; video_id: string; at_seconds: number; b
 export const VIDEO_BUCKET = "content-videos";
 export const KEEP_DAYS = 30;
 export const MAX_VIDEO_GB = 2;
-const PICTURES: Record<string, string> = { jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", webp: "image/webp", pdf: "application/pdf" };
+const PICTURES: Record<string, string> = { jpg: "image/jpeg", jpeg: "image/jpeg", heic: "image/jpeg", heif: "image/jpeg", png: "image/png", webp: "image/webp", pdf: "application/pdf" };
 export const MAX_SLIDES = 20;
 /** True when a stored file is a picture or a PDF, not a video. */
 export const isStill = (path: string) => (path.split(".").pop()?.toLowerCase() ?? "") in PICTURES;
@@ -46,7 +46,7 @@ export function checkVideo(f: { name: string; size: number }): { type: string } 
 /** The type we store a picture as, or why it cannot be used. */
 export function checkPicture(f: { name: string; size: number }): { type: string } | { problem: string } {
   const type = PICTURES[f.name.split(".").pop()?.toLowerCase() ?? ""];
-  if (!type) return { problem: `${f.name}: use a JPG, PNG, WebP or PDF.` };
+  if (!type) return { problem: `${f.name}: use a JPG, PNG, HEIC, WebP or PDF.` };
   if (!f.size) return { problem: `${f.name} is empty.` };
   if (f.size > 50 * 1024 ** 2) return { problem: `${f.name} is over 50 MB. Export a smaller one.` };
   return { type };

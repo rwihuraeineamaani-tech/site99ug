@@ -1,3 +1,4 @@
+import { isHeic } from "@/lib/heic";
 import { APP_VERSION } from "@/lib/version";
 import { useEffect, useState } from "react";
 import StaffFileForm from "@/components/people/StaffFileForm";
@@ -71,7 +72,7 @@ export default function Settings() {
   const [sendingPhoto, setSendingPhoto] = useState(false);
   const changePhoto = async (f?: File) => {
     if (!f || !userId) return;
-    if (!f.type.startsWith("image/")) return toast.error("Choose a picture.");
+    if (!f.type.startsWith("image/") && !isHeic(f)) return toast.error("Choose a picture.");
     if (f.size > 10_000_000) return toast.error("That picture is over 10 MB. Choose a smaller one.");
     setSendingPhoto(true);
     try {
@@ -299,7 +300,7 @@ export default function Settings() {
             <label className="group relative shrink-0 cursor-pointer rounded-full focus-within:outline focus-within:outline-2 focus-within:outline-offset-4 focus-within:outline-white">
               <Avatar name={shown} photo={photo} className={cn("h-[76px] w-[76px] text-2xl ring-2 ring-white/25 md:h-24 md:w-24 md:text-3xl", sendingPhoto && "opacity-50")} />
               <span className="round absolute -bottom-1 -right-1 grid h-9 w-9 place-items-center rounded-full bg-white text-[#17171b]"><Camera className="h-[18px] w-[18px]" aria-hidden /></span>
-              <input type="file" accept="image/*" className="sr-only" aria-label={photo ? "Change your photo" : "Add your photo"} disabled={sendingPhoto} onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; changePhoto(f); }} />
+              <input type="file" accept="image/*,.heic,.heif" className="sr-only" aria-label={photo ? "Change your photo" : "Add your photo"} disabled={sendingPhoto} onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; changePhoto(f); }} />
             </label>
             <div className="min-w-0 flex-1">
               <h2 className="text-[22px] font-extrabold leading-tight tracking-tight md:text-3xl">{shown}</h2>

@@ -1,3 +1,4 @@
+import { readable } from "@/lib/heic";
 import { useEffect, useMemo, useState } from "react";
 import Seo from "@/components/Seo";
 import { supabase } from "@/integrations/supabase/client";
@@ -74,9 +75,10 @@ export default function EventsAdmin() {
   const [results, setResults] = useState<any[]>([]);
   const [searching, setSearching] = useState(false);
 
-  const uploadImage = async (file: File): Promise<string | null> => {
+  const uploadImage = async (raw: File): Promise<string | null> => {
     setUploading(true);
     try {
+      const file = await readable(raw);
       const ext = file.name.split(".").pop();
       const path = `events/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
       const { error } = await supabase.storage.from("project-images").upload(path, file, { contentType: file.type, upsert: false });
@@ -529,7 +531,7 @@ export default function EventsAdmin() {
                 ))}
                 <div className="border border-border rounded p-3 space-y-2">
                   <label className="mono text-[10px] uppercase tracking-[0.3em] text-muted-foreground block">Poster (shown clean, no fade, prefer portrait)</label>
-                  <input type="file" accept="image/*" onChange={(e) => { const f = e.target.files?.[0]; if (f) uploadPoster(f); }} className="text-sm" />
+                  <input type="file" accept="image/*,.heic,.heif" onChange={(e) => { const f = e.target.files?.[0]; if (f) uploadPoster(f); }} className="text-sm" />
                   {form.poster_url && (
                     <div className="flex items-center gap-3">
                       <img src={form.poster_url} alt="poster" className="h-24 w-16 object-cover rounded" />
@@ -540,7 +542,7 @@ export default function EventsAdmin() {
                 </div>
                 <div className="border border-border rounded p-3 space-y-2">
                   <label className="mono text-[10px] uppercase tracking-[0.3em] text-muted-foreground block">Cover image (atmospheric backdrop with fade, used when no poster)</label>
-                  <input type="file" accept="image/*" onChange={(e) => { const f = e.target.files?.[0]; if (f) uploadCover(f); }} className="text-sm" />
+                  <input type="file" accept="image/*,.heic,.heif" onChange={(e) => { const f = e.target.files?.[0]; if (f) uploadCover(f); }} className="text-sm" />
                   {form.cover_url && (
                     <div className="flex items-center gap-3">
                       <img src={form.cover_url} alt="cover" className="h-16 w-24 object-cover rounded" />
@@ -578,7 +580,7 @@ export default function EventsAdmin() {
 
                 <div className="border border-border rounded p-3 space-y-2">
                   <label className="mono text-[10px] uppercase tracking-[0.3em] text-muted-foreground block">Gallery</label>
-                  <input type="file" accept="image/*" multiple onChange={(e) => e.target.files && uploadGallery(e.target.files)} className="text-sm" />
+                  <input type="file" accept="image/*,.heic,.heif" multiple onChange={(e) => e.target.files && uploadGallery(e.target.files)} className="text-sm" />
                   {form.gallery?.length ? (
                     <div className="grid grid-cols-4 gap-2 mt-2">
                       {form.gallery.map((u: string, i: number) => (

@@ -69,7 +69,7 @@ export default function CutRoom({ itemId, title, postedAt, driveUrl, sentDirect,
   const choose = (l?: FileList | null) => { const f = [...(l ?? [])]; if (f.length) startUpload(itemId, title, f, photo).catch((e) => toast.error((e as Error).message)); };
   const uploader = canUpload && videos !== null && (
     <>
-      <input ref={input} type="file" multiple={slides} accept={photo ? "image/jpeg,image/png,image/webp,application/pdf" : "video/mp4,video/quicktime,video/webm,.mp4,.mov,.m4v,.webm"} className="sr-only" tabIndex={-1} aria-label={photo ? "Choose the pictures" : "Choose the video"} onChange={(e) => { choose(e.target.files); e.target.value = ""; }} />
+      <input ref={input} type="file" multiple={slides} accept={photo ? "image/jpeg,image/png,image/webp,application/pdf,.heic,.heif" : "video/mp4,video/quicktime,video/webm,.mp4,.mov,.m4v,.webm"} className="sr-only" tabIndex={-1} aria-label={photo ? "Choose the pictures" : "Choose the video"} onChange={(e) => { choose(e.target.files); e.target.value = ""; }} />
       <button type="button" onClick={() => input.current?.click()} disabled={!!up && up.state !== "failed"} className="tab-btn focus-ring"><Upload className="h-4 w-4" aria-hidden />{up && up.state !== "failed" && up.state !== "done" ? `Uploading ${up.pct}%` : watch ? "Upload a new version" : slides ? "Upload the pictures" : photo ? "Upload the design" : "Upload the video"}</button>
     </>
   );

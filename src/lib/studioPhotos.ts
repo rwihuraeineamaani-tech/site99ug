@@ -1,3 +1,4 @@
+import { readable } from "@/lib/heic";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 
@@ -12,7 +13,8 @@ export function usePhotos(paths: (string | null | undefined)[]) {
   return data ?? {};
 }
 /** Phone pictures are huge. This keeps the longest side to 1200 pixels. */
-async function shrink(file: File, max = 1200): Promise<Blob> {
+async function shrink(raw: File, max = 1200): Promise<Blob> {
+  const file = await readable(raw);
   const pic = await createImageBitmap(file, { imageOrientation: "from-image" }).catch(() => { throw new Error("That picture could not be read. Try a JPG or PNG."); });
   const k = Math.min(1, max / Math.max(pic.width, pic.height)), c = document.createElement("canvas");
   c.width = Math.round(pic.width * k); c.height = Math.round(pic.height * k);

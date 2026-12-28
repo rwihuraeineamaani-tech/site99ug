@@ -1,3 +1,4 @@
+import { readable } from "@/lib/heic";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
@@ -385,11 +386,11 @@ export default function BrandGuidelines({
               <input
                 ref={logoRef}
                 type="file"
-                accept="image/*,.svg,.ai,.eps,.pdf"
+                accept="image/*,.heic,.heif,.svg,.ai,.eps,.pdf"
                 className="text-xs mt-1 block"
                 onChange={(e) => {
                   const f = e.target.files?.[0];
-                  if (f) uploadLogo(f);
+                  if (f) void readable(f).then(uploadLogo, (x: Error) => toast.error(x.message));
                 }}
               />
             </div>

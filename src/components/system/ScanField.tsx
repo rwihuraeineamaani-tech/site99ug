@@ -1,3 +1,4 @@
+import { readable } from "@/lib/heic";
 import { useRef } from "react";
 import { FileText, ScanLine, X } from "lucide-react";
 import { toast } from "sonner";
@@ -19,7 +20,7 @@ export async function scanFile(o: { title: string; kind: "paper" | "receipt"; na
 
 /** True when the file is one we accept; says why when it is not. */
 export function fileOk(f: File, word: boolean) {
-  const ok = word ? /\.(pdf|jpe?g|png|webp|heic|docx?)$/i : /\.(pdf|jpe?g|png|webp|heic)$/i;
+  const ok = word ? /\.(pdf|jpe?g|png|webp|hei[cf]|docx?)$/i : /\.(pdf|jpe?g|png|webp|hei[cf])$/i;
   if (!ok.test(f.name)) {
     toast.error(word ? "Use a PDF, a photo or a Word file." : "Use a PDF or a photo.");
     return false;
@@ -71,11 +72,11 @@ export default function ScanField({
         type="file"
         className="hidden"
         aria-label={`Choose a file: ${label}`}
-        accept={word ? ".pdf,image/*,.doc,.docx" : ".pdf,image/*"}
+        accept={word ? ".pdf,image/*,.heic,.heif,.doc,.docx" : ".pdf,image/*,.heic,.heif"}
         onChange={(e) => {
           const f = e.target.files?.[0];
           e.target.value = "";
-          if (f && fileOk(f, word)) onChange(f);
+          if (f && fileOk(f, word)) void readable(f).then(onChange, (x: Error) => toast.error(x.message));
         }}
       />
       {file && (

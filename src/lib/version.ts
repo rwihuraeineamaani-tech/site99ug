@@ -3,6 +3,15 @@ export type Release = { version: string; date: string; title: string; notes: str
 
 export const RELEASES: Release[] = [
   {
+    version: "3.4.9",
+    date: "2026-12-28",
+    title: "iPhone photos work everywhere",
+    notes: [
+      "You can choose iPhone HEIC photos anywhere the system takes a picture: profile photos, talent, equipment, receipts, scans, logos and files.",
+      "Each one is saved as a JPG, so everyone can open it on any phone or computer.",
+    ],
+  },
+  {
     version: "3.4.8",
     date: "2026-12-28",
     title: "Posters, carousels and photos get their own steps",

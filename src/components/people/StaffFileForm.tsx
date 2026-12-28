@@ -1,3 +1,4 @@
+import { readable } from "@/lib/heic";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { SECTIONS, EMPLOYMENT, DOC_KINDS, completeness, statusLabel, loadFile, saveRow, uploadDoc, openDoc, requiredDocs, type Row, type FieldDef } from "@/lib/staffProfile";
@@ -62,7 +63,7 @@ export default function StaffFileForm({ userId, mode, canSeePrivate = true, canE
 
   const onUpload = async (file?: File) => {
     if (!file) return;
-    try { await uploadDoc(userId, docKind, file); toast.success("Uploaded"); load(); } catch (e) { toast.error((e as Error).message); }
+    try { await uploadDoc(userId, docKind, await readable(file)); toast.success("Uploaded"); load(); } catch (e) { toast.error((e as Error).message); }
   };
   const removeDoc = async (id: string, path: string) => {
     if (!confirm("Remove this document?")) return;

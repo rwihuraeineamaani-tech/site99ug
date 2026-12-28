@@ -1,3 +1,4 @@
+import { readable } from "@/lib/heic";
 import { Who } from "@/components/people/Who";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
@@ -290,12 +291,12 @@ export default function ResidentRecordPage() {
                 <input
                   ref={fileRef}
                   type="file"
-                  accept="image/*"
+                  accept="image/*,.heic,.heif"
                   disabled={busy}
                   className="sr-only"
                   onChange={(e) => {
                     const f = e.target.files?.[0];
-                    if (f) uploadLogo(f);
+                    if (f) void readable(f).then(uploadLogo, (x: Error) => toast.error(x.message));
                   }}
                 />
               </label>

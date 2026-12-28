@@ -1,3 +1,5 @@
+import { toast } from "sonner";
+import { readable } from "@/lib/heic";
 import { useRef, useState } from "react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { fileOk, scanFile } from "@/components/system/ScanField";
@@ -55,11 +57,11 @@ export default function AttachFile({
         type="file"
         className="hidden"
         aria-label={`${text}: choose a file`}
-        accept={kind === "paper" ? ".pdf,image/*,.doc,.docx" : ".pdf,image/*"}
+        accept={kind === "paper" ? ".pdf,image/*,.heic,.heif,.doc,.docx" : ".pdf,image/*,.heic,.heif"}
         onChange={(e) => {
           const f = e.target.files?.[0];
           e.target.value = "";
-          if (f && fileOk(f, kind === "paper")) send(f);
+          if (f && fileOk(f, kind === "paper")) void readable(f).then(send, (x: Error) => toast.error(x.message));
         }}
       />
     </>

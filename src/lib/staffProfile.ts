@@ -1,3 +1,4 @@
+import { readable } from "@/lib/heic";
 import { supabase } from "@/integrations/supabase/client";
 
 /* Ugandan-standard staff file, with a foreign-national path. */
@@ -191,7 +192,8 @@ export async function openDoc(path: string) {
   window.open(data.signedUrl, "_blank", "noopener");
 }
 
-export async function uploadAvatar(uid: string, file: File) {
+export async function uploadAvatar(uid: string, raw: File) {
+  const file = await readable(raw);
   const path = `${uid}/avatar-${Date.now()}.${file.name.split(".").pop() || "jpg"}`;
   const up = await supabase.storage.from("staff-docs").upload(path, file, { upsert: true });
   if (up.error) throw up.error;

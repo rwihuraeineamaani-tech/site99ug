@@ -124,7 +124,7 @@ export default function VideoPanel({ itemId, title, postedAt, still = false, can
 
       {canUpload && (
         <div className="mt-3">
-          <input ref={input} type="file" multiple={still} accept={still ? "image/jpeg,image/png,image/webp,application/pdf" : "video/mp4,video/quicktime,video/webm,.mp4,.mov,.m4v,.webm"} className="hidden" aria-label="Choose the finished file" onChange={(e) => { const f = [...(e.target.files ?? [])]; e.target.value = ""; if (f.length) startUpload(itemId, title, f, still).catch((x) => toast.error((x as Error).message)); }} />
+          <input ref={input} type="file" multiple={still} accept={still ? "image/jpeg,image/png,image/webp,application/pdf,.heic,.heif" : "video/mp4,video/quicktime,video/webm,.mp4,.mov,.m4v,.webm"} className="hidden" aria-label="Choose the finished file" onChange={(e) => { const f = [...(e.target.files ?? [])]; e.target.value = ""; if (f.length) startUpload(itemId, title, f, still).catch((x) => toast.error((x as Error).message)); }} />
           {up ? (
             <div role="status">
               <div className="flex justify-between gap-3 text-sm"><span className="min-w-0 truncate">{up.state === "waiting" ? "Waiting for the internet. It carries on by itself." : `Uploading ${up.file}`}</span><span className="num font-bold">{up.pct}%</span></div>
@@ -134,7 +134,7 @@ export default function VideoPanel({ itemId, title, postedAt, still = false, can
           ) : (
             <Button type="button" variant={current ? "outline" : "default"} className="min-h-12 w-full" onClick={() => input.current?.click()}><Upload className="h-4 w-4" aria-hidden /> {current ? "Upload a new version" : still ? "Upload the pictures" : "Upload the finished video"}</Button>
           )}
-          <p className="mt-2 text-sm text-ink-soft">{still ? "JPG, PNG, WebP or PDF, up to 20 in order." : "MP4 or MOV, up to 2 GB."} Keep the original in Google Drive.</p>
+          <p className="mt-2 text-sm text-ink-soft">{still ? "JPG, PNG, iPhone HEIC, WebP or PDF, up to 20 in order." : "MP4 or MOV, up to 2 GB."} Keep the original in Google Drive.</p>
         </div>
       )}
     </section>

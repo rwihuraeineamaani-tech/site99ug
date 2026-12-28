@@ -1,3 +1,4 @@
+import { readable } from "@/lib/heic";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { ArrowDown, ArrowUp, Eye, EyeOff, Trash2, Upload } from "lucide-react";
@@ -21,9 +22,11 @@ export default function SiteLogosManager() {
   useEffect(() => { load(); }, [load]);
 
   const add = async () => {
-    const file = fileRef.current?.files?.[0];
-    if (!name.trim() || !file) return toast.error("Add a name and choose a logo file.");
+    const raw = fileRef.current?.files?.[0];
+    if (!name.trim() || !raw) return toast.error("Add a name and choose a logo file.");
     setBusy(true);
+    const file = await readable(raw).catch((x: Error) => { toast.error(x.message); return null; });
+    if (!file) return setBusy(false);
     const path = `${crypto.randomUUID()}.${file.name.split(".").pop() || "png"}`;
     const up = await supabase.storage.from("site-logos").upload(path, file, { contentType: file.type });
     if (up.error) { setBusy(false); return toast.error(up.error.message); }
@@ -69,7 +72,7 @@ export default function SiteLogosManager() {
       <div className="grid gap-3 md:grid-cols-[1fr_1fr_1fr_auto] items-end">
         <label className="text-xs text-ink-soft">Name<input className={`${field} mt-2`} value={name} onChange={(e) => setName(e.target.value)} placeholder="Brand name" /></label>
         <label className="text-xs text-ink-soft">Website link (optional)<input className={`${field} mt-2`} value={link} onChange={(e) => setLink(e.target.value)} placeholder="https://" /></label>
-        <label className="text-xs text-ink-soft">Logo file<input ref={fileRef} className={`${field} mt-2`} type="file" accept="image/*" /></label>
+        <label className="text-xs text-ink-soft">Logo file<input ref={fileRef} className={`${field} mt-2`} type="file" accept="image/*,.heic,.heif" /></label>
         <Button onClick={add} disabled={busy}><Upload className="h-4 w-4" /> {busy ? "Uploading…" : "Add logo"}</Button>
       </div>
       <ul className="divide-y divide-rule border-y border-rule">

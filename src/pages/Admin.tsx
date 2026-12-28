@@ -1,3 +1,4 @@
+import { readable } from "@/lib/heic";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
@@ -123,7 +124,8 @@ function ProjectsAdmin({ userId, qc }: { userId: string | null; qc: ReturnType<t
   const [uploading, setUploading] = useState(false);
   const startNew = () => { setForm(emptyProj); setEditing(true); };
 
-  const uploadFile = async (file: File) => {
+  const uploadFile = async (raw: File) => {
+    const file = await readable(raw);
     const ext = file.name.split(".").pop();
     const path = `${userId}/${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`;
     const { error } = await supabase.storage.from("project-images").upload(path, file, { contentType: file.type, upsert: false });
@@ -249,7 +251,7 @@ function ProjectsAdmin({ userId, qc }: { userId: string | null; qc: ReturnType<t
         <div className="md:col-span-2">
           <label className={lbl}>Cover photo or video {form.youtube_url ? "(optional, YouTube will be used)" : "(used when no YouTube URL)"}</label>
           <div className="mt-2 flex flex-col items-start gap-3 sm:flex-row sm:items-center">
-            <label className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-md border border-rule bg-paper-sunken px-4 text-sm font-semibold hover:border-signal"><Upload className="h-4 w-4" /> Choose cover<input type="file" accept="image/*,video/*" onChange={handleCover} className="sr-only" /></label>
+            <label className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-md border border-rule bg-paper-sunken px-4 text-sm font-semibold hover:border-signal"><Upload className="h-4 w-4" /> Choose cover<input type="file" accept="image/*,.heic,.heif,video/*" onChange={handleCover} className="sr-only" /></label>
             {form.cover_url && (
               isVideo(form.cover_url)
                 ? <video src={form.cover_url} className="h-20 w-20 rounded-md bg-paper-sunken object-cover" muted />
@@ -263,7 +265,7 @@ function ProjectsAdmin({ userId, qc }: { userId: string | null; qc: ReturnType<t
         </div>
         <div className="md:col-span-2">
           <label className={lbl}>Gallery (images & videos)</label>
-          <label className="mt-2 inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-md border border-rule bg-paper-sunken px-4 text-sm font-semibold hover:border-signal"><Upload className="h-4 w-4" /> Add gallery files<input type="file" accept="image/*,video/*" multiple onChange={handleGallery} className="sr-only" /></label>
+          <label className="mt-2 inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-md border border-rule bg-paper-sunken px-4 text-sm font-semibold hover:border-signal"><Upload className="h-4 w-4" /> Add gallery files<input type="file" accept="image/*,.heic,.heif,video/*" multiple onChange={handleGallery} className="sr-only" /></label>
           {form.gallery_urls.length > 0 && (
             <div className="mt-3 flex flex-wrap gap-2">
               {form.gallery_urls.map((u, i) => (
@@ -370,7 +372,8 @@ function BriefsAdmin({ userId, qc }: { userId: string | null; qc: ReturnType<typ
   const [form, setForm] = useState({ resident_id: "", title: "", body: "", file_url: "" });
   const [uploading, setUploading] = useState(false);
 
-  const uploadFile = async (file: File) => {
+  const uploadFile = async (raw: File) => {
+    const file = await readable(raw);
     const ext = file.name.split(".").pop();
     const folder = form.resident_id || "shared";
     const path = `${folder}/${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`;
