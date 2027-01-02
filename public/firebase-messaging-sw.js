@@ -20,13 +20,27 @@ messaging.onBackgroundMessage((payload) => {
   return shown;
 });
 
+/* A new version of this file takes over straight away. */
+self.addEventListener('install', () => self.skipWaiting());
+self.addEventListener('activate', (event) => event.waitUntil(self.clients.claim()));
+
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
   const destination = new URL(event.notification.data?.path || '/app', self.location.origin).href;
   event.waitUntil((async () => {
     const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
     const current = windows.find((client) => client.url.startsWith(self.location.origin));
-    if (current) { await current.navigate(destination); return current.focus(); }
-    return self.clients.openWindow(destination);
+    if (!current) return self.clients.openWindow(destination);
+    await current.focus().catch(() => undefined);
+    /* Ask the open app to go there. A phone often refuses to let this file move a page by itself. */
+    const url = new URL(destination);
+    const heard = await new Promise((done) => {
+      const line = new MessageChannel();
+      line.port1.onmessage = () => done(true);
+      current.postMessage({ type: 'site99:open', path: url.pathname + url.search + url.hash }, [line.port2]);
+      setTimeout(() => done(false), 1500);
+    });
+    if (heard) return undefined;
+    return current.navigate(destination).catch(() => self.clients.openWindow(destination));
   })());
 });

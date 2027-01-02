@@ -76,7 +76,7 @@ export default function ChatThreadView({ thread, me, myName, items, all, note, i
   useEffect(() => {
     void read();
     const look = () => { if (document.visibilityState === "visible") void read(); };
-    const t = window.setInterval(look, 6000), off = onChatChanged(look);
+    const t = window.setInterval(look, 4000), off = onChatChanged(look);
     document.addEventListener("visibilitychange", look);
     return () => { window.clearInterval(t); off(); document.removeEventListener("visibilitychange", look); };
   }, [read]);

@@ -1,7 +1,7 @@
 import { Who } from "@/components/people/Who";
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { ArrowLeft, Ban, Camera, Check, ExternalLink, Link2, MoreHorizontal, RotateCcw, Trash2, X } from "lucide-react";
+import { ArrowLeft, Ban, Camera, Check, ExternalLink, Link2, MessageCircle, MoreHorizontal, RotateCcw, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
 import Seo from "@/components/Seo";
 import AppShell from "@/components/system/AppShell";
@@ -18,6 +18,7 @@ import TeamSheet from "@/components/content/TeamSheet";
 import TeamBox from "@/components/content/TeamBox";
 import { Box, Faces, Label, ink, kindWord, red, soft } from "@/components/content/bits";
 import { supabase } from "@/integrations/supabase/client";
+import { openDirectChat } from "@/lib/chat";
 import { useCanFix } from "@/hooks/useCanFix";
 import { useStudio, type Item } from "@/hooks/useStudio";
 import { refCode } from "@/lib/contentFlow";
@@ -53,7 +54,7 @@ export function PostInside({ id, embedded }: { id: string; embedded?: Embedded }
   const up = useUploads().find((u) => u.itemId === item?.id);
 
   if (!item && embedded) return <p className="py-6 text-base text-ink-soft">{s.ready ? "That post was not found." : "Loading"}</p>;
-  if (!item) return <AppShell eyebrow="Content"><Seo title="Content · Site 99" description="One piece of content." path="/app/content" noindex /><div className="surface p-6 text-center"><p className="text-base text-ink-soft">{!s.ready && !s.error ? "Loading" : s.error ? "This could not load. Check your internet." : "That post was not found, or is not yours to see."}</p>{s.ready && <Link to="/app/content" className="tab-btn focus-ring mt-4">Back to the pipeline</Link>}</div></AppShell>;
+  if (!item) return <AppShell eyebrow="Content"><Seo title="Content · Site 99" description="One piece of content." path="/app/content" noindex /><div className="surface p-6 text-center"><p className="text-base text-ink-soft">{!s.ready && !s.error ? "Loading" : s.error ? "This could not load. Check your internet." : "That post was not found, or is not yours to see."}</p>{s.error && !s.ready && <button type="button" onClick={() => void s.refresh()} className={cn(red, "mt-4")}>Try again</button>}{s.ready && <Link to="/app/content" className="tab-btn focus-ring mt-4">Back to the pipeline</Link>}</div></AppShell>;
   return <PostView embedded={embedded} key={item.id} item={item} s={s} go={go} sheet={sheet} setSheet={setSheet} reviewers={reviewers} onRemarks={onRemarks} nameOf={nameOf} uploading={!!up && (up.state === "sending" || up.state === "waiting")} />;
 }
 
@@ -92,8 +93,10 @@ function PostView({ embedded, item, s, go, sheet, setSheet, reviewers, onRemarks
   const showCut = (step >= 2 && step < 5) || !!video || !!item.edit_file_url || item.stage === "Shooting" && can("upload");
   const dates = [item.approved_at, shoot?.date ?? item.shoot_at, item.editor_done_at, item.founder_approved_at, item.posted_at, item.metrics_filled_at ?? null].map((d) => when(d ? (d.length === 10 ? `${d}T12:00:00Z` : d) : null));
   const history = [["Added", item.created_at, <Who key="a" id={item.added_by} name={nameOf(item.added_by ?? "")} />], ["Planned", item.approved_at, item.approved_by ? <Who key="p" id={item.approved_by} name={nameOf(item.approved_by)} /> : ""], [way.still ? "Photographed" : "Filmed", shoot?.date && (step > 1 || shoot.outcome === "shot") ? `${shoot.date}T12:00:00Z` : null, ""], [`${way.noun.replace(/^./, (c) => c.toUpperCase())} sent`, item.editor_done_at, ""], ["Approved", item.founder_approved_at, ""], ["Client answered", item.client_reviewed_at, item.client_review_state === "approved" ? "Yes" : item.client_review_state === "changes" ? "Asked for changes" : ""], ["Went live", item.posted_at, ""], ["Numbers in", item.metrics_filled_at ?? null, ""]].filter((x) => x[1]) as [string, string, ReactNode][];
+  /* While it is being made the brief sits right under the next step: on a phone it used to be the last thing on the page. */
+  const making = step >= 1 && step <= 3 && !off;
   const brief = (
-    <Brief item={item} canEdit={can("details")} onSaved={() => void s.refresh()} />
+    <Brief item={item} canEdit={can("details")} ask={crew.some((c) => c.user_id === s.userId) ? [a.handler, item.approved_by, item.added_by].map((u) => s.person(u)).find((p) => p && p.id !== s.userId && s.staff.some((x) => x.id === p.id)) ?? null : null} onSaved={() => void s.refresh()} />
   );
   const team = <div id="post-team" className="scroll-mt-4"><TeamBox item={item} crew={crew} person={s.person} handler={handler} canEdit={can("team") && !off} onChange={() => setSheet("team")} /></div>;
   const due = off ? null : stepDue(item, crew);
@@ -134,6 +137,7 @@ function PostView({ embedded, item, s, go, sheet, setSheet, reviewers, onRemarks
             {item.crew_notes && step < 2 && <p className="mt-2 text-[15px]">{item.crew_notes}</p>}
             {acts.length > 0 && <div className="mt-4 flex flex-wrap gap-2 max-md:hidden">{acts.map((b) => <button key={b.label} type="button" onClick={b.run} className={cn(b.look, (b.look.startsWith(soft) || mine) && "!bg-white !bg-none !text-[#17171b]", mine && b.look.startsWith(soft) && "!bg-white/20 !text-white")}>{b.label}</button>)}</div>}
           </section>
+          {making && <div className="order-2">{brief}</div>}
           {item.stage === "Handover" && !off && <Box title="Post it" className="order-2"><PostSteps item={item} video={video} today={s.today} canFinish={can("post")} onDone={() => void s.refresh()} /></Box>}
           {(item.stage === "Posted" || item.stage === "Archived") && <div className="order-2"><NumbersBox item={item} canEdit={can("numbers")} onDone={() => void s.refresh()} /></div>}
           {step === 0 && !off && <div className="order-2">{team}</div>}
@@ -144,7 +148,7 @@ function PostView({ embedded, item, s, go, sheet, setSheet, reviewers, onRemarks
         <div className="contents lg:grid lg:gap-4">
           <div className="order-4"><PostingBox item={item} apps={apps} canEdit={can("details") && !item.posted_at} today={s.today} onSaved={() => void s.refresh()} /></div>
           {step !== 0 && <div className="order-5">{team}</div>}
-          {step !== 0 && <div className="order-6">{brief}</div>}
+          {step !== 0 && !making && <div className="order-6">{brief}</div>}
           <Box title="History" className="order-7"><ol className="grid gap-2.5">{history.map(([l, d, w]) => <li key={l} className="flex items-baseline justify-between gap-3 text-[15px]"><span className="font-semibold">{l}</span><span className="text-right text-ink-soft">{w}{w ? ", " : ""}{when(d)}</span></li>)}</ol></Box>
         </div>
       </div>
@@ -154,7 +158,7 @@ function PostView({ embedded, item, s, go, sheet, setSheet, reviewers, onRemarks
       <ChangesSheet {...base} open={sheet === "changes"} editors={editors} openNotes={a.openNotes} onNote={(body) => onRemarks((l) => [...l, { at: null, body, by: nameOf(s.userId ?? ""), done: false }])} />
       <ApproveSheet {...base} open={sheet === "approve"} handler={a.handler} apps={apps} openNotes={a.openNotes} forClient={a.clientApproves && item.client_review_state !== "approved" ? client?.name ?? "The client" : null} />
       <SimpleSheet {...base} open={sheet === "shootDone"} title="The shoot is done" note={`It goes to the ${way.maker}, and is ticked off on its shoot day.`} label={`Send it to the ${way.maker}`} to={editors} words={`${mention(item)} is ${way.still ? "photographed" : "filmed"} and ready for you.`} values={{ stage: "Editing" }} done={`It is with the ${way.maker}.`} />
-      <TeamSheet item={item} crew={crew} staff={s.staff} person={s.person} phoneOn={s.phoneOn} me={s.userId} today={s.today} focus={sheet === "editor" ? "editor" : null} open={sheet === "team" || sheet === "editor"} onClose={() => setSheet(null)} onSaved={() => void s.refresh()} />
+      <TeamSheet canBrief={can("details")} item={item} crew={crew} staff={s.staff} person={s.person} phoneOn={s.phoneOn} me={s.userId} today={s.today} focus={sheet === "editor" ? "editor" : null} open={sheet === "team" || sheet === "editor"} onClose={() => setSheet(null)} onSaved={() => void s.refresh()} />
       <NamesSheet {...base} fix={!can("names")} open={sheet === "names"} clients={s.clients} projects={s.projects} />
       <Panel title="More" sub={item.title} open={sheet === "more"} onClose={() => setSheet(null)}>
         <div className="divide-y divide-rule">
@@ -191,14 +195,15 @@ function NamesSheet({ fix, item, open, onClose, onDone, clients, projects }: { f
     <button type="button" disabled={!title.trim()} className={ink} onClick={async () => { try { if (fix) { const { error } = await supabase.rpc("founder_fix_post" as never, { _id: item.id, _title: title.trim(), _type: type } as never) as { error: { message: string } | null }; if (error) throw new Error(error.message); } else await change(item.id, { title: title.trim(), content_type: type, resident_id: owner.startsWith("r:") ? owner.slice(2) : null, project_id: owner.startsWith("p:") ? owner.slice(2) : null }); toast.success("Saved."); onClose(); onDone(); } catch (e) { toast.error((e as Error).message); } }}>Save</button>
   </div></Panel>;
 }
-function Brief({ item, canEdit, onSaved }: { item: Item; canEdit: boolean; onSaved: () => void }) {
+function Brief({ item, canEdit, ask, onSaved }: { item: Item; canEdit: boolean; /** Who somebody on the team can ask when nothing is written. */ ask?: { id: string; name: string } | null; onSaved: () => void }) {
+  const go = useNavigate();
   const [open, setOpen] = useState(false), [notes, setNotes] = useState(item.notes ?? ""), [link, setLink] = useState(item.link ?? "");
   const url = webLink(item.link);
   return (
     <Box title="Brief" hint={canEdit && <button type="button" onClick={() => { setNotes(item.notes ?? ""); setLink(item.link ?? ""); setOpen((v) => !v); }} className="focus-ring min-h-9 rounded-md font-bold text-signal">{open ? "Close" : item.notes || item.link ? "Change" : "Add"}</button>}>
       {open ? <div className="grid gap-4"><Label text="What is it about?"><textarea rows={4} value={notes} onChange={(e) => setNotes(e.target.value)} className="field mt-1.5 w-full py-3 text-base font-normal text-ink [field-sizing:content]" /></Label><Label text="A link to follow or copy" hint={link && !webLink(link) ? "That is not a web link yet." : undefined}><input inputMode="url" value={link} onChange={(e) => setLink(e.target.value)} placeholder="https://" className="field mt-1.5 min-h-12 w-full text-base font-normal text-ink" /></Label>
         <button type="button" disabled={!!link.trim() && !webLink(link)} className={ink} onClick={async () => { try { await change(item.id, { notes: notes.trim() || null, link: webLink(link) }); toast.success("Saved."); setOpen(false); onSaved(); } catch (e) { toast.error((e as Error).message); } }}>Save</button></div>
-        : <><p className="whitespace-pre-wrap break-words text-base">{item.notes || <span className="text-[15px] text-ink-soft">No brief yet.</span>}</p>{url && <a href={url} target="_blank" rel="noopener noreferrer" className="tab-btn focus-ring mt-3"><ExternalLink className="h-4 w-4" aria-hidden />Open the example</a>}</>}
+        : <><p className="whitespace-pre-wrap break-words text-base">{item.notes || <span className="text-[15px] text-ink-soft">Nobody has written what to do yet.</span>}</p>{!item.notes && !url && ask && <button type="button" onClick={async () => { try { go(`/app/chat/${await openDirectChat(ask.id)}`); } catch { toast.error("That chat could not open."); } }} className="tab-btn focus-ring mt-3 !min-h-12 !text-base"><MessageCircle className="h-5 w-5" aria-hidden />Ask {ask.name.split(" ")[0]}</button>}{url && <a href={url} target="_blank" rel="noopener noreferrer" className="tab-btn focus-ring mt-3"><ExternalLink className="h-4 w-4" aria-hidden />Open the example</a>}</>}
     </Box>
   );
 }

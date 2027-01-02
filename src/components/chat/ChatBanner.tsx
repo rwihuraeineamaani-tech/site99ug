@@ -43,7 +43,7 @@ export default function ChatBanner({ userId, base }: { userId: string; base: str
   useEffect(() => {
     /* A signal also covers edits and deletes, so open lists refresh even when nothing is new. */
     const nudge = () => { chatChanged(); void look(); };
-    const leave = joinInbox(userId, nudge), t = window.setInterval(() => { if (document.visibilityState === "visible") void look(); }, 20000);
+    const leave = joinInbox(userId, nudge), t = window.setInterval(() => { if (document.visibilityState === "visible") void look(); }, 10000);
     window.addEventListener("site99:chat-alert", nudge);
     return () => { leave(); window.clearInterval(t); window.removeEventListener("site99:chat-alert", nudge); };
   }, [userId, look]);

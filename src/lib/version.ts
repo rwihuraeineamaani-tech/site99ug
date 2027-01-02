@@ -3,6 +3,20 @@ export type Release = { version: string; date: string; title: string; notes: str
 
 export const RELEASES: Release[] = [
   {
+    version: "3.6.1",
+    date: "2027-01-02",
+    title: "Faster alerts, and work that opens",
+    notes: [
+      "Phone alerts for chat messages go out at once. They used to wait for the next full minute.",
+      "Chat catches up the moment you come back to the app or your internet returns.",
+      "Pressing a phone alert now takes you to that message or post when the app is already open.",
+      "Open your work and the brief is right under the next step. On phones it used to be at the very bottom.",
+      "Giving somebody work now asks what they should do. If nothing is written, they can press Ask.",
+      "Open in Approvals goes to the post itself, not the whole list.",
+      "If a post cannot load, there is a Try again button.",
+    ],
+  },
+  {
     version: "3.6.0",
     date: "2027-01-02",
     title: "Months and Weeks in the calendar",

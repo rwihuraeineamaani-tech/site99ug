@@ -38,12 +38,11 @@ async function load() {
   if (items.error) throw new Error(items.error.message);
   const vids = (videos.data as unknown as Video[]) ?? [];
   const live = vids.filter((v) => !v.deleted_at);
-  const open = live.length ? await supabase.from("content_video_comments").select("video_id").is("done_at", null).in("video_id", live.map((v) => v.id)) : { data: [] };
+  const members = (team.data as unknown as { user_id: string; display_name: string | null; email: string; title: string | null; avatar_url: string | null }[]) ?? [];
+  const [open, photos] = await Promise.all([live.length ? supabase.from("content_video_comments").select("video_id").is("done_at", null).in("video_id", live.map((v) => v.id)) : { data: [] }, avatarUrls(members.map((m) => m.avatar_url ?? "").filter(Boolean)).catch(() => new Map<string, string>())]);
   const perVideo = new Map<string, number>();
   ((open.data as { video_id: string }[]) ?? []).forEach((c) => perVideo.set(c.video_id, (perVideo.get(c.video_id) ?? 0) + 1));
   const gate = new Map(((gates.data as { id: string; client_approves_content: boolean | null }[]) ?? []).map((r) => [r.id, !!r.client_approves_content]));
-  const members = (team.data as unknown as { user_id: string; display_name: string | null; email: string; title: string | null; avatar_url: string | null }[]) ?? [];
-  const photos = await avatarUrls(members.map((m) => m.avatar_url ?? "").filter(Boolean)).catch(() => new Map<string, string>());
   const byItem: Record<string, CrewRow[]> = {};
   ((crew.data as CrewRow[]) ?? []).forEach((c) => { (byItem[c.content_id] ??= []).push(c); });
   const shoot: Record<string, ShootLink> = {};

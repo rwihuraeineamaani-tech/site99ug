@@ -1,9 +1,9 @@
 import { supabase } from "@/integrations/supabase/client";
 import { pingInbox } from "@/lib/chatLive";
+import { pushNow } from "@/lib/pushNow";
 import { CREW_ROLES } from "@/lib/contentFlow";
 
-/** Sends waiting phone alerts now, instead of at the next minute. If it fails, the minute run still sends them. */
-export const pushNow = () => { void supabase.functions.invoke("send-push", { body: {} }).catch(() => undefined); };
+export { pushNow };
 const told = (ids: unknown) => { pushNow(); ((ids as string[] | null) ?? []).forEach((id) => void pingInbox(id)); return ((ids as string[] | null) ?? []).length; };
 
 /** One job being changed. `id` is empty until it is saved. */

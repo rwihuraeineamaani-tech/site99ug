@@ -69,14 +69,16 @@ export type DecidedItem = {
   to?: string;
 };
 
+/** False when this person's role cannot open a page, so no button ever leads back to the dashboard. */
+export const canOpenPage = (to: string, d: { finance: boolean; legal: boolean; sales: boolean }) => (/^\/app\/finance(?!\/(requests|production-fund))/.test(to) ? d.finance : /^\/app\/legal/.test(to) ? d.legal : /^\/app\/sales/.test(to) ? d.sales : true);
 /** Where each kind of record lives, so "Open" takes you to the real thing. */
-export function routeForEntity(entityType: string): string {
+export function routeForEntity(entityType: string, id?: string | null): string {
   switch (entityType) {
     case "cash_request": return "/app/finance/requests";
     case "loan": return "/app/finance/loans";
     case "payment_line": case "payment_run": return "/app/finance/monthly";
     case "invoice": return "/app/finance/invoices";
-    case "content_item": return "/app/content";
+    case "content_item": return id ? `/app/content/${id}` : "/app/content";
     case "sales_offer": case "sales_opportunity": return "/app/sales";
     case "contract": case "contracts": case "resident_contract": return "/app/legal/contracts";
     case "strategy_maps": case "strategy_map_versions": case "client_goals": case "client_targets": case "client_plans":
@@ -174,7 +176,7 @@ export async function loadApprovals(ctx: ApprovalContext): Promise<{ items: Appr
       waitingOn: t.assigned_role ? String(t.assigned_role).replace(/_/g, " ") : "assigned person",
       mine,
       since: t.created_at,
-      to: routeForEntity(i.entity_type),
+      to: routeForEntity(i.entity_type, i.entity_id),
       actions: mine ? [
         { label: "Approve", run: () => decideRuntimeTask(t.id, "approved") },
         { label: "Send back", ghost: true, ask: "What should change?", run: (note) => decideRuntimeTask(t.id, "changes_requested", note) },
@@ -387,7 +389,7 @@ export async function loadApprovals(ctx: ApprovalContext): Promise<{ items: Appr
       waitingOn: "Founder",
       mine: ctx.isFounder,
       since: c.updated_at,
-      to: "/app/content",
+      to: `/app/content/${c.ref_no}`,
       actions: ctx.isFounder
         ? [
             {
@@ -478,9 +480,9 @@ export async function loadApprovals(ctx: ApprovalContext): Promise<{ items: Appr
     changes_requested: ["Sent back", "stop"],
     cancelled: ["Cancelled", "neutral"],
   };
-  ((finished ?? []) as { id: string; title: string; entity_type: string; status: string; completed_at: string | null; updated_at: string }[]).forEach((f) => {
+  ((finished ?? []) as { id: string; title: string; entity_type: string; entity_id: string | null; status: string; completed_at: string | null; updated_at: string }[]).forEach((f) => {
     const [outcome, tone] = OUTCOME[f.status] ?? ["Closed", "neutral"];
-    decided.push({ id: `wf-${f.id}`, kind: "workflow", title: f.title, outcome, tone, when: f.completed_at ?? f.updated_at, to: routeForEntity(f.entity_type) });
+    decided.push({ id: `wf-${f.id}`, kind: "workflow", title: f.title, outcome, tone, when: f.completed_at ?? f.updated_at, to: routeForEntity(f.entity_type, f.entity_id) });
   });
   const seen = new Set<string>();
   const uniqueDecided = decided.filter((d) => (seen.has(d.id) ? false : (seen.add(d.id), true)));

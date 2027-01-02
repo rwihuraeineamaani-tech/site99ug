@@ -10,8 +10,19 @@ export const chatChanged = () => window.dispatchEvent(new Event(CHAT_CHANGED));
 export function onChatChanged(fn: () => void) { window.addEventListener(CHAT_CHANGED, fn); return () => window.removeEventListener(CHAT_CHANGED, fn); }
 
 export function joinInbox(userId: string, fn: () => void) {
-  const c = supabase.channel(`chat-inbox:${userId}`).on("broadcast", { event: "ping" }, fn).subscribe();
-  return () => { void supabase.removeChannel(c); };
+  const join = () => supabase.channel(`chat-inbox:${userId}`).on("broadcast", { event: "ping" }, fn).subscribe();
+  let c = join(), busy = false;
+  /* A phone cuts the live line when the app goes to the back or the network drops. Coming back looks at once, and mends the line. */
+  const back = async () => {
+    if (document.visibilityState !== "visible") return;
+    fn();
+    if (busy || c.state === "joined" || c.state === "joining") return;
+    busy = true;
+    try { await supabase.removeChannel(c); c = join(); } finally { busy = false; }
+  };
+  const wake = () => void back();
+  document.addEventListener("visibilitychange", wake); window.addEventListener("online", wake); window.addEventListener("pageshow", wake);
+  return () => { document.removeEventListener("visibilitychange", wake); window.removeEventListener("online", wake); window.removeEventListener("pageshow", wake); busy = true; void supabase.removeChannel(c); };
 }
 export async function pingInbox(userId: string) {
   if (!userId) return;

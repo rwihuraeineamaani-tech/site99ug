@@ -14,6 +14,7 @@ import {
   waitingFor,
   type ApprovalItem,
   type DecidedItem,
+  canOpenPage,
 } from "@/lib/approvals";
 
 function Row({ item, onDone }: { item: ApprovalItem; onDone: () => void }) {
@@ -79,7 +80,7 @@ function Row({ item, onDone }: { item: ApprovalItem; onDone: () => void }) {
 }
 
 export default function Approvals() {
-  const { userId, has, roles, canApproveStrategy, canSeeFinance, loading: rolesLoading } = useMyRoles();
+  const { userId, has, roles, canApproveStrategy, canSeeFinance, departments, loading: rolesLoading } = useMyRoles();
   const isFounder = has("admin", "founder");
   const isMd = has("admin", "founder", "managing_director");
 
@@ -186,7 +187,7 @@ export default function Approvals() {
                     <li key={d.id} className="flex flex-wrap items-center gap-3 px-4 py-3.5 md:px-5">
                       <div className="min-w-0 flex-1 basis-full sm:basis-0"><div className="text-[15px] font-bold sm:truncate">{d.title}</div><div className="text-sm text-ink-soft">{KIND_LABEL[d.kind]}{d.when ? `, ${new Date(d.when).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "Africa/Kampala" })}` : ""}</div></div>
                       <StatusChip value={d.outcome} tone={d.tone} />
-                      {d.to ? <Link to={d.to} className="tab-btn focus-ring">Open</Link> : null}
+                      {d.to && canOpenPage(d.to, departments) ? <Link to={d.to} className="tab-btn focus-ring">Open</Link> : null}
                     </li>
                   ))}
                 </ul>

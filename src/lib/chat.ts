@@ -1,4 +1,5 @@
 import { supabase } from "@/integrations/supabase/client";
+import { pushNow } from "@/lib/pushNow";
 import type { ChatFile } from "@/lib/chatFiles";
 
 export type ChatPerson = { user_id: string; display_name: string; person_kind: "staff" | "client"; subtitle: string };
@@ -76,6 +77,8 @@ export async function loadThreadMessages(threadId: string, max = 200): Promise<C
 export async function sendChatMessage(threadId: string, userId: string, body: string, id: string = crypto.randomUUID(), files: ChatFile[] = []) {
   const { error } = await supabase.from("chat_messages").insert({ id, thread_id: threadId, sender_id: userId, body: body.trim(), ...(files.length ? { files } : {}) } as never);
   if (error) throw error;
+  /* The phone alert used to wait for the next full minute. */
+  pushNow();
 }
 
 export async function editChatMessage(id: string, body: string) {
