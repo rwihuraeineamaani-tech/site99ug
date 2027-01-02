@@ -836,3 +836,16 @@ input[type="file"]::file-selector-button {
   margin-right: 0.75rem; min-height: 2.75rem; padding: 0 1rem; border: 1px solid hsl(var(--rule)); border-radius: 0.5rem;
   background: hsl(var(--paper-raised)); color: hsl(var(--ink)); font: inherit; font-size: 0.8125rem; font-weight: 700; cursor: pointer;
 }
+
+/* --- The client app: flat white cards on grey, one red, nothing floating --- */
+.deck.capp {
+  --paper: 240 9% 95.7%; --paper-sunken: 240 11% 93.3%; --ink: 240 8% 9.8%; --ink-soft: 231 9% 40%; --ink-faint: 231 9% 40%; --signal: 4 72% 45%; --grad-red: none; --card-shadow: none; --tints: none;
+  background: #f3f3f5; color: #17171b; font-size: 15px; line-height: 1.4; font-weight: 500;
+}
+.deck.capp :is(.surface, .tile) { border: 0; box-shadow: none; border-radius: 14px; }
+.deck.capp :is(button, a, [role="button"]):is(.bg-primary, .bg-signal, .bg-destructive), .deck.capp .btn-red { background-image: none; box-shadow: none; }
+.deck.capp .surface .surface { background: #f3f3f5; }
+/* Drawn at full size, the same as its preview. */
+html.app-size:has(body.capp) { font-size: 16PX; }
+/* The client app says the page name once, so the team page's own heading steps aside. */
+.capp .client-chat main > header { display: none; }

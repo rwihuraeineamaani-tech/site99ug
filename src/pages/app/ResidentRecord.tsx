@@ -39,6 +39,7 @@ import ContractDetail, { APPROVAL_LABEL, APPROVAL_TONE } from "@/components/lega
 import type { ResidentRecord } from "./Residents";
 import ResidentActions from "@/components/residents/ResidentActions";
 import RelationsPanel from "@/components/residents/RelationsPanel";
+import ClientViewControl from "@/components/residents/ClientViewControl";
 import ClientCalendar from "@/components/portal/ClientCalendar";
 import { Switch } from "@/components/ui/switch";
 
@@ -402,7 +403,8 @@ export default function ResidentRecordPage() {
           {tab === "content calendar" && <div className="mt-6"><CalendarSheet residentId={id} name={resident.name} /></div>}
           {tab === "client view" && (
             <div className="mt-6">
-              <p className="mb-4 text-sm text-ink-soft">This is the calendar {resident.name} sees in their portal. Green is posted, yellow is not edited yet, red means the numbers are overdue, blue is waiting on the client, grey shows the current stage.</p>
+              <ClientViewControl id={id} name={resident.name} mayChange={isLeadership || isAdmin || has("founder", "communications", "client_relations")} onApproves={setApproves} />
+              <h2 className="mb-4 mt-12 text-lg font-extrabold tracking-tight">Posts waiting on the client</h2>
               <ClientCalendar residentId={id} staff isAdmin={isAdmin} />
             </div>
           )}

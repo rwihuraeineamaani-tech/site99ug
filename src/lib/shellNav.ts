@@ -182,8 +182,8 @@ const ANYONE: Do[] = ["todo", "ask", "calendar"];
 const CLIENT_CREATE: CreateChoice[] = [
   { to: "/portal/ideas", label: "Send an idea", hint: "A link or a sentence" },
   { to: "/portal/calendar", label: "Approve posts", hint: "See what is waiting for you" },
-  { to: "/portal/work", label: "Download your work", hint: "Before they are deleted" },
-  { to: "/portal/documents", label: "My contract", hint: "Read it or send the signed copy" },
+  { to: "/portal/files", label: "Download your work", hint: "Before they are deleted" },
+  { to: "/portal/files", label: "My contract", hint: "Read it or send the signed copy" },
   { to: "/portal/chat", label: "Ask your team", hint: "Send a message" },
 ];
 const TALENT_CREATE: CreateChoice[] = [

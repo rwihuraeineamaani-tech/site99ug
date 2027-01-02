@@ -8,6 +8,20 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Navigate, Route, Routes, useLocation, useParams } from "react-router-dom";
 import { AnimatePresence } from "framer-motion";
 import AlertDoor from "@/components/system/AlertDoor";
+import ClientLayout from "@/components/client/ClientLayout";
+import ClientHome from "./pages/client/Home.tsx";
+import ClientPost from "./pages/client/PostPage.tsx";
+import ClientCalendarPage from "./pages/client/CalendarPage.tsx";
+import ClientResults from "./pages/client/ResultsPage.tsx";
+import ClientMore from "./pages/client/More.tsx";
+import ClientPlan from "./pages/client/PlanPage.tsx";
+import ClientStrategyMap from "./pages/client/StrategyMap.tsx";
+import ClientShoots from "./pages/client/Shoots.tsx";
+import ClientIdeas from "./pages/client/Ideas.tsx";
+import ClientFilesPage from "./pages/client/FilesPage.tsx";
+import ClientMoney from "./pages/client/Money.tsx";
+import ClientPeople from "./pages/client/People.tsx";
+import ClientAlerts from "./pages/client/Alerts.tsx";
 import { FileHost } from "@/components/portal/DocViewer";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { Toaster } from "@/components/ui/toaster";
@@ -45,17 +59,6 @@ import Dashboard from "./pages/app/Dashboard.tsx";
 import StudioCalendar from "./pages/app/Calendar.tsx";
 import AppSettings from "./pages/app/Settings.tsx";
 
-import PortalOverview from "./pages/app/portal/PortalOverview.tsx";
-import PortalWork from "./pages/app/portal/PortalWork.tsx";
-import PortalShoots from "./pages/app/portal/PortalShoots.tsx";
-import PortalShootDay from "./pages/app/portal/PortalShootDay.tsx";
-import PortalMoney from "./pages/app/portal/PortalMoney.tsx";
-import PortalDocuments from "./pages/app/portal/PortalDocuments.tsx";
-import PortalStrategy from "./pages/app/portal/PortalStrategy.tsx";
-import PortalCalendar from "./pages/app/portal/PortalCalendar.tsx";
-import PortalReports from "./pages/app/portal/PortalReports.tsx";
-import PortalFiles from "./pages/app/portal/PortalFiles.tsx";
-import PortalIdeas from "./pages/app/portal/PortalIdeas.tsx";
 import ContentPipeline from "./pages/app/Content.tsx";
 import PostPage from "./pages/app/Post.tsx";
 import SalesPage from "./pages/app/Sales.tsx";
@@ -526,22 +529,49 @@ const AnimatedRoutes = () => {
           }
         />
         </Route>
+        {/* The client app has its own frame, separate from the team one. */}
+        <Route path="/portal" element={<RequireRole gate="client"><ClientLayout /></RequireRole>}>
+          <Route index element={<ClientHome />} />
+          <Route path="post/:id" element={<ClientPost />} />
+          <Route path="calendar" element={<ClientCalendarPage />} />
+          <Route path="results" element={<ClientResults />} />
+          <Route path="more" element={<ClientMore />} />
+          <Route path="plan" element={<ClientPlan />} />
+          <Route path="strategy" element={<ClientStrategyMap />} />
+          <Route path="shoots" element={<ClientShoots />} />
+          <Route path="shoots/:id" element={<ClientShoots />} />
+          <Route path="ideas" element={<ClientIdeas />} />
+          <Route path="files" element={<ClientFilesPage />} />
+          <Route path="money" element={<ClientMoney />} />
+          <Route path="people" element={<ClientPeople />} />
+          <Route path="alerts" element={<ClientAlerts />} />
+          <Route path="chat" element={<ChatPage />} />
+          <Route path="chat/:threadId" element={<ChatPage />} />
+          {/* Names from before the client app was redrawn. */}
+          <Route path="work" element={<Navigate to="/portal/calendar" replace />} />
+          <Route path="reports" element={<Navigate to="/portal/results" replace />} />
+          <Route path="documents" element={<Navigate to="/portal/files" replace />} />
+        </Route>
+        <Route path="/client-view/:clientId" element={<RequireRole gate="staff"><ClientLayout preview /></RequireRole>}>
+          <Route index element={<ClientHome />} />
+          <Route path="post/:id" element={<ClientPost />} />
+          <Route path="calendar" element={<ClientCalendarPage />} />
+          <Route path="results" element={<ClientResults />} />
+          <Route path="more" element={<ClientMore />} />
+          <Route path="plan" element={<ClientPlan />} />
+          <Route path="strategy" element={<ClientStrategyMap />} />
+          <Route path="shoots" element={<ClientShoots />} />
+          <Route path="shoots/:id" element={<ClientShoots />} />
+          <Route path="ideas" element={<ClientIdeas />} />
+          <Route path="files" element={<ClientFilesPage />} />
+          <Route path="money" element={<ClientMoney />} />
+          <Route path="people" element={<ClientPeople />} />
+          <Route path="alerts" element={<ClientAlerts />} />
+          <Route path="*" element={<ClientHome />} />
+        </Route>
         <Route element={<AppLayout />}>
         <Route path="/talent-portal" element={<RequireRole gate="talent_portal"><TalentPortal /></RequireRole>} />
         <Route path="/talent-portal/:tab" element={<RequireRole gate="talent_portal"><TalentPortal /></RequireRole>} />
-        <Route path="/portal" element={<RequireRole gate="client"><PortalOverview /></RequireRole>} />
-        <Route path="/portal/work" element={<RequireRole gate="client"><PortalWork /></RequireRole>} />
-        <Route path="/portal/shoots" element={<RequireRole gate="client"><PortalShoots /></RequireRole>} />
-        <Route path="/portal/shoots/:id" element={<RequireRole gate="client"><PortalShootDay /></RequireRole>} />
-        <Route path="/portal/money" element={<RequireRole gate="client"><PortalMoney /></RequireRole>} />
-        <Route path="/portal/strategy" element={<RequireRole gate="client"><PortalStrategy /></RequireRole>} />
-        <Route path="/portal/calendar" element={<RequireRole gate="client"><PortalCalendar /></RequireRole>} />
-        <Route path="/portal/reports" element={<RequireRole gate="client"><PortalReports /></RequireRole>} />
-        <Route path="/portal/files" element={<RequireRole gate="client"><PortalFiles /></RequireRole>} />
-        <Route path="/portal/ideas" element={<RequireRole gate="client"><PortalIdeas /></RequireRole>} />
-        <Route path="/portal/documents" element={<RequireRole gate="client"><PortalDocuments /></RequireRole>} />
-        <Route path="/portal/chat" element={<RequireRole gate="client"><ChatPage /></RequireRole>} />
-        <Route path="/portal/chat/:threadId" element={<RequireRole gate="client"><ChatPage /></RequireRole>} />
 
         </Route>
         <Route path="/residents/login" element={<Navigate to="/login" replace />} />
@@ -575,7 +605,7 @@ const AnimatedRoutes = () => {
 
 /** The signed-in app is drawn a little smaller than the public website. */
 function AppSize() {
-  const { pathname } = useLocation(), inApp = /^\/(app|portal|talent-portal)(\/|$)/.test(pathname);
+  const { pathname } = useLocation(), inApp = /^\/(app|portal|client-view|talent-portal)(\/|$)/.test(pathname);
   useLayoutEffect(() => { document.documentElement.classList.toggle("app-size", inApp); }, [inApp]);
   return null;
 }

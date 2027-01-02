@@ -108,6 +108,8 @@ import ChatBanner from "@/components/chat/ChatBanner";
 import { Avatar, useMyPhoto } from "@/components/system/MyAvatar";
 import { ShellTitle } from "@/components/system/shellTitle";
 import AccessLoading from "@/components/system/AccessLoading";
+import { Ctx as ClientAppCtx } from "@/components/client/ctx";
+import ClientChatFrame from "@/components/client/ClientChatFrame";
 
 export type { ShellNavItem } from "@/lib/shellNav";
 
@@ -148,15 +150,13 @@ function useNavGroups(nav?: ShellNavItem[]): ShellNavGroup[] {
         label: "Your portal",
         items: [
           { to: "/portal", label: "Dashboard", end: true, icon: LayoutDashboard },
-          { to: "/portal/work", label: "Your work", icon: Clapperboard },
           { to: "/portal/calendar", label: "Calendar", icon: CalendarDays },
-          { to: "/portal/strategy", label: "Strategy", icon: Target },
+          { to: "/portal/plan", label: "Your plan", icon: Target },
           { to: "/portal/shoots", label: "Shoot days", icon: Camera },
           { to: "/portal/money", label: "Money", icon: Wallet },
           { to: "/portal/ideas", label: "Ideas", icon: Lightbulb },
-          { to: "/portal/reports", label: "Reports", icon: BarChart3 },
-          { to: "/portal/files", label: "Brand files", icon: FolderUp },
-          { to: "/portal/documents", label: "Documents", icon: FileText },
+          { to: "/portal/results", label: "Results", icon: BarChart3 },
+          { to: "/portal/files", label: "Files", icon: FolderUp },
           { to: "/portal/chat", label: "Chat", icon: MessageCircle, badge: chatUnread },
         ],
       },
@@ -525,11 +525,12 @@ export function AppShell({
   eyebrow?: string;
   nav?: ShellNavItem[];
 }) {
-  const setEyebrow = useContext(ShellCtx);
+  const setEyebrow = useContext(ShellCtx), inClientApp = !!useContext(ClientAppCtx);
   useEffect(() => {
     setEyebrow?.(eyebrow);
   }, [setEyebrow, eyebrow]);
   if (setEyebrow) return <>{children}</>;
+  if (inClientApp) return <ClientChatFrame>{children}</ClientChatFrame>;
   return <ShellFrame eyebrow={eyebrow} nav={nav}>{children}</ShellFrame>;
 }
 
@@ -619,7 +620,7 @@ function ShellFrame({
     : isStaff
     ? pickPhoneTabs(viewRole ? [viewRole] : positions.length ? positions : roles, groups)
     : isClient
-    ? [{ to: "/portal/work", label: "Posts" }, { to: "/portal/reports", label: "Results" }]
+    ? [{ to: "/portal/calendar", label: "Calendar" }, { to: "/portal/results", label: "Results" }]
     : talentId
     ? [{ to: "/talent-portal/bookings", label: "Bookings" }, { to: "/talent-portal/earnings", label: "Earnings" }]
     : [];

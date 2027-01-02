@@ -3,6 +3,21 @@ export type Release = { version: string; date: string; title: string; notes: str
 
 export const RELEASES: Release[] = [
   {
+    version: "4.0.0",
+    date: "2027-01-02",
+    title: "A new app for clients",
+    notes: [
+      "Clients have their own app now, on the phone and on a computer. It opens on the one thing that needs them.",
+      "They watch, change the words, comment at the exact second, and press Yes, post it or Ask for changes.",
+      "Calendar, results, plans, shoot days, files, money, ideas, alerts and chat are all redrawn to match.",
+      "Client view on a client's record has a switch for each part of their app, with their app live beside it.",
+      "Team names on posts, team names on shoots and the history of a post each have their own switch.",
+      "The client decides who on their side can approve posts and who can see money.",
+      "A client's yes now goes through when client approval is on. It was being refused.",
+      "Everybody is back on light. You can still choose dark in My settings. The client app is always light.",
+    ],
+  },
+  {
     version: "3.9.1",
     date: "2027-01-02",
     title: "Client money stays closed",

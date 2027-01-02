@@ -63,15 +63,15 @@ export default function ClientFiles({ residentId, staff = false }: { residentId:
 
   return (
     <div className="space-y-5">
-      <div className="surface flex flex-wrap items-center gap-2 rounded-2xl p-3">
-        <select className="ctl rounded-full px-3 py-1.5 text-sm" value={cat} onChange={(e) => setCat(e.target.value)}>
+      <div className={staff ? "surface flex flex-wrap items-center gap-2 rounded-2xl p-3" : "flex flex-wrap items-center gap-2"}>
+        <select className="ctl min-h-11 rounded-full px-3 py-1.5 text-sm" aria-label="What is it?" value={cat} onChange={(e) => setCat(e.target.value)}>
           {FILE_CATEGORIES.map((c) => <option key={c.key} value={c.key}>{c.label}</option>)}
         </select>
-        <label className={`ctl ctl-solid press inline-flex cursor-pointer items-center gap-2 rounded-full px-4 py-1.5 text-xs ${busy ? "opacity-60" : ""}`}>
+        <label className={`ctl ctl-solid press inline-flex cursor-pointer items-center min-h-11 gap-2 rounded-full px-4 py-1.5 text-sm ${busy ? "opacity-60" : ""}`}>
           <Upload className="h-4 w-4" /> {busy ? "Uploading…" : "Upload files"}
           <input type="file" multiple className="hidden" disabled={busy} onChange={(e) => { if (e.target.files?.length) upload(e.target.files); e.target.value = ""; }} />
         </label>
-        <span className="text-xs text-ink-faint">Logos, product photos, price lists, anything we should use in your content.</span>
+        {staff && <span className="text-xs text-ink-faint">Logos, product photos, price lists, anything we should use in your content.</span>}
       </div>
       {FILE_CATEGORIES.map((c) => {
         const list = files.filter((f) => (f.category ?? "other") === c.key);
