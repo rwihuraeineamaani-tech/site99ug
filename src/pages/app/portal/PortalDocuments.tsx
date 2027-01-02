@@ -4,10 +4,12 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { usePortalClient } from "@/hooks/usePortalClient";
 import PortalPage, { PortalCard, PortalEmpty } from "@/components/portal/PortalPage";
+import MoneyScreen from "@/components/portal/MoneyScreen";
 import DocViewer, { saveBlob, type ViewDoc } from "@/components/portal/DocViewer";
 import { StatusChip } from "@/components/system";
 import { buildFinanceDoc, loadReceipts, receiptDoc, type ReceiptRow } from "@/lib/financeDocs";
 import { contractPdfBlob, type ContractForPdf } from "@/lib/contractPdf";
+import { realBills } from "@/lib/clientBills";
 import { monthLabel } from "@/lib/clientMonth";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -45,25 +47,25 @@ export default function PortalDocuments() {
       const [ct, inv, rp, bf] = await Promise.all([
         supabase.from("resident_contracts").select("*").eq("resident_id", clientId).order("starts_on", { ascending: false }),
         supabase.from("invoices").select("id, number, status, period_label, category, issue_date, due_date, subtotal_ugx, vat_ugx, total_ugx, amount_paid_ugx")
-          .eq("resident_id", clientId).eq("direction", "out").neq("status", "draft").order("issue_date", { ascending: false }),
+          .eq("resident_id", clientId).eq("direction", "out").in("status", ["approved", "sent", "paid"]).order("issue_date", { ascending: false }),
         db.from("client_reports").select("id, month, file_path, file_name").eq("resident_id", clientId).eq("published", true).not("file_path", "is", null).order("month", { ascending: false }),
         db.from("client_files").select("id, label, category, file_path, mime_type, created_at").eq("resident_id", clientId).order("created_at", { ascending: false }),
       ]);
       const contracts = (ct.data ?? []) as unknown as Contract[];
-      const invoices = (inv.data ?? []) as unknown as Invoice[];
+      const invoices = realBills((inv.data ?? []) as unknown as Invoice[]);
       const receiptSets = await Promise.all(invoices.filter((i) => (i.amount_paid_ugx ?? 0) > 0).map(async (i) => ({ i, rows: await loadReceipts(i.id).catch(() => [] as ReceiptRow[]) })));
       if (off) return;
 
       const contractRows: Row[] = contracts.map((c) => ({
         key: c.id, title: c.title, status: c.status, icon: ScrollText,
-        meta: `${fmt(c.starts_on)} to ${fmt(c.ends_on)}${c.value_ugx ? ` · ${ugx(c.value_ugx)}` : ""} · ${c.file_path ? "Signed copy" : "Contract terms PDF"}`,
+        meta: `${fmt(c.starts_on)} to ${fmt(c.ends_on)} · ${c.file_path ? "Signed copy" : "Contract terms PDF"}`,
         doc: c.file_path
           ? { title: `${c.title} (signed copy)`, filename: `${safe(c.title)}.${c.file_path.split(".").pop()}`, load: () => storageBlob("resident-contracts", c.file_path!) }
           : { title: `${c.title} (contract terms)`, filename: `Contract_${safe(c.title)}.pdf`, load: () => contractPdfBlob(c, name) },
       }));
       const invoiceRows: Row[] = invoices.map((i) => ({
         key: i.id, title: `Invoice ${i.number ?? ""}`.trim(), status: i.status, icon: FileText,
-        meta: `${i.period_label || i.category || "Services"} · issued ${fmt(i.issue_date)} · ${ugx(i.total_ugx ?? 0)}`,
+        meta: `${i.period_label || "Services"} · issued ${fmt(i.issue_date)} · ${ugx(i.total_ugx ?? 0)}`,
         doc: {
           title: `Invoice ${i.number ?? ""}`, filename: `Invoice_${i.number ?? i.id.slice(0, 6)}_${safe(name)}.pdf`,
           load: async () => (await buildFinanceDoc({
@@ -106,11 +108,8 @@ export default function PortalDocuments() {
     try { saveBlob(await d.load(), d.filename); } catch (e) { toast.error(e instanceof Error ? e.message : "Could not download."); }
   };
 
-  return (
-    <PortalPage title="Documents" lede="Every contract, invoice, receipt, report and file between you and Site 99. Tap one to read it." client={client} loading={loading}>
-      {!groups ? <p className="text-sm text-ink-faint">Gathering your documents…</p> : (
-        <div className="grid gap-4 lg:grid-cols-2">
-          {groups.map((g) => (
+  const isMoney = (t: string) => t === "Invoices" || t === "Receipts";
+  const card = (g: NonNullable<typeof groups>[number]) => (
             <PortalCard key={g.title} title={g.title} hint={`${g.rows.length}`}>
               {g.rows.length === 0 ? <PortalEmpty>{g.empty}</PortalEmpty> : (
                 <ul className="space-y-2">
@@ -131,7 +130,19 @@ export default function PortalDocuments() {
                 </ul>
               )}
             </PortalCard>
-          ))}
+  );
+
+  return (
+    <PortalPage title="Documents" lede="Every contract, invoice, receipt, report and file between you and Site 99. Tap one to read it." client={client} loading={loading}>
+      {!groups ? <p className="text-sm text-ink-faint">Gathering your documents…</p> : (
+        <div className="grid gap-4 lg:grid-cols-2">
+          <PortalCard title="Invoices and receipts">
+            <p className="mb-3 text-sm text-ink-soft">Closed until you open them.</p>
+            <MoneyScreen quiet label="Open invoices and receipts" title="Invoices and receipts" note={client?.name ?? ""}>
+              {() => <div className="grid gap-4 lg:grid-cols-2">{groups.filter((g) => isMoney(g.title)).map(card)}</div>}
+            </MoneyScreen>
+          </PortalCard>
+          {groups.filter((g) => !isMoney(g.title)).map(card)}
         </div>
       )}
       <DocViewer doc={open} onClose={() => setOpen(null)} />

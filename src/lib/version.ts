@@ -3,6 +3,16 @@ export type Release = { version: string; date: string; title: string; notes: str
 
 export const RELEASES: Release[] = [
   {
+    version: "3.9.1",
+    date: "2027-01-02",
+    title: "Client money stays closed",
+    notes: [
+      "Clients see no money figure until they press Open money. It then fills the whole screen.",
+      "The same goes for invoices, receipts and the costs of a shoot.",
+      "Cancelled invoices no longer count in what a client owes, and clients no longer see them.",
+    ],
+  },
+  {
     version: "3.9.0",
     date: "2027-01-02",
     title: "The full history of every post",

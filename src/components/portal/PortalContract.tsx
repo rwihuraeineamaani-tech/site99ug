@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { downloadFinanceDoc, loadReceipts, receiptDoc, type ReceiptRow } from "@/lib/financeDocs";
+import { realBills } from "@/lib/clientBills";
 import { toast } from "sonner";
 
 const lbl = "mono text-[10px] uppercase tracking-[0.3em] text-muted-foreground";
@@ -97,10 +98,10 @@ export default function PortalContract({ residentId, residentName }: { residentI
         .select("id, number, status, period_label, category, issue_date, due_date, subtotal_ugx, vat_ugx, total_ugx, amount_paid_ugx, resident_contract_id")
         .eq("resident_id", residentId)
         .eq("direction", "out")
-        .neq("status", "draft")
+        .in("status", ["approved", "sent", "paid"])
         .order("issue_date", { ascending: false });
       if (error) throw error;
-      return (data ?? []) as Invoice[];
+      return realBills((data ?? []) as Invoice[]);
     },
   });
 

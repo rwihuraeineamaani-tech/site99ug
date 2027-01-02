@@ -12,6 +12,7 @@ import { ProjectLightbox } from "@/components/ProjectLightbox";
 import type { Project } from "@/hooks/useProjects";
 import { toast } from "sonner";
 import AccessLoading from "@/components/system/AccessLoading";
+import MoneyScreen from "@/components/portal/MoneyScreen";
 import PortalContract from "@/components/portal/PortalContract";
 
 type Tab = "overview" | "contract" | "projects" | "briefs" | "announcements" | "profile";
@@ -165,7 +166,7 @@ export default function ResidentPortal() {
 
           <div className="min-w-0">
             {tab === "overview" && <Overview r={r} onJump={setTab} />}
-            {tab === "contract" && <PortalContract residentId={r.id} residentName={r.name} />}
+            {tab === "contract" && <MoneyScreen label="Open contract and invoices" title="Contract and invoices" note={r.name}>{() => <PortalContract residentId={r.id} residentName={r.name} />}</MoneyScreen>}
             {tab === "projects" && <ProjectsTab residentId={r.id} />}
             {tab === "briefs" && <BriefsTab residentId={r.id} />}
             {tab === "announcements" && <AnnouncementsTab />}

@@ -195,7 +195,7 @@ const GUIDES: Record<string, HelpGuide> = {
 
   "/app/equipment": { title: "Equipment", what: "The gear list and what is out on shoots.", steps: ["Add or update gear.", "Check availability before booking a shoot day."] },
   "/app/events": { title: "Events", what: "Events, ticket tiers and orders.", steps: ["Create the event and its ticket tiers.", "Confirm payments and email tickets.", "Use the gate scanner on the day."] },
-  "/portal": { title: "Client portal", what: "Your work with Site 99: updates, content and messages.", steps: ["Read the latest updates.", "Use Chat to reach your team."] },
+  "/portal": { title: "Client portal", what: "Your work with Site 99: updates, content and messages.", steps: ["Read the latest updates.", "Use Chat to reach your team.", "Press Open money to see invoices and payments. They stay hidden until you do."] },
 };
 
 const DEFAULT_GUIDE: HelpGuide = {

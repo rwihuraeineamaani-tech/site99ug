@@ -3,6 +3,7 @@ import { Link, useParams } from "react-router-dom";
 import { ArrowLeft, Download, MapPin } from "lucide-react";
 import { usePortalClient } from "@/hooks/usePortalClient";
 import PortalPage, { PortalCard, PortalEmpty } from "@/components/portal/PortalPage";
+import MoneyScreen from "@/components/portal/MoneyScreen";
 import { Button } from "@/components/ui/button";
 import { StatusChip } from "@/components/system";
 import ShootRating from "@/components/clientspace/ShootRating";
@@ -41,17 +42,20 @@ export default function PortalShootDay() {
             {b.items.length === 0 ? <PortalEmpty>To be confirmed.</PortalEmpty> :
               <ul className="space-y-2">{b.items.map((i) => <li key={i.ref_no} className="rounded-xl border border-hairline px-3 py-2 text-sm"><div className="font-medium">{i.title}</div>{i.content_type && <div className="text-xs text-ink-faint">{i.content_type}</div>}{i.notes && <p className="mt-1 whitespace-pre-line text-ink-soft">{i.notes}</p>}</li>)}</ul>}
           </PortalCard>
-          <PortalCard title="What we need from you" hint={clientCost(b) ? ugx(clientCost(b)) : undefined}>
+          <PortalCard title="What we need from you">
             {b.needs.length === 0 ? <PortalEmpty>Nothing needed from you for this shoot.</PortalEmpty> : (
               <ul className="space-y-2">{b.needs.map((n) => (
                 <li key={n.id} className="flex flex-wrap items-center gap-2 rounded-xl border border-hairline px-3 py-2 text-sm">
                   <span className="min-w-0 flex-1">{n.item} <span className="text-ink-faint">x{n.qty}</span>{n.note && <span className="block text-xs text-ink-faint">{n.note}</span>}</span>
-                  {n.unit_price_ugx > 0 && <span className="num text-xs">{ugx(n.qty * n.unit_price_ugx)}</span>}
                   <span className="text-[11px] text-ink-faint">{n.payer === "client" ? "You supply" : "Site 99 covers"}</span>
                   <StatusChip value={NEED_STATUS[n.status]} tone={n.status === "provided" ? "teal" : n.status === "ready" ? "violet" : "neutral"} />
                 </li>))}</ul>
             )}
-            {clientCost(b) > 0 && <div className="mt-3 text-sm">Your costs for this shoot: <span className="num font-semibold">{ugx(clientCost(b))}</span></div>}
+            {clientCost(b) > 0 && <div className="mt-3"><MoneyScreen quiet label="See your costs" title="Your costs for this shoot" note={briefDate(b.shoot_date)}>{() => (
+              <ul className="surface divide-y divide-rule px-4">
+                {b.needs.filter((n) => n.payer === "client" && n.unit_price_ugx > 0).map((n) => <li key={n.id} className="flex justify-between gap-4 py-3 text-[15px]"><span>{n.item} x{n.qty}</span><span className="num">{ugx(n.qty * n.unit_price_ugx)}</span></li>)}
+                <li className="flex justify-between gap-4 py-3 text-base font-extrabold"><span>Total</span><span className="num">{ugx(clientCost(b))}</span></li>
+              </ul>)}</MoneyScreen></div>}
           </PortalCard>
           <PortalCard title="Rate this shoot">
             <ShootRating dayId={id} residentId={client?.id ?? null} status={b.status} />

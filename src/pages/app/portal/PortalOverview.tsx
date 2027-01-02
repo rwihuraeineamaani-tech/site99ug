@@ -3,7 +3,9 @@ import { Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { usePortalClient } from "@/hooks/usePortalClient";
 import PortalPage, { PortalCard, PortalEmpty } from "@/components/portal/PortalPage";
-import { Money, StatusChip } from "@/components/system";
+import { StatusChip } from "@/components/system";
+import MoneyScreen from "@/components/portal/MoneyScreen";
+import { MoneyInside } from "./PortalMoney";
 import ClientHomeTop from "@/components/portal/ClientHomeTop";
 import MonthResults from "@/components/clientspace/MonthResults";
 import { loadMonthMetrics, monthStart } from "@/lib/clientMonth";
@@ -11,7 +13,6 @@ import { loadMonthMetrics, monthStart } from "@/lib/clientMonth";
 type Step = { id: string; title: string; status: string; due_on: string | null; department: string | null };
 type Shoot = { id: string; shoot_date: string | null; call_time: string | null; location: string | null; status: string };
 type Item = { id: string; title: string; stage: string; planned_at: string | null };
-type Invoice = { id: string; number: string | null; total_ugx: number | null; amount_paid_ugx: number | null; due_date: string | null; status: string };
 type Goal = { id: string; title: string; metric: string | null; start_value: number | null; target_value: number | null; unit: string | null; due_on: string | null };
 
 const fmtDate = (d?: string | null) =>
@@ -22,9 +23,7 @@ export default function PortalOverview() {
   const [steps, setSteps] = useState<Step[]>([]);
   const [shoots, setShoots] = useState<Shoot[]>([]);
   const [items, setItems] = useState<Item[]>([]);
-  const [invoices, setInvoices] = useState<Invoice[]>([]);
   const [goals, setGoals] = useState<Goal[]>([]);
-  const [pot, setPot] = useState<number>(0);
   const [targets, setTargets] = useState<{ metric: string; target: number; actual: number | null }[] | null>(null);
   useEffect(() => {
     if (!clientId) return;
@@ -38,21 +37,17 @@ export default function PortalOverview() {
     let cancelled = false;
     (async () => {
       const today = new Date().toISOString().slice(0, 10);
-      const [s, sd, ci, inv, gl, pb] = await Promise.all([
+      const [s, sd, ci, gl] = await Promise.all([
         supabase.from("resident_onboarding_steps").select("id, title, status, due_on, department").eq("resident_id", clientId).order("created_at"),
         supabase.from("shoot_days").select("id, shoot_date, call_time, location, status").eq("resident_id", clientId).gte("shoot_date", today).order("shoot_date").limit(3),
         supabase.from("content_items").select("id, title, stage, planned_at").eq("resident_id", clientId).order("planned_at", { ascending: false }).limit(5),
-        supabase.from("invoices").select("id, number, total_ugx, amount_paid_ugx, due_date, status").eq("resident_id", clientId).eq("direction", "out").order("issue_date", { ascending: false }).limit(20),
         supabase.from("client_goals").select("id, title, metric, start_value, target_value, unit, due_on").eq("resident_id", clientId).order("sort").limit(4),
-        supabase.rpc("client_pot_balance", { _resident_id: clientId }),
       ]);
       if (cancelled) return;
       setSteps((s.data as Step[]) ?? []);
       setShoots((sd.data as Shoot[]) ?? []);
       setItems((ci.data as Item[]) ?? []);
-      setInvoices((inv.data as Invoice[]) ?? []);
       setGoals((gl.data as Goal[]) ?? []);
-      setPot(Number(pb.data ?? 0));
     })();
     return () => {
       cancelled = true;
@@ -61,7 +56,6 @@ export default function PortalOverview() {
 
   const done = steps.filter((s) => ["done", "complete", "not_needed"].includes(s.status)).length;
   const onboarding = steps.length > 0 && done < steps.length;
-  const outstanding = invoices.reduce((t, i) => t + Math.max(0, (i.total_ugx ?? 0) - (i.amount_paid_ugx ?? 0)), 0);
   const nextShoot = shoots[0];
 
   return (
@@ -72,7 +66,7 @@ export default function PortalOverview() {
       loading={loading}
     >
       {clientId && <ClientHomeTop clientId={clientId} targets={targets} />}
-      <div className={`grid gap-3.5 sm:grid-cols-2 ${onboarding ? "lg:grid-cols-4" : "lg:grid-cols-3"}`}>
+      <div className={`grid gap-3.5 sm:grid-cols-2 ${onboarding ? "lg:grid-cols-3" : ""}`}>
         {onboarding && (
           <PortalCard title="Getting started" hint={`${done}/${steps.length}`}>
             <div className="h-1.5 w-full rounded-full bg-hairline">
@@ -96,20 +90,9 @@ export default function PortalOverview() {
           )}
         </PortalCard>
 
-        <PortalCard title="Money you owe">
-          <div className="num text-xl font-extrabold">
-            <Money amount={outstanding} />
-          </div>
-          <Link to="/portal/money" className="text-sm text-signal">
-            See invoices
-          </Link>
-        </PortalCard>
-
-        <PortalCard title="Your shoot fund">
-          <div className="num text-xl font-extrabold">
-            <Money amount={pot} />
-          </div>
-          <div className="text-sm text-ink-soft">Money you have put in, less what has been spent.</div>
+        <PortalCard title="Money">
+          <p className="mb-3 text-sm text-ink-soft">Your invoices, payments and shoot fund. Closed until you open it.</p>
+          {clientId && <MoneyScreen quiet label="Open money" title="Money" note={client?.name ?? ""}>{() => <MoneyInside clientId={clientId} />}</MoneyScreen>}
         </PortalCard>
       </div>
 

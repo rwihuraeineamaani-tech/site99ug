@@ -2,7 +2,9 @@ import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { usePortalClient } from "@/hooks/usePortalClient";
 import PortalPage, { PortalCard, PortalEmpty } from "@/components/portal/PortalPage";
+import MoneyScreen from "@/components/portal/MoneyScreen";
 import { Money, StatusChip } from "@/components/system";
+import { billTotals, realBills } from "@/lib/clientBills";
 
 type Invoice = {
   id: string;
@@ -23,13 +25,25 @@ const fmt = (d?: string | null) =>
 
 export default function PortalMoney() {
   const { client, clientId, loading } = usePortalClient();
+  return (
+    <PortalPage title="Money" lede="Your invoices, payments and shoot fund." client={client} loading={loading}>
+      <PortalCard title="Your money is closed">
+        <p className="mb-4 max-w-prose text-[15px] text-ink-soft">Nothing shows here until you open it, so nobody beside you sees a figure by accident.</p>
+        {clientId && <MoneyScreen label="Open money" title="Money" note={client?.name ?? ""}>{() => <MoneyInside clientId={clientId} />}</MoneyScreen>}
+      </PortalCard>
+    </PortalPage>
+  );
+}
+
+// eslint-disable-next-line react-refresh/only-export-components
+export function MoneyInside({ clientId }: { clientId: string }) {
+  const [ready, setReady] = useState(false);
   const [invoices, setInvoices] = useState<Invoice[]>([]);
   const [funds, setFunds] = useState<Fund[]>([]);
   const [spend, setSpend] = useState<Spend[]>([]);
   const [pot, setPot] = useState(0);
 
   useEffect(() => {
-    if (!clientId) return;
     let cancelled = false;
     (async () => {
       const [inv, fd, sp, pb] = await Promise.all([
@@ -56,22 +70,22 @@ export default function PortalMoney() {
         supabase.rpc("client_pot_balance", { _resident_id: clientId }),
       ]);
       if (cancelled) return;
-      setInvoices((inv.data as Invoice[]) ?? []);
+      setInvoices(realBills((inv.data as Invoice[]) ?? []));
       setFunds((fd.data as Fund[]) ?? []);
       setSpend((sp.data as Spend[]) ?? []);
       setPot(Number(pb.data ?? 0));
+      setReady(true);
     })();
     return () => {
       cancelled = true;
     };
   }, [clientId]);
 
-  const billed = invoices.reduce((t, i) => t + Number(i.total_ugx ?? 0), 0);
-  const paid = invoices.reduce((t, i) => t + Number(i.amount_paid_ugx ?? 0), 0);
-  const outstanding = Math.max(0, billed - paid);
+  const { billed, paid, owed: outstanding } = billTotals(invoices);
+  if (!ready) return <p className="text-[15px] text-ink-soft">Opening</p>;
 
   return (
-    <PortalPage title="Money" lede="What you have been billed, what you have paid, and your shoot fund." client={client} loading={loading}>
+    <>
       <div className="grid grid-cols-2 gap-3 md:gap-4 lg:grid-cols-4">
         <PortalCard title="Billed so far">
           <div className="num text-xl font-extrabold">
@@ -174,6 +188,6 @@ export default function PortalMoney() {
           )}
         </PortalCard>
       </div>
-    </PortalPage>
+    </>
   );
 }
