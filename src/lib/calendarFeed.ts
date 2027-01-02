@@ -14,6 +14,7 @@ export type CalendarEntry = {
   to?: string;
   userId?: string | null;
   residentId?: string | null;
+  projectId?: string | null;
   strictness?: "warn" | "hard";
   time?: string;
   endTime?: string;
@@ -65,7 +66,7 @@ export function monthGridRange(anchorISO: string): { from: string; to: string } 
 export type CalendarData = {
   entries: CalendarEntry[];
   blocks: AvailabilityBlock[];
-  residents: { id: string; name: string }[];
+  residents: { id: string; name: string; created_at?: string }[];
   people: { user_id: string; display_name: string | null; email: string }[];
   calendarItems: CalendarItem[];
   undated: Undated[];
@@ -82,7 +83,7 @@ export function postCalendarDay(c: { posted_at: string | null; planned_at: strin
 
 /** Everything dated between two days: shoots, posts, numbers due, events and busy blocks. */
 export async function loadCalendar(from: string, to: string): Promise<CalendarData> {
-  const [shoots, content, events, blocksRes, calendarItemsRes, busySlotsRes, residentsRes, peopleRes, taskRes, taskLinksRes, dayItemsRes, crewRes] = await Promise.all([
+  const [shoots, content, events, blocksRes, calendarItemsRes, busySlotsRes, residentsRes, peopleRes, taskRes, taskLinksRes, dayItemsRes, crewRes, projectsRes] = await Promise.all([
     supabase
       .from("shoot_days")
       .select("id, resident_id, project_id, status, shoot_date, call_time, location")
@@ -96,15 +97,17 @@ export async function loadCalendar(from: string, to: string): Promise<CalendarDa
     supabase.from("availability_blocks").select("*"),
     supabase.from("calendar_items").select("*").lte("start_date", to).or(`until.gte.${from},end_date.gte.${from}`),
     supabase.from("calendar_busy_slots").select("*").lte("start_date", to).or(`until.gte.${from},end_date.gte.${from}`),
-    supabase.from("residents").select("id, name").order("name"),
+    supabase.from("residents").select("id, name, created_at").order("name"),
     supabase.from("team_members").select("user_id, display_name, email"),
     supabase.from("leadership_tasks").select("id,title,due_at,status,resident_id").not("due_at", "is", null).gte("due_at", `${from}T00:00:00`).lte("due_at", `${to}T23:59:59`).not("status", "in", '("accepted","cancelled")'),
     supabase.from("leadership_task_assignees").select("task_id,user_id"),
     supabase.from("shoot_day_items").select("shoot_day_id, content_id").limit(2000),
     supabase.from("content_crew").select("content_id, user_id").not("user_id", "is", null).limit(4000),
+    supabase.from("projects").select("id, title"),
   ]);
+  const projects = new Map(((projectsRes.data as { id: string; title: string }[]) ?? []).map((p) => [p.id, p.title]));
 
-  const residents = (residentsRes.data as { id: string; name: string }[]) ?? [];
+  const residents = (residentsRes.data as { id: string; name: string; created_at?: string }[]) ?? [];
   const names = new Map(residents.map((r) => [r.id, r.name]));
   const people = (peopleRes.data as { user_id: string; display_name: string | null; email: string }[]) ?? [];
   const personNames = new Map(people.map((p) => [p.user_id, p.display_name || p.email]));
@@ -128,17 +131,18 @@ export async function loadCalendar(from: string, to: string): Promise<CalendarDa
     users.forEach((link) => entries.push({ id: `task-${task.id}-${link.user_id}`, date: task.due_at?.slice(0,10) ?? "", kind: "task", title: task.title, note: task.status.split("_").join(" ").replace(/^./, (x) => x.toUpperCase()), to: `/app/todo/${task.id}`, userId: link.user_id, residentId: task.resident_id, time: task.due_at?.slice(11,16), visibility: "private" }));
   });
 
-  ((shoots.data as { id: string; resident_id: string | null; status: string; shoot_date: string | null; call_time: string | null; location: string | null }[]) ?? [])
+  ((shoots.data as { id: string; resident_id: string | null; project_id: string | null; status: string; shoot_date: string | null; call_time: string | null; location: string | null }[]) ?? [])
     .filter((s) => s.shoot_date && s.status !== "cancelled")
     .forEach((s) =>
       entries.push({
         id: `shoot-${s.id}`,
         date: s.shoot_date?.slice(0, 10) ?? "",
         kind: "shoot",
-        title: names.get(s.resident_id ?? "") ?? "Shoot day",
+        title: names.get(s.resident_id ?? "") ?? projects.get(s.project_id ?? "") ?? "Shoot day",
         note: s.location ?? "",
         to: `/app/shoots/${s.id}`,
         residentId: s.resident_id,
+        projectId: s.project_id,
         time: s.call_time?.slice(0, 5) ?? undefined,
         people: [...new Set((onDay.get(s.id) ?? []).flatMap((c) => crewOf.get(c) ?? []))],
         pieces: (onDay.get(s.id) ?? []).length,
@@ -206,6 +210,7 @@ export async function loadCalendar(from: string, to: string): Promise<CalendarDa
         userId: b.owner_user_id,
         residentId: b.resident_id,
         strictness: b.strictness,
+        allDay: b.all_day,
       })
     );
   });

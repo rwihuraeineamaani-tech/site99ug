@@ -10,6 +10,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { useIsMobile } from "@/hooks/use-mobile";
 import type { Person } from "@/hooks/useStudio";
 import type { CalendarEntry, EntryKind, Undated } from "@/lib/calendarFeed";
+import { holidayOn } from "@/lib/planner";
 import { change, planFields } from "@/lib/studioMoves";
 import { cn } from "@/lib/utils";
 
@@ -74,12 +75,12 @@ export function Sheet({ title, sub, open, onClose, children }: { title: string; 
 }
 
 /** Everything on one day, over the calendar. Posts with no day yet can be put on it from here. */
-export function DaySheet({ date, entries, person, undated, canPlan, onClose, onAdd, onEdit, onSaved }: { date: string | null; entries: CalendarEntry[]; person: (id: string) => Person | null; undated: Undated[]; canPlan: boolean; onClose: () => void; onAdd: (d: string) => void; onEdit: (e: CalendarEntry) => void; onSaved: () => void }) {
+export function DaySheet({ date, entries, person, undated, canPlan, onClose, onAdd, onEdit, onSaved, onShoot }: { /** Opens the planner for this day. */ onShoot?: (d: string) => void; date: string | null; entries: CalendarEntry[]; person: (id: string) => Person | null; undated: Undated[]; canPlan: boolean; onClose: () => void; onAdd: (d: string) => void; onEdit: (e: CalendarEntry) => void; onSaved: () => void }) {
   const [pick, setPick] = useState(""), [time, setTime] = useState("18:00"), [busy, setBusy] = useState(false);
   if (!date) return null;
   const groups = KINDS.map((k) => ({ ...k, list: entries.filter((e) => e.kind === k.key) })).filter((g) => g.list.length).sort((a, b) => (a.key === "shoot" ? -1 : b.key === "shoot" ? 1 : 0));
   const n = (k: EntryKind) => entries.filter((e) => e.kind === k).length, say = (x: number, one: string, many: string) => (x ? `${x} ${x === 1 ? one : many}` : "");
-  const sub = [say(n("shoot"), "shoot", "shoots"), say(n("post"), "post", "posts"), say(entries.length - n("shoot") - n("post"), "other thing", "other things")].filter(Boolean).join(", ") || "Nothing on this day yet";
+  const sub = [holidayOn(date) ?? "", say(n("shoot"), "shoot", "shoots"), say(n("post"), "post", "posts"), say(entries.length - n("shoot") - n("post"), "other thing", "other things")].filter(Boolean).join(", ") || "Nothing on this day yet";
   const put = async () => { setBusy(true); try { await change(pick, planFields(date, time)); toast.success("It has a day now."); setPick(""); onSaved(); } catch (e) { toast.error((e as Error).message); } finally { setBusy(false); } };
   return (
     <Sheet title={day(date, { weekday: "long", day: "numeric", month: "long" }).replace(",", "")} sub={sub} open onClose={onClose}>
@@ -91,6 +92,7 @@ export function DaySheet({ date, entries, person, undated, canPlan, onClose, onA
             {pick && <button type="button" disabled={busy || !time} onClick={() => void put()} className={ink}>{busy ? "Saving" : "Put it on this day"}</button>}
           </section>
         )}
+        {onShoot && <button type="button" onClick={() => onShoot(date)} className={ink}><Camera className="h-5 w-5" aria-hidden />Plan a shoot on this day</button>}
         <button type="button" onClick={() => onAdd(date)} className="tab-btn focus-ring !min-h-12 !text-base"><Plus className="h-5 w-5" aria-hidden />Add to my calendar</button>
       </div>
     </Sheet>

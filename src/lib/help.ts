@@ -76,7 +76,8 @@ const GUIDES: Record<string, HelpGuide> = {
     steps: [
       "Add an item with a date and time; items are private unless you share them with the team.",
       "Add a busy block for time you cannot be booked, choose whether it warns people or blocks them completely.",
-      "Switch between month, week and agenda views.",
+      "Months shows six months at once, Month shows one, Weeks shows four weeks in detail, and List shows the next 60 days.",
+      "Press a day to see it, or to plan a shoot on it.",
     ],
   },
   "/app/settings": {

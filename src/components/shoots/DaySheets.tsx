@@ -29,9 +29,9 @@ const Tick = ({ on, off, onChange, children }: { on: boolean; off?: boolean; onC
 const PostLine = ({ i, sub }: { i: Item; sub?: string }) => <><Cover id={i.id} className="!h-12 !w-9" /><span className="min-w-0 flex-1"><span className="line-clamp-2 text-[15px] font-bold leading-snug text-ink">{i.title}</span><span className="block text-sm text-ink-soft">{sub ?? `${kindWord(i.content_type)}, ${refCode(i.ref_no)}`}</span></span></>;
 
 /** Plans a new shoot day, or changes one. It checks the client's and the crew's calendars before it saves. */
-export function PlanSheet({ s, day, first, open, onClose }: { s: Shoots; day?: ShootDay; first?: string; open: boolean; onClose: () => void }) {
+export function PlanSheet({ s, day, first, on, open, onClose, onMade }: { s: Shoots; day?: ShootDay; first?: string; /** A day already chosen. */ on?: string; open: boolean; onClose: () => void; /** Stays where you are once the day is made. */ onMade?: () => void }) {
   const { st } = s, go = useNavigate(), { has } = useMyRoles(), force = has("admin", "founder", "managing_director");
-  const empty = { owner: first ?? "", date: "", time: "", place: "", notes: "" };
+  const empty = { owner: first ?? "", date: on ?? "", time: "", place: "", notes: "" };
   const [v, setV] = useState(empty), [picked, setPicked] = useState<string[]>([]), [busy, setBusy] = useState(false), [clash, setClash] = useState<Clash[] | null>(null), [why, setWhy] = useState("");
   const taken = useMemo(() => new Set(s.shots.filter((x) => x.outcome === "planned" && s.days.some((d) => d.id === x.shoot_day_id && !["done", "cancelled"].includes(d.status))).map((x) => x.content_id)), [s.shots, s.days]);
   const waiting = useMemo(() => toFilm(st.items, taken).find((g) => g.owner === v.owner)?.items ?? [], [st.items, taken, v.owner]);
@@ -61,7 +61,7 @@ export function PlanSheet({ s, day, first, open, onClose }: { s: Shoots; day?: S
       if (!ok?.length) throw new Error("You cannot change this shoot day.");
       if (day && v.date && v.date !== day.shoot_date && ["confirmed", "shooting"].includes(day.status) && ids.length) fail((await supabase.from("content_items").update({ shoot_at: v.date }).in("id", ids).in("stage", ["Scheduled", "Shooting"])).error);
       if (!day) for (const c of picked) fail((await supabase.rpc("add_to_shoot_day" as never, { _day_id: id, _content_id: c } as never) as { error: { message: string } | null }).error);
-      toast.success(day ? "Saved." : "The shoot day is ready. Check it, then confirm."); onClose(); await s.refresh(); if (!day) go(`/app/shoots/${id}`);
+      toast.success(day ? "Saved." : "The shoot day is ready. Check it, then confirm."); onClose(); await s.refresh(); if (!day) { if (onMade) onMade(); else go(`/app/shoots/${id}`); }
     } catch (e) { says(e); if (made) { onClose(); await s.refresh(); go(`/app/shoots/${made}`); } } finally { setBusy(false); }
   };
 

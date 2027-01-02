@@ -3,6 +3,19 @@ export type Release = { version: string; date: string; title: string; notes: str
 
 export const RELEASES: Release[] = [
   {
+    version: "3.6.0",
+    date: "2027-01-02",
+    title: "Months and Weeks in the calendar",
+    notes: [
+      "Months shows six months on one page. Each client has one colour, so you can see who is filmed when.",
+      "Weeks shows four weeks with call times, places, crew and whether each shoot is confirmed.",
+      "Press a client's name to see only their days.",
+      "Uganda's public holidays show in red. Eid is marked as expected, because it depends on the moon.",
+      "Days somebody marked \"Do not schedule\" for the whole day are darker.",
+      "Press any day to plan a shoot on it, without leaving the calendar.",
+    ],
+  },
+  {
     version: "3.5.0",
     date: "2026-12-27",
     title: "Change the team, and tell them at once",
