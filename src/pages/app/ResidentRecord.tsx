@@ -1,5 +1,8 @@
 import { ClientPlans } from "@/pages/app/Plans";
 import SignedButton from "@/components/residents/SignedButton";
+import NoContractButton from "@/components/residents/NoContractButton";
+import { useCanPerform } from "@/hooks/useCanPerform";
+import { PerformanceTab } from "@/pages/app/Performance";
 import { useCanPlan } from "@/hooks/usePlans";
 import { isProspect } from "@/lib/plans";
 import { showStored } from "@/lib/files";
@@ -70,7 +73,7 @@ type Contract = {
 };
 type OnboardingStep = { id: string; step_key: string; title: string; department: string; owner_user_id: string | null; status: string; due_on: string | null; note: string | null };
 
-const RECORD_TABS = ["overview", "plans", "content calendar", "client view", "reports", "brand files", "onboarding", "content", "shoot days", "money", "contracts", "relations", "notes"] as const;
+const RECORD_TABS = ["overview", "performance", "plans", "content calendar", "client view", "reports", "brand files", "onboarding", "content", "shoot days", "money", "contracts", "relations", "notes"] as const;
 type RecordTab = (typeof RECORD_TABS)[number];
 
 const LIVE_STAGES = ["Idea", "Approved", "Crewed", "Scheduled", "Shooting", "Editing", "Review", "Handover"];
@@ -86,7 +89,10 @@ export default function ResidentRecordPage() {
   const isAdmin = has("admin");
   const hasSiteRole = has("site_editor");
 
-  const canPlan = useCanPlan();
+  const canPlan = useCanPlan(), canPerform = useCanPerform();
+  const [noContract, setNoContract] = useState(false);
+  const loadFlag = () => void supabase.from("residents").select("no_contract" as never).eq("id", id).maybeSingle().then(({ data }) => setNoContract(!!(data as { no_contract?: boolean } | null)?.no_contract));
+  useEffect(() => { if (canPerform) loadFlag(); }, [id, canPerform]); // eslint-disable-line react-hooks/exhaustive-deps
   const [loading, setLoading] = useState(true);
   const [query, setQuery] = useSearchParams();
   const tab = RECORD_TABS.find((t) => t === query.get("tab")?.replace("-", " ")) ?? "overview";
@@ -325,12 +331,13 @@ export default function ResidentRecordPage() {
               </Button>
             )}
             {isProspect(resident) ? <SignedButton id={resident.id} name={resident.name} onDone={load} /> : <ActivateClientButton residentId={resident.id} status={resident.status} onDone={load} />}
+            {canPerform && has("admin", "founder") && !isProspect(resident) && (noContract || !active.length) && <NoContractButton id={resident.id} name={resident.name} active={noContract} onDone={() => { loadFlag(); void load(); }} />}
             <ResidentActions resident={resident} members={members} canInvoices={invoices.length > 0} hasSigned={contracts.some((c) => c.status === "signed" || c.status === "active")} onChanged={load} />
           </div>
 
 
           <div className="no-scrollbar mb-6 flex max-w-full gap-2 overflow-x-auto p-0.5" role="tablist">
-            {RECORD_TABS.filter((t) => t !== "plans" || canPlan).map((t) => (
+            {RECORD_TABS.filter((t) => (t !== "plans" || canPlan) && (t !== "performance" || canPerform)).map((t) => (
               <button
                 key={t}
                 role="tab"
@@ -342,6 +349,7 @@ export default function ResidentRecordPage() {
               </button>
             ))}
           </div>
+          {tab === "performance" && canPerform && <PerformanceTab id={id} />}
           {tab === "plans" && canPlan && <ClientPlans id={id} />}
           {tab === "overview" && (
             <>

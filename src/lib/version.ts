@@ -3,6 +3,20 @@ export type Release = { version: string; date: string; title: string; notes: str
 
 export const RELEASES: Release[] = [
   {
+    version: "3.8.0",
+    date: "2027-01-02",
+    title: "How every client is doing",
+    notes: [
+      "Performance is a new page under Content, with a dashboard for each active client.",
+      "Every evening Claude reads likes, comments, shares and saves from the public posts and writes a short review.",
+      "What needs you lists the few things the account manager should do. Tick them off.",
+      "Comments worth reading are picked out: questions, people who want to buy, complaints and ideas. Spam is left out.",
+      "Numbers are filled in on the post for you. Anything the team typed is never changed.",
+      "A founder can make a client active without a contract.",
+      "The morning brief works again. It was failing for everyone when one person had a clear day.",
+    ],
+  },
+  {
     version: "3.7.0",
     date: "2027-01-02",
     title: "A home for vision boards and content plans",

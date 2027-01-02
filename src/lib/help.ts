@@ -99,6 +99,15 @@ const GUIDES: Record<string, HelpGuide> = {
       "Move work forward through the stages; approved items lock their core details.",
     ],
   },
+  "/app/performance": {
+    title: "Performance",
+    what: "How each active client's posts are doing, checked every evening, and what the account manager should do.",
+    steps: [
+      "Open a client and start with What needs you. Tick each one when it is done.",
+      "Answer the comments worth reading, then tick them.",
+      "Views are not public, so the team still adds them on the post.",
+    ],
+  },
   "/app/plans": {
     title: "Plans and boards",
     what: "Every vision board and content plan, with the period it covers and all its versions.",

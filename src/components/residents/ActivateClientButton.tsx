@@ -17,8 +17,8 @@ export default function ActivateClientButton({ residentId, status, onDone }: { r
     setBusy(true);
     const { data, error } = await db.rpc("activate_resident", { _resident_id: residentId });
     setBusy(false);
-    if (error) return toast.error(error.message);
-    toast.success(data === "active" || data === "renewal_due" ? "Client is now active." : "Onboarding complete. Status will turn active once a contract is running.");
+    if (error) return toast.error(/still open/.test(error.message) ? `${error.message}. Finish them under Onboarding first.` : error.message);
+    toast.success(data === "active" || data === "renewal_due" ? "Client is now active." : "Onboarding is complete. They turn active once a signed contract is running, or a founder makes them active without one.");
     onDone?.();
   };
   return (

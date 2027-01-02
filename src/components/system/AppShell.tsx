@@ -60,6 +60,7 @@ import {
   LayoutGrid,
 } from "lucide-react";
 import { useCanPlan } from "@/hooks/usePlans";
+import { useCanPerform } from "@/hooks/useCanPerform";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { supabase } from "@/integrations/supabase/client";
 import { cn } from "@/lib/utils";
@@ -112,7 +113,7 @@ export type { ShellNavItem } from "@/lib/shellNav";
 
 function useNavGroups(nav?: ShellNavItem[]): ShellNavGroup[] {
   const { isStaff, isClient, talentId, departments, canScan, isLeadership, canSeeFinance, canAssignWork, has, userId: peopleUid, roles, positions, viewRole } = useMyRoles();
-  const canPlan = useCanPlan();
+  const canPlan = useCanPlan(), canPerform = useCanPerform();
   const [canPeople, setCanPeople] = useState(false);
   useEffect(() => {
     if (!peopleUid || !isStaff) return;
@@ -189,6 +190,7 @@ function useNavGroups(nav?: ShellNavItem[]): ShellNavGroup[] {
   const dept: ShellNavItem[] = [];
   if (departments.content && canPlan) dept.push({ to: "/app/plans", label: "Plans and boards", icon: LayoutGrid });
   if (departments.content) dept.push({ to: "/app/content", label: "Content Pipeline", icon: Clapperboard }, { to: "/app/videos", label: "Finished work", icon: Film });
+  if (departments.content && canPerform) dept.push({ to: "/app/performance", label: "Performance", icon: Activity });
   if (departments.content && has("admin", "founder", "managing_director", "operations_manager", "creative", "talent", "communications", "designer", "creative_director")) dept.push({ to: "/app/shoots", label: "Shoot days", icon: Camera });
   if (departments.clients) dept.push({ to: "/app/residents", label: "Residents", icon: Handshake });
   // Sales reads the same requests on its Leads page.

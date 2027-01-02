@@ -21,7 +21,7 @@ export function PlanLine({ p, plan, client }: { p: Data; plan: Plan; client?: st
       <span className="min-w-0 flex-1 md:grid md:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_minmax(0,1.3fr)] md:items-center md:gap-4">
         <span className="block min-w-0"><span className="line-clamp-2 text-base font-bold leading-snug text-ink">{client ? `${client}, ${KIND[plan.kind].toLowerCase()}` : plan.title}</span><span className="block text-sm text-ink-soft">{client ? `${periodName(plan.starts_on, plan.ends_on)}. ${t.text}` : plan.title.includes(periodName(plan.starts_on, plan.ends_on)) ? t.text : `${periodName(plan.starts_on, plan.ends_on)}. ${t.text}`}</span></span>
         <span className="mt-1.5 flex flex-wrap items-center gap-2 text-sm md:mt-0"><b className="num font-bold text-ink">{plan.version ? `Version ${plan.version}` : "No file yet"}</b>{plan.version > 0 && <StatusChip value={s.text} tone={s.tone} />}</span>
-        <span className="num mt-1 flex flex-wrap gap-x-3 text-sm text-ink-soft md:mt-0">{lines.length ? lines.map((l) => <span key={l.key}>{l.label} <b className={cn("font-bold", l.want && l.have >= l.want ? "text-emerald-700 dark:text-emerald-400" : "text-ink")}>{l.have}{l.want ? ` of ${l.want}` : ""}</b></span>) : "Nothing added from it yet"}</span>
+        <span className="num mt-1 flex flex-wrap gap-x-3 text-sm text-ink-soft md:mt-0">{lines.length ? lines.map((l) => <span key={l.key}>{l.label} <b className={cn("font-bold", l.want && l.have >= l.want ? "text-emerald-400 [.deck-light_&]:text-emerald-700" : "text-ink")}>{l.have}{l.want ? ` of ${l.want}` : ""}</b></span>) : "Nothing added from it yet"}</span>
       </span>
       <ChevronRight className="h-5 w-5 shrink-0 text-ink-faint" aria-hidden />
     </Link></li>
