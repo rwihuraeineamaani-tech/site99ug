@@ -10,7 +10,6 @@ import { AnimatePresence } from "framer-motion";
 import { FileHost } from "@/components/portal/DocViewer";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { Toaster } from "@/components/ui/toaster";
-import { FestiveLayer } from "@/components/festive/Festive";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import Index from "./pages/Index.tsx";
 import Archive from "./pages/Archive.tsx";
@@ -594,7 +593,6 @@ const App = () => (
         <RolesProvider>
         <ScrollToTop />
         <AnimatedRoutes />
-        <FestiveLayer />
         </RolesProvider>
       </BrowserRouter>
     </TooltipProvider>

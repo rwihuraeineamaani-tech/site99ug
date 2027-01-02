@@ -597,14 +597,6 @@ function ShellFrame({
     return () => document.body.classList.remove("deck", "deck-light");
   }, [theme]);
 
-  // Tells the festive layer it is inside the signed-in system, and whether the phone bar is showing.
-  useEffect(() => {
-    const root = document.documentElement;
-    root.classList.add("in-system");
-    root.classList.toggle("mobile-nav", hasMenu);
-    return () => root.classList.remove("in-system", "mobile-nav");
-  }, [hasMenu]);
-
   const light = resolveTheme(theme) === "light";
 
   /* ---- what the header and phone bar show, all read from the same menu groups ---- */

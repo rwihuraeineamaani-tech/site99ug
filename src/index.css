@@ -530,18 +530,18 @@ body.deck { background-color: hsl(var(--paper)); color: hsl(var(--ink)); }
 
 /* --- Glass: header, phone bar, side menu, sheets and dialogs -------- */
 .deck .glass,
-.deck :is([role="dialog"], [role="alertdialog"]):not(.festive-card) {
+.deck :is([role="dialog"], [role="alertdialog"]) {
   background: var(--glass-bg);
   -webkit-backdrop-filter: blur(22px) saturate(1.7);
   backdrop-filter: blur(22px) saturate(1.7);
   border-color: var(--glass-line);
   box-shadow: inset 0 1px 0 var(--glass-edge), 0 0 0 1px var(--glass-line), var(--glass-shadow);
 }
-.deck :is([role="dialog"], [role="alertdialog"]):not(.festive-card) { color: hsl(var(--ink)); }
+.deck :is([role="dialog"], [role="alertdialog"]) { color: hsl(var(--ink)); }
 .deck .fixed.inset-0.bg-black\/80 { background: var(--scrim); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); }
 @media (prefers-reduced-transparency: reduce) {
   .deck .glass,
-  .deck :is([role="dialog"], [role="alertdialog"]):not(.festive-card) {
+  .deck :is([role="dialog"], [role="alertdialog"]) {
     background: var(--glass-solid, hsl(var(--paper-raised)));
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
@@ -712,7 +712,7 @@ body.deck { background-color: hsl(var(--paper)); color: hsl(var(--ink)); }
 /* --- Phones: every page keeps to the width, reads at arm's length, and says its name once -- */
 @media (max-width: 767.98px) {
   .deck .mobile-page .grid > * { min-width: 0; }
-  .deck :is([role="dialog"], [role="alertdialog"]):not(.festive-card) { background: hsl(var(--paper) / 0.97); }
+  .deck :is([role="dialog"], [role="alertdialog"]) { background: hsl(var(--paper) / 0.97); }
   .deck :is(.mobile-page, [role="dialog"]) :is(.text-xs, .text-\[9px\], .text-\[10px\], .text-\[10\.5px\], .text-\[11px\], .text-\[11\.5px\], .text-\[12px\]):not(.tiny) { font-size: 0.8125rem; line-height: 1.4; }
   .deck :is(.mobile-page, [role="dialog"]) .text-ink-faint:not(svg) { color: hsl(var(--ink-soft)); }
   .deck .mobile-page .border-dashed { border-style: solid; border-color: hsl(var(--hair)); }
@@ -752,7 +752,6 @@ body.deck { background-color: hsl(var(--paper)); color: hsl(var(--ink)); }
 .deck .chat-day { background: hsl(var(--paper)); box-shadow: 0 0 0 1px hsl(var(--rule)); }
 .deck .chat-react { background: hsl(var(--paper-raised)); box-shadow: 0 0 0 1px hsl(var(--rule)), 0 3px 8px -4px hsl(240 8% 10% / 0.4); }
 .deck .chat-react.ring-1 { box-shadow: 0 0 0 1.5px hsl(var(--signal)); }
-html:has(.chat-screen) :is(.festive-toggle, .festive-gifts) { display: none; }
 @keyframes chat-drop { from { transform: translateY(-120%); opacity: 0; } to { transform: none; opacity: 1; } }
 .chat-drop { animation: chat-drop 0.32s cubic-bezier(0.2, 0.9, 0.3, 1.1); }
 @media (prefers-reduced-motion: reduce) { .chat-drop { animation: none; } }
@@ -768,7 +767,6 @@ html:has(.chat-screen) :is(.festive-toggle, .festive-gifts) { display: none; }
 .deck:not(.deck-light) .pane { --pane-hi: 0.12; background: hsl(0 0% 100% / 0.06); box-shadow: inset 0 1px 0 hsl(0 0% 100% / 0.12), 0 0 0 0.5px hsl(0 0% 100% / 0.09); }
 .deck .key { background: hsl(var(--paper-sunken)); box-shadow: inset 0 1px 0 hsl(0 0% 100% / 0.6), 0 0 0 0.5px hsl(240 8% 10% / 0.07), 0 5px 10px -5px hsl(240 8% 10% / 0.3); }
 .deck .sheet-full { animation: none; }
-html:has(.sheet-full) :is(.festive-toggle, canvas.fixed, .festive-gifts) { display: none; }
 .scene { overflow: hidden; border-radius: 8px; box-shadow: inset 0 0 0 1px hsl(0 0% 100% / 0.18), 0 14px 24px -10px hsl(0 25% 6% / 0.5); }
 .deck .vbar { background-image: linear-gradient(90deg, hsl(0 0% 100% / 0.36), hsl(0 0% 100% / 0) 40%, hsl(0 0% 0% / 0.17)); box-shadow: inset 0 1px 0 hsl(0 0% 100% / 0.7), 0 9px 14px -8px hsl(5 45% 11% / 0.5); border-radius: 5px 5px 2px 2px; }
 @media (prefers-reduced-motion: reduce) { .deck .tab-plate, .deck .tab-ball { transition: none; } }
@@ -827,55 +825,6 @@ html:has(.sheet-full) :is(.festive-toggle, canvas.fixed, .festive-gifts) { displ
 
 /* Strategy map: its line layers are zero-width boxes that draw outside themselves. */
 .react-flow svg { max-width: none; }
-
-/* Festive season (driven by html.festive-on / festive-season from FestiveLayer) */
-.festive-burst { position: fixed; z-index: 9999; pointer-events: none; width: 0; height: 0; }
-.festive-burst > span:not(.festive-ring) { position: absolute; left: 0; top: 0; transform: translate(-50%,-50%); line-height: 1; text-shadow: 0 0 6px currentColor; animation: festive-pop .75s cubic-bezier(.2,.7,.3,1) forwards; }
-@keyframes festive-pop { 0% { opacity: 1; transform: translate(-50%,-50%) scale(.4); } 70% { opacity: 1; } 100% { opacity: 0; transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) scale(1) rotate(120deg); } }
-.festive-ring { position: absolute; left: -4px; top: -4px; width: 8px; height: 8px; border-radius: 9999px; border: 2px solid #ffd24d; box-shadow: 0 0 12px #ffd24d; animation: festive-ring .6s ease-out forwards; }
-@keyframes festive-ring { to { transform: scale(7); opacity: 0; } }
-
-/* Gold shimmer + candy cane hover on main buttons */
-html.festive-on .bg-primary:is(button, a) { position: relative; overflow: hidden; isolation: isolate; }
-html.festive-on .bg-primary:is(button, a)::after { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
-  background: linear-gradient(110deg, transparent 30%, hsl(43 100% 75% / .55) 48%, transparent 62%); background-size: 250% 100%; animation: festive-shimmer 4.5s ease-in-out infinite; }
-html.festive-on .bg-primary:is(button, a):hover::before { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; opacity: .18;
-  background: repeating-linear-gradient(135deg, #fff 0 6px, transparent 6px 14px); }
-@keyframes festive-shimmer { 0% { background-position: 150% 0; } 60%,100% { background-position: -100% 0; } }
-
-/* Snow caps on website buttons and cards */
-html.festive-on .public-shell :is(a, button)[class*="rounded-full"][class*="bg-"][class*="py-"] { overflow: visible; }
-html.festive-on .public-shell :is(a, button)[class*="rounded-full"][class*="bg-"][class*="py-"]:not(.festive-toggle)::before { content: ""; position: absolute; left: 10%; right: 10%; top: -6px; height: 9px; pointer-events: none;
-  background: radial-gradient(ellipse 14px 7px at 12% 100%, #fff 96%, transparent), radial-gradient(ellipse 18px 9px at 38% 100%, #fff 96%, transparent), radial-gradient(ellipse 15px 8px at 64% 100%, #fff 96%, transparent), radial-gradient(ellipse 13px 6px at 88% 100%, #fff 96%, transparent), linear-gradient(#fff,#fff) bottom/100% 3px no-repeat;
-  filter: drop-shadow(0 1px 1px rgb(0 0 0 / .15)); border-radius: 9999px; }
-html.festive-on .public-shell :is(a, button)[class*="rounded-full"][class*="bg-"][class*="py-"] { position: relative; }
-
-
-:root { --festive-card: 352 78% 27%; --festive-card-foreground: 44 87% 94%; --festive-gold: 45 77% 46%; --festive-accent: 45 90% 61%; --festive-backdrop: 0 0% 0%; }
-.festive-backdrop { background: hsl(var(--festive-backdrop) / .6); }
-.festive-card { font-family: 'Montserrat', system-ui, sans-serif; letter-spacing: 0; background: hsl(var(--festive-card)); color: hsl(var(--festive-card-foreground)); border-color: hsl(var(--festive-gold)); animation: festive-card-in .45s cubic-bezier(.2,1.4,.4,1); }
-.festive-card h2 { font-family: inherit; letter-spacing: 0; }
-.festive-accent { color: hsl(var(--festive-accent)); }
-.festive-card .festive-close { color: inherit; }
-.festive-card .festive-close:hover { color: inherit; background: hsl(var(--festive-card-foreground) / .1); }
-@keyframes festive-card-in { from { transform: scale(.6) translateY(30px); opacity: 0; } to { transform: none; opacity: 1; } }
-.festive-gifts { animation: festive-gift-wiggle 4s ease-in-out infinite; }
-@keyframes festive-gift-wiggle { 0%,88%,100% { transform: rotate(0); } 92% { transform: rotate(-4deg); } 96% { transform: rotate(4deg); } }
-@media (prefers-reduced-motion: reduce) { .festive-card, .festive-gifts { animation: none; } }
-
-/* Keep the snow toggle and gift boxes clear of the phone bottom navigation bar */
-:root { --festive-lift: 0px; }
-@media (max-width: 767.98px) { html.mobile-nav { --festive-lift: 60px; } }
-.festive-toggle { bottom: calc(1rem + var(--festive-lift) + env(safe-area-inset-bottom)); }
-/* In the signed-in system on a computer it sits beside the gifts, clear of the side menu. */
-@media (min-width: 768px) { html.in-system .festive-toggle { left: auto; right: 9rem; } }
-.festive-gifts { bottom: calc(0.75rem + var(--festive-lift) + env(safe-area-inset-bottom)); }
-
-/* Signed-in system on phones: the snow button and gifts move into the Menu, so nothing floats over controls. */
-@media (max-width: 767.98px) {
-  html.in-system .festive-toggle,
-  html.in-system .festive-gifts { display: none !important; }
-}
 
 /* Number cards sit two in a row on a phone, whatever grid the page used. */
 @media (max-width: 639px) {

@@ -1,10 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, NavLink, useLocation } from "react-router-dom";
 import {
-  ArrowDownToLine, ArrowRightLeft, Banknote, BellRing, CalendarPlus, ChevronDown, CirclePlay, Eye, FileCheck2, Gift, Hash, Home, Lightbulb, LogOut, Menu, MessageCircle, MonitorPlay, Plus, ReceiptText, ScanLine, Send, Settings2, ShieldCheck, Snowflake, Star, Target, Upload, UserPlus, Video, type LucideIcon,
+  ArrowDownToLine, ArrowRightLeft, Banknote, BellRing, CalendarPlus, ChevronDown, CirclePlay, Eye, FileCheck2, Hash, Home, Lightbulb, LogOut, Menu, MessageCircle, MonitorPlay, Plus, ReceiptText, ScanLine, Send, Settings2, ShieldCheck, Star, Target, Upload, UserPlus, Video, type LucideIcon,
 } from "lucide-react";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
-import { isFestiveSeason } from "@/components/festive/Festive";
 import { itemIsActive, type CreateChoice, type ShellNavGroup } from "@/lib/shellNav";
 import { THEME_LABELS, type ThemeMode } from "@/lib/theme";
 import { cn } from "@/lib/utils";
@@ -98,7 +97,6 @@ export function PhoneMenu({ groups, groupIcon, name, sub, note, photo, userId, i
   const here = groups.find((g) => g.items.some((i) => itemIsActive(i, pathname, search)))?.label ?? groups[0]?.label;
   const [open, setOpen] = useState<string>(here ?? "");
   const [picking, setPicking] = useState(false);
-  const [snow, setSnow] = useState(() => localStorage.getItem("site99:festive-snow") !== "off");
   const term = q.trim().toLowerCase();
   const shown = useMemo(() => groups.map((g) => ({ ...g, items: term ? g.items.filter((i) => `${i.label} ${g.label}`.toLowerCase().includes(term)) : g.items })).filter((g) => g.items.length), [groups, term]);
   const top = useRef<HTMLDivElement>(null);
@@ -185,8 +183,6 @@ export function PhoneMenu({ groups, groupIcon, name, sub, note, photo, userId, i
           <span id="phone-look" className="min-w-0 flex-1 text-base font-bold text-ink">Appearance</span>
           <span role="group" aria-labelledby="phone-look" className="flex gap-1.5">{(["light", "dark", "system"] as ThemeMode[]).map((m) => <button key={m} type="button" aria-pressed={theme === m} onClick={() => onTheme(m)} className={cn("focus-ring min-h-11 rounded-lg px-3 text-sm font-bold", theme === m ? "hero-ink" : "bg-paper-sunken text-ink")}>{m === "system" ? "Auto" : THEME_LABELS[m]}</button>)}</span>
         </li>
-        {isFestiveSeason() && <Line icon={Snowflake} title={snow ? "Stop the snow" : "Let it snow"} hint="Only on this phone" onClick={() => { setSnow((v) => !v); window.dispatchEvent(new Event("site99:festive-snow")); }} />}
-        {isFestiveSeason() && <Line icon={Gift} title="Open your gift" hint="From Site 99" onClick={() => { onClose(); window.dispatchEvent(new Event("site99:festive-gift")); }} />}
         <Line icon={LogOut} title="Sign out" hint="On this phone only" onClick={onSignOut} />
       </ul>
     </div>

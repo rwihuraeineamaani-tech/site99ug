@@ -38,3 +38,7 @@
 - [x] Part 2: tab bars on Sales, admin pages and client records, shoot-day picker, status label wording, tighter labels, button edges in light mode
 - [x] Light mode check of the main pages (Dashboard, Cashbook, Contracts, To-Do, Settings)
 - [x] Edit the posted day of a video and have it move on every calendar (team calendar, client calendar view)
+
+# Restore normal appearance
+- [x] Remove Christmas decorations, effects and phone menu controls without reverting other updates
+- [x] Check the normal appearance and navigation on desktop and phone
