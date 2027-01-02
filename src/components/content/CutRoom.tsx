@@ -7,6 +7,7 @@ import { useCanAddPictures } from "@/hooks/useCanAddPictures";
 import { wayOf } from "@/lib/making";
 import CutPlayer, { type PlayerHandle } from "@/components/content/CutPlayer";
 import { StatusChip } from "@/components/system/StatusChip";
+import { noteUse } from "@/lib/contentHistory";
 import { addComment, clock, deleteDay, isStill, loadComments, loadVideos, saveFiles, sizeLabel, slidesOf, tickComment, videoLink, type ContentVideo, type VideoComment } from "@/lib/contentVideos";
 import { driveFolder, drivePreview, readNotes, seconds, webLink, type Note } from "@/lib/studio";
 import { UPLOADED, startUpload, useUploads } from "@/lib/uploads";
@@ -87,7 +88,7 @@ export default function CutRoom({ itemId, title, postedAt, driveUrl, sentDirect,
         )}
       <div className="flex flex-wrap items-center gap-2">
         {uploader}
-        {watch && <button type="button" onClick={() => void saveFiles(watch, title).catch((e) => toast.error((e as Error).message))} className="tab-btn focus-ring"><Download className="h-4 w-4" aria-hidden />Download</button>}
+        {watch && <button type="button" onClick={() => void saveFiles(watch, title).then(() => noteUse(itemId, "file_saved")).catch((e) => toast.error((e as Error).message))} className="tab-btn focus-ring"><Download className="h-4 w-4" aria-hidden />Download</button>}
         {link && <a href={link} target="_blank" rel="noopener noreferrer" className="tab-btn focus-ring"><ExternalLink className="h-4 w-4" aria-hidden />{/drive\.google/.test(link) ? "Open in Drive" : "Open the link"}</a>}
         {watch && <span className="text-sm text-ink-soft">{[`Version ${watch.version}`, sizeLabel(watch.size_bytes), goes ? `deleted on ${niceDate(goes)}` : null].filter(Boolean).join(", ")}</span>}
       </div>

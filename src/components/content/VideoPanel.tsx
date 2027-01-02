@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import Pictures from "@/components/content/Pictures";
 import CutPlayer, { type PlayerHandle } from "@/components/content/CutPlayer";
 import { cn } from "@/lib/utils";
+import { noteUse } from "@/lib/contentHistory";
 import { addComment, clock, deleteDay, loadComments, loadVideos, isStill, saveFiles, sizeLabel, slidesOf, tickComment, videoLink, type ContentVideo, type VideoComment } from "@/lib/contentVideos";
 import { UPLOADED, startUpload, stopUpload, useUploads } from "@/lib/uploads";
 
@@ -88,7 +89,7 @@ export default function VideoPanel({ itemId, title, postedAt, still = false, can
           <div className="mt-3">{flat ? <Pictures paths={slidesOf(current)} title={title} onSlide={setSlide} /> : <CutPlayer ref={player} src={src || undefined} title={title} marks={mine.filter((c) => c.video_id === current.id).map((c) => ({ id: c.id, at: c.at_seconds, done: !!c.done_at, text: c.body }))} onTime={setNow} />}</div>
           <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
             <p className="text-sm text-ink-soft">{goes ? `Download it before ${day(goes)}. It is deleted then.` : "It is deleted 30 days after it is posted."}</p>
-            <Button size="sm" variant="outline" className="min-h-11" onClick={() => saveFiles(current, title).catch((e) => toast.error((e as Error).message))}>
+            <Button size="sm" variant="outline" className="min-h-11" onClick={() => saveFiles(current, title).then(() => noteUse(itemId, "file_saved")).catch((e) => toast.error((e as Error).message))}>
               <Download className="h-4 w-4" aria-hidden /> Download
             </Button>
           </div>

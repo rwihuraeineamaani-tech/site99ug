@@ -1,3 +1,4 @@
+import { noteUse } from "@/lib/contentHistory";
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
@@ -174,7 +175,7 @@ export default function CalendarSheet({ residentId, name }: { residentId: string
     else if (e.key === "Enter" || e.key === "F2") { e.preventDefault(); open(); }
     else if (mod && e.key.toLowerCase() === "z") { e.preventDefault(); back(); }
     else if (mod && e.key.toLowerCase() === "d") { e.preventDefault(); fillDown(); } else if (e.key === " " && e.shiftKey && sel) { e.preventDefault(); pick1(sel.id, { shift: false, ctrl: true }); } else if (e.key === "Escape" && picked.length) setPicked([]);
-    else if (mod && e.key.toLowerCase() === "c" && sel && !window.getSelection()?.toString()) { e.preventDefault(); void navigator.clipboard.writeText(val(sel, col)).then(() => toast.success("Copied.")).catch(() => toast.error("It did not copy.")); }
+    else if (mod && e.key.toLowerCase() === "c" && sel && !window.getSelection()?.toString()) { e.preventDefault(); void navigator.clipboard.writeText(val(sel, col)).then(() => { if (col.id === "caption") noteUse(sel.id, "caption_copied"); toast.success("Copied."); }).catch(() => toast.error("It did not copy.")); }
     else if ((e.key === "Delete" || e.key === "Backspace") && sel && !["status", "title", "type"].includes(col.id)) { e.preventDefault(); if (col.id === "editor") setEditor(sel, ""); else save(sel, col, ""); }
     else if (e.key.length === 1 && !mod && !e.altKey) { e.preventDefault(); open(col.kind === "date" ? undefined : e.key); }
   };

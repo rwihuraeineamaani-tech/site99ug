@@ -11,6 +11,7 @@ import { ShellName } from "@/components/phone/PhonePages";
 import CutRoom from "@/components/content/CutRoom";
 import { ApproveSheet, ChangesSheet, HandInSheet, SimpleSheet } from "@/components/content/MoveSheets";
 import NumbersBox from "@/components/content/NumbersBox";
+import PostHistory from "@/components/content/PostHistory";
 import PostSteps from "@/components/content/PostSteps";
 import PostingBox from "@/components/content/PostingBox";
 import StatusMenu from "@/components/content/StatusMenu";
@@ -21,6 +22,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { openDirectChat } from "@/lib/chat";
 import { useCanFix } from "@/hooks/useCanFix";
 import { useStudio, type Item } from "@/hooks/useStudio";
+import { noteUse } from "@/lib/contentHistory";
 import { refCode } from "@/lib/contentFlow";
 import { STEPS, stepsFor, editorsOf, isMine, lateDays, stepDue, may, nextMove, niceDay, postDay, statusOf, stepIndex, stopped, webLink, type Act, type Note } from "@/lib/studio";
 import { change, changeNotes, mention, startMaking } from "@/lib/studioMoves";
@@ -126,7 +128,7 @@ function PostView({ embedded, item, s, go, sheet, setSheet, reviewers, onRemarks
       </ol>
 
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1.55fr)_minmax(310px,1fr)]">
-        <div className="contents lg:grid lg:gap-4">
+        <div className="contents lg:grid lg:min-w-0 lg:grid-cols-[minmax(0,1fr)] lg:gap-4">
           <section aria-label="Next step" className={cn("order-1 p-4 md:p-5", mine ? "hero-red" : "hero-ink")}>
             <p className="text-sm font-semibold">{off ? "Stopped" : whose || "Nothing to do now"}</p>
             <h2 className="mt-0.5 text-[22px] font-extrabold leading-tight tracking-tight">{off ? (item.cancelled_reason ? item.cancelled_reason : status.text) : move.what}</h2>
@@ -145,11 +147,11 @@ function PostView({ embedded, item, s, go, sheet, setSheet, reviewers, onRemarks
           {showCut && !off && <div className="order-3"><CutRoom itemId={item.id} title={item.title} postedAt={item.posted_at} driveUrl={item.edit_file_url} sentDirect={item.sent_direct} remarks={item.edit_remarks} nameOf={nameOf} myName={nameOf(s.userId ?? "")} canUpload={can("upload")} type={item.content_type} canNote={can("note")} canTick={can("note")} onRemarks={onRemarks} onChange={s.refresh} /></div>}
           {step === 0 && <div className="order-3">{brief}</div>}
         </div>
-        <div className="contents lg:grid lg:gap-4">
+        <div className="contents lg:grid lg:min-w-0 lg:grid-cols-[minmax(0,1fr)] lg:gap-4">
           <div className="order-4"><PostingBox item={item} apps={apps} canEdit={can("details") && !item.posted_at} today={s.today} onSaved={() => void s.refresh()} /></div>
           {step !== 0 && <div className="order-5">{team}</div>}
           {step !== 0 && !making && <div className="order-6">{brief}</div>}
-          <Box title="History" className="order-7"><ol className="grid gap-2.5">{history.map(([l, d, w]) => <li key={l} className="flex items-baseline justify-between gap-3 text-[15px]"><span className="font-semibold">{l}</span><span className="text-right text-ink-soft">{w}{w ? ", " : ""}{when(d)}</span></li>)}</ol></Box>
+          <div className="order-7 min-w-0"><PostHistory id={item.id} client={client?.name ?? "The client"} nameOf={nameOf} stamp={item} fallback={<Box title="History"><ol className="grid gap-2.5">{history.map(([l, d, w]) => <li key={l} className="flex items-baseline justify-between gap-3 text-[15px]"><span className="font-semibold">{l}</span><span className="text-right text-ink-soft">{w}{w ? ", " : ""}{when(d)}</span></li>)}</ol></Box>} /></div>
         </div>
       </div>
       {acts.length > 0 && <div className={cn("glass sticky z-30", embedded ? "bottom-0" : "bottom-[calc(6.2rem+env(safe-area-inset-bottom))]", "mt-4 flex gap-2 rounded-xl p-2 md:hidden")}>{acts.map((b) => <button key={b.label} type="button" onClick={b.run} className={cn(b.look, "flex-1 !px-3")}>{b.label}</button>)}</div>}
@@ -162,7 +164,7 @@ function PostView({ embedded, item, s, go, sheet, setSheet, reviewers, onRemarks
       <NamesSheet {...base} fix={!can("names")} open={sheet === "names"} clients={s.clients} projects={s.projects} />
       <Panel title="More" sub={item.title} open={sheet === "more"} onClose={() => setSheet(null)}>
         <div className="divide-y divide-rule">
-          <button type="button" className={row} onClick={() => { navigator.clipboard.writeText(`${location.origin}/app/content/${item.ref_no}`).then(() => toast.success("Link copied.")).catch(() => toast.error("Copying is blocked here.")); setSheet(null); }}><Link2 className="h-5 w-5" aria-hidden />Copy the link</button>
+          <button type="button" className={row} onClick={() => { navigator.clipboard.writeText(`${location.origin}/app/content/${item.ref_no}`).then(() => { noteUse(item.id, "link_copied"); toast.success("Link copied."); }).catch(() => toast.error("Copying is blocked here.")); setSheet(null); }}><Link2 className="h-5 w-5" aria-hidden />Copy the link</button>
           {(can("names") || (fix && !off)) && <button type="button" className={row} onClick={() => setSheet("names")}><RotateCcw className="h-5 w-5" aria-hidden />{can("names") ? "Change the name, client or type" : "Change the name or type"}</button>}
           {embedded && <Link to={`/app/content/${item.ref_no}`} className={row}><ExternalLink className="h-5 w-5" aria-hidden />Open its own page</Link>}
           {can("forClient") && a.clientApproves && <button type="button" className={row} onClick={async () => { const { error } = await supabase.rpc("admin_override_client_approval" as never, { _id: item.id, _note: null } as never); if (error) return void toast.error(error.message); toast.success("Approved for the client."); setSheet(null); await s.refresh(); }}><Check className="h-5 w-5" aria-hidden />Approve for the client</button>}

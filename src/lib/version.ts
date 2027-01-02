@@ -3,6 +3,20 @@ export type Release = { version: string; date: string; title: string; notes: str
 
 export const RELEASES: Release[] = [
   {
+    version: "3.9.0",
+    date: "2027-01-02",
+    title: "The full history of every post",
+    notes: [
+      "Who did what shows at a glance who uploaded, commented, approved, wrote the caption, copied it and pasted the links.",
+      "History lists everything that happened to a post, with the person, the day and the time.",
+      "It also keeps team changes, deadlines, shoot days, posting days, tags, apps and numbers.",
+      "Copying the caption and saving the file are now recorded too.",
+      "What a client did shows under the client's name. Clients do not see this history.",
+      "Older posts show what was already known. Where no name was saved, it says so.",
+      "Nobody can edit or delete a line of history.",
+    ],
+  },
+  {
     version: "3.8.0",
     date: "2027-01-02",
     title: "How every client is doing",
