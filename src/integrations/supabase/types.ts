@@ -1480,6 +1480,37 @@ export type Database = {
           },
         ]
       }
+      cashbook_deleted: {
+        Row: {
+          batch: string
+          deleted_at: string
+          deleted_by: string | null
+          id: string
+          line: NonNullable<Json>
+          reason: string
+          spend_ids: string[]
+        }
+        ComputedFields: never
+        Insert: {
+          batch: string
+          deleted_at?: string
+          deleted_by?: string | null
+          id: string
+          line: NonNullable<Json>
+          reason: string
+          spend_ids?: string[]
+        }
+        Update: {
+          batch?: string
+          deleted_at?: string
+          deleted_by?: string | null
+          id?: string
+          line?: NonNullable<Json>
+          reason?: string
+          spend_ids?: string[]
+        }
+        Relationships: []
+      }
       cashbook_entries: {
         Row: {
           amount_ugx: number
@@ -1636,6 +1667,7 @@ export type Database = {
           body: string
           created_at: string
           edited_at: string | null
+          files: Json | null
           id: string
           sender_id: string
           thread_id: string
@@ -1645,6 +1677,7 @@ export type Database = {
           body: string
           created_at?: string
           edited_at?: string | null
+          files?: Json | null
           id?: string
           sender_id: string
           thread_id: string
@@ -1653,6 +1686,7 @@ export type Database = {
           body?: string
           created_at?: string
           edited_at?: string | null
+          files?: Json | null
           id?: string
           sender_id?: string
           thread_id?: string
@@ -2371,6 +2405,7 @@ export type Database = {
         Row: {
           content_id: string
           created_at: string
+          due_at: string | null
           id: string
           note: string | null
           role: string
@@ -2382,6 +2417,7 @@ export type Database = {
         Insert: {
           content_id: string
           created_at?: string
+          due_at?: string | null
           id?: string
           note?: string | null
           role: string
@@ -2392,6 +2428,7 @@ export type Database = {
         Update: {
           content_id?: string
           created_at?: string
+          due_at?: string | null
           id?: string
           note?: string | null
           role?: string
@@ -2660,6 +2697,7 @@ export type Database = {
           deleted_at: string | null
           file_name: string
           id: string
+          pages: string[] | null
           path: string
           replaced_at: string | null
           size_bytes: number
@@ -2673,6 +2711,7 @@ export type Database = {
           deleted_at?: string | null
           file_name: string
           id?: string
+          pages?: string[] | null
           path: string
           replaced_at?: string | null
           size_bytes: number
@@ -2685,6 +2724,7 @@ export type Database = {
           deleted_at?: string | null
           file_name?: string
           id?: string
+          pages?: string[] | null
           path?: string
           replaced_at?: string | null
           size_bytes?: number
@@ -3039,36 +3079,48 @@ export type Database = {
         Row: {
           active: boolean
           category: string
+          condition: string
           created_at: string
           created_by: string | null
           id: string
           name: string
           notes: string | null
+          photo_path: string | null
           quantity: number
+          serial_no: string | null
           updated_at: string
+          value_ugx: number | null
         }
         ComputedFields: never
         Insert: {
           active?: boolean
           category?: string
+          condition?: string
           created_at?: string
           created_by?: string | null
           id?: string
           name: string
           notes?: string | null
+          photo_path?: string | null
           quantity?: number
+          serial_no?: string | null
           updated_at?: string
+          value_ugx?: number | null
         }
         Update: {
           active?: boolean
           category?: string
+          condition?: string
           created_at?: string
           created_by?: string | null
           id?: string
           name?: string
           notes?: string | null
+          photo_path?: string | null
           quantity?: number
+          serial_no?: string | null
           updated_at?: string
+          value_ugx?: number | null
         }
         Relationships: []
       }
@@ -4321,6 +4373,52 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      money_changes: {
+        Row: {
+          actor: string | null
+          at: string
+          audience: string
+          body: string
+          digest: boolean
+          id: number
+          kind: string
+          path: string
+          skip: string | null
+          title: string
+          told_at: string | null
+          tx: number
+        }
+        ComputedFields: never
+        Insert: {
+          actor?: string | null
+          at?: string
+          audience: string
+          body?: string
+          digest?: boolean
+          id?: never
+          kind: string
+          path: string
+          skip?: string | null
+          title: string
+          told_at?: string | null
+          tx?: number
+        }
+        Update: {
+          actor?: string | null
+          at?: string
+          audience?: string
+          body?: string
+          digest?: boolean
+          id?: never
+          kind?: string
+          path?: string
+          skip?: string | null
+          title?: string
+          told_at?: string | null
+          tx?: number
+        }
+        Relationships: []
       }
       orders: {
         Row: {
@@ -6115,27 +6213,42 @@ export type Database = {
       }
       shoot_day_equipment: {
         Row: {
+          back_at: string | null
+          back_by: string | null
+          back_note: string | null
           created_at: string
           equipment_id: string
           id: string
           note: string | null
+          out_at: string | null
+          out_by: string | null
           qty: number
           shoot_day_id: string
         }
         ComputedFields: never
         Insert: {
+          back_at?: string | null
+          back_by?: string | null
+          back_note?: string | null
           created_at?: string
           equipment_id: string
           id?: string
           note?: string | null
+          out_at?: string | null
+          out_by?: string | null
           qty?: number
           shoot_day_id: string
         }
         Update: {
+          back_at?: string | null
+          back_by?: string | null
+          back_note?: string | null
           created_at?: string
           equipment_id?: string
           id?: string
           note?: string | null
+          out_at?: string | null
+          out_by?: string | null
           qty?: number
           shoot_day_id?: string
         }
@@ -7056,6 +7169,7 @@ export type Database = {
           name: string
           notes: string | null
           phone: string | null
+          photo_path: string | null
           updated_at: string
         }
         ComputedFields: never
@@ -7073,6 +7187,7 @@ export type Database = {
           name: string
           notes?: string | null
           phone?: string | null
+          photo_path?: string | null
           updated_at?: string
         }
         Update: {
@@ -7089,6 +7204,7 @@ export type Database = {
           name?: string
           notes?: string | null
           phone?: string | null
+          photo_path?: string | null
           updated_at?: string
         }
         Relationships: []
@@ -7829,7 +7945,12 @@ export type Database = {
         Args: { _user_id?: string }
         Returns: boolean
       }
+      can_change_team: {
+        Args: { _content: string; _uid: string }
+        Returns: boolean
+      }
       can_edit_content: { Args: { _user_id: string }; Returns: boolean }
+      can_fix_posts: { Args: Record<PropertyKey, never>; Returns: boolean }
       can_fund_client: {
         Args: { _resident_id: string; _user_id: string }
         Returns: boolean
@@ -7848,6 +7969,21 @@ export type Database = {
       cancel_post: {
         Args: { _id: string; _reason: string }
         Returns: undefined
+      }
+      cash_delete_set: {
+        Args: { _ids: string[] }
+        Returns: {
+          amount_ugx: number
+          asked: boolean
+          blocked: string
+          direction: string
+          doc_number: string
+          entry_date: string
+          id: string
+          invoice_id: string
+          wallet_id: string
+          who: string
+        }[]
       }
       chat_people: {
         Args: Record<PropertyKey, never>
@@ -8078,6 +8214,10 @@ export type Database = {
         Args: { _id: string; _reason: string }
         Returns: undefined
       }
+      delete_cash_entries: {
+        Args: { _ids: string[]; _reason: string }
+        Returns: string
+      }
       delete_email: {
         Args: { message_id: number; queue_name: string }
         Returns: boolean
@@ -8091,6 +8231,7 @@ export type Database = {
           path: string
         }[]
       }
+      due_words: { Args: { _at: string }; Returns: string }
       email_queue_dispatch: {
         Args: Record<PropertyKey, never>
         Returns: undefined
@@ -8135,6 +8276,10 @@ export type Database = {
         }[]
       }
       finish_shoot_day: { Args: { _day_id: string }; Returns: undefined }
+      founder_fix_post: {
+        Args: { _id: string; _stage?: string; _title?: string; _type?: string }
+        Returns: undefined
+      }
       get_order_summary: {
         Args: { _ref: string }
         Returns: {
@@ -8280,6 +8425,8 @@ export type Database = {
         Args: { _invoice: string; _to: string }
         Returns: undefined
       }
+      money_diff: { Args: { _n: Json; _o: Json; _show: Json }; Returns: string }
+      money_words: { Args: { _v: number }; Returns: string }
       move_shoot_day_item: {
         Args: { _content_id: string; _to_day_id?: string }
         Returns: string
@@ -8365,6 +8512,7 @@ export type Database = {
         Args: { _d: string; _dom: number; _due: string; _repeat: string }
         Returns: boolean
       }
+      pin_try: { Args: { _pin: string; _user_id: string }; Returns: boolean }
       prepare_due_push_reminders: { Args: { _now?: string }; Returns: number }
       prepare_personal_todo_reminders: {
         Args: { _now?: string }
@@ -8429,6 +8577,7 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: number
       }
+      recompute_bill_paid: { Args: { _id: string }; Returns: undefined }
       recompute_invoice_paid: {
         Args: { _invoice_id: string }
         Returns: undefined
@@ -8546,6 +8695,7 @@ export type Database = {
         }
         Returns: string
       }
+      restore_cash_entries: { Args: { _batch: string }; Returns: number }
       restore_post: { Args: { _id: string }; Returns: undefined }
       return_contract: {
         Args: { _id: string; _note: string }
@@ -8567,6 +8717,7 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: undefined
       }
+      run_crew_deadlines: { Args: Record<PropertyKey, never>; Returns: number }
       run_due_reminders: { Args: Record<PropertyKey, never>; Returns: number }
       run_handler_morning_brief: {
         Args: Record<PropertyKey, never>
@@ -8589,6 +8740,10 @@ export type Database = {
         Returns: string
       }
       sales_submit_offer: { Args: { _offer_id: string }; Returns: string }
+      save_content_team: {
+        Args: { _content: string; _gone?: string[]; _team: Json }
+        Returns: string[]
+      }
       save_finance_account: {
         Args: {
           _account_number: string
@@ -8601,6 +8756,10 @@ export type Database = {
           _opening_date: string
         }
         Returns: string
+      }
+      save_task_people: {
+        Args: { _due: string; _people: string[]; _task: string }
+        Returns: string[]
       }
       send_weekly_finance_pack: {
         Args: { _metrics: Json; _note: string; _week_start: string }
@@ -8696,6 +8855,13 @@ export type Database = {
           _uid: string
         }
         Returns: boolean
+      }
+      staff_options: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          phone_on: boolean
+          user_id: string
+        }[]
       }
       start_approval: {
         Args: {
