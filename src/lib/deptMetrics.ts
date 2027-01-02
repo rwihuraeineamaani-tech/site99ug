@@ -150,7 +150,7 @@ async function exec(): Promise<DeptBoard> {
   const keys = weekKeys();
   const [cash, res, goals, content] = await Promise.all([
     rows(supabase.from("cashbook_entries").select("direction, amount_ugx, entry_date").is("transfer_group_id", null).gte("entry_date", keys[0])),
-    rows(supabase.from("residents").select("status, lifecycle_status, since, onboarded_at, archived_at, created_at")),
+    rows(supabase.from("residents").select("status, lifecycle_status, since, onboarded_at, archived_at, created_at").neq("status", "Not signed yet")),
     rows(supabase.from("client_goals").select("status")),
     rows(supabase.from("content_items").select("stage, posted_at, created_at").gte("created_at", keys[0])),
   ]);
@@ -296,7 +296,7 @@ async function legal(): Promise<DeptBoard> {
 async function relations(): Promise<DeptBoard> {
   const [fu, res, ctr] = await Promise.all([
     rows(supabase.from("client_followups").select("due_date, done_at")),
-    rows(supabase.from("residents").select("onboarding_status, lifecycle_status, archived_at")),
+    rows(supabase.from("residents").select("onboarding_status, lifecycle_status, archived_at").neq("status", "Not signed yet")),
     rows(supabase.from("resident_contracts").select("status, ends_on")),
   ]);
   const keys = weekKeys(8);

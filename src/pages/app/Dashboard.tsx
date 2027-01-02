@@ -92,7 +92,7 @@ function DeskDashboard() {
   useEffect(() => {
     let cancelled = false;
     (async () => {
-      const { count } = await supabase.from("residents").select("id", { count: "exact", head: true });
+      const { count } = await supabase.from("residents").select("id", { count: "exact", head: true }).neq("status", "Not signed yet");
       if (!cancelled) setClients(count ?? 0);
     })();
     return () => {

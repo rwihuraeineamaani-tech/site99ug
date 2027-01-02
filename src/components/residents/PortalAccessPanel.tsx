@@ -1,3 +1,4 @@
+import { isProspect } from "@/lib/plans";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
@@ -31,7 +32,7 @@ export default function PortalAccessPanel({ residentId, index = "01", showOnboar
       supabase.from("resident_users").select("id, resident_id, user_id, email, accepted_at"),
       showOnboarding ? supabase.from("resident_onboarding_steps").select("resident_id, status") : Promise.resolve({ data: [] }),
     ]);
-    setClients(((r.data as (Res & { archived_at: string | null })[]) ?? []).filter((x) => !x.archived_at));
+    setClients(((r.data as (Res & { archived_at: string | null })[]) ?? []).filter((x) => !x.archived_at && (residentId || !isProspect(x as { status?: string | null }))));
     setLogins((l.data as Login[]) ?? []);
     setSteps((s.data as Step[]) ?? []);
   };

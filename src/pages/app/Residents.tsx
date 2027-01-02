@@ -14,6 +14,7 @@ import { logoUrls, initials } from "@/lib/logo";
 import { ChevronRight, LayoutGrid, Rows3, CalendarClock, Camera, Clapperboard, UserRound, Wallet } from "lucide-react";
 import { clientTone } from "@/lib/contractLifecycle";
 import ClientLifecycleSwitch from "@/components/residents/ClientLifecycleSwitch";
+import { isProspect, NOT_SIGNED } from "@/lib/plans";
 import AddResidentDialog from "@/components/residents/AddResidentDialog";
 
 export type ResidentRecord = {
@@ -125,6 +126,7 @@ export default function ResidentsHub() {
         if (!showArchived && r.archived_at) return false;
         if (showArchived && !r.archived_at) return false;
         if (!showArchived && status === "__onboarding") { if (r.status !== "Onboarding" && r.onboarding_status !== "in_progress") return false; }
+        else if (!showArchived && status === "all" && isProspect(r) && !q.trim()) return false;
         else if (!showArchived && status !== "all" && (r.status ?? "") !== status) return false;
         if (!q.trim()) return true;
         return `${r.name} ${r.territory ?? ""} ${r.email ?? ""}`.toLowerCase().includes(q.trim().toLowerCase());
@@ -133,6 +135,7 @@ export default function ResidentsHub() {
   );
 
   const mine = (r: ResidentRecord) => r.contact_user_id === userId || r.handler_user_id === userId;
+  const prospects = rows.filter((r) => !r.archived_at && isProspect(r)).length, signed = rows.filter((r) => !isProspect(r)).length;
   const activeCount = rows.filter((r) => !r.archived_at && r.status === "Active").length;
 
   const tabs = [
@@ -147,7 +150,7 @@ export default function ResidentsHub() {
       <PageHeader
         eyebrow="Clients"
         title="Residents."
-        lede={`${activeCount} active ${activeCount === 1 ? "client" : "clients"}, ${rows.length} in total. Open one for the full record.`}
+        lede={`${activeCount} active ${activeCount === 1 ? "client" : "clients"}, ${signed} in total${prospects ? `, and ${prospects} not signed yet` : ""}. Open one for the full record.`}
         actions={has("admin", "founder", "managing_director", "operations_manager", "communications", "client_relations") ? <AddResidentDialog /> : undefined}
       />
 
@@ -186,6 +189,7 @@ export default function ResidentsHub() {
               />
             )}
             <button type="button" onClick={() => { setShowArchived(false); setStatus(status === "__onboarding" ? "all" : "__onboarding"); }} aria-pressed={status === "__onboarding" && !showArchived} className={`tab-btn focus-ring ${status === "__onboarding" && !showArchived ? "!border-signal bg-signal/5" : ""}`}>Being onboarded</button>
+            {prospects > 0 && <button type="button" onClick={() => { setShowArchived(false); setStatus(status === NOT_SIGNED ? "all" : NOT_SIGNED); }} aria-pressed={status === NOT_SIGNED && !showArchived} className={`tab-btn focus-ring ${status === NOT_SIGNED && !showArchived ? "!border-signal bg-signal/5" : ""}`}>{NOT_SIGNED}</button>}
             <button type="button" onClick={() => setShowArchived((v) => !v)} aria-pressed={showArchived} className={`tab-btn focus-ring ${showArchived ? "!border-signal bg-signal/5" : ""}`}>Archived</button>
             <button type="button" onClick={() => setView(view === "cards" ? "list" : "cards")} className="tab-btn focus-ring ml-auto max-md:!hidden">{view === "cards" ? <Rows3 className="h-4 w-4" aria-hidden /> : <LayoutGrid className="h-4 w-4" aria-hidden />}{view === "cards" ? "See a list" : "See cards"}</button>
           </FilterBar>

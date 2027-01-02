@@ -99,6 +99,16 @@ const GUIDES: Record<string, HelpGuide> = {
       "Move work forward through the stages; approved items lock their core details.",
     ],
   },
+  "/app/plans": {
+    title: "Plans and boards",
+    what: "Every vision board and content plan, with the period it covers and all its versions.",
+    steps: [
+      "Press New plan or board. The client may not have signed yet.",
+      "Choose the period and how many videos, posts and stories you want each month.",
+      "Upload the file. When it changes, add a new version. The old ones stay.",
+      "Press Add ideas to turn the plan into posts, and Set shoot days to put the filming in the calendar.",
+    ],
+  },
   "/app/shoots": {
     title: "Shoot days",
     what: "Plan the day, send the brief, run the shoot and report on it.",

@@ -3,6 +3,22 @@ export type Release = { version: string; date: string; title: string; notes: str
 
 export const RELEASES: Release[] = [
   {
+    version: "3.7.0",
+    date: "2027-01-02",
+    title: "A home for vision boards and content plans",
+    notes: [
+      "Plans and boards is a new page under Content. Each one shows its client, its period and its version.",
+      "Every version is kept. Open an old one any time, and see who added it and what changed.",
+      "Mark when it was sent, what the client asked for and which version they approved.",
+      "Plan for a client who has not signed yet. They stay out of invoices and the active clients.",
+      "Press They signed and everything you planned stays with them.",
+      "Paste ideas from the plan, one on each line, and they become posts.",
+      "Set many shoot days at once. The calendar shows holidays, days kept free and who else is filmed.",
+      "See how many videos, posts, stories and shoot days are in, against what was planned.",
+      "You are told when a client with a running plan has no vision board for next month.",
+    ],
+  },
+  {
     version: "3.6.1",
     date: "2027-01-02",
     title: "Faster alerts, and work that opens",

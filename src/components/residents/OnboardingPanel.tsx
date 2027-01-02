@@ -1,3 +1,4 @@
+import { isProspect } from "@/lib/plans";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
@@ -151,7 +152,7 @@ export function OnboardingBoard() {
         db.from("residents").select("id, name, status, archived_at").order("name"),
       ]);
       setSteps(s.data ?? []);
-      setResidents(((r.data ?? []) as { archived_at: string | null }[]).filter((x) => !x.archived_at) as typeof residents);
+      setResidents(((r.data ?? []) as { archived_at: string | null; status?: string | null }[]).filter((x) => !x.archived_at && !isProspect(x)) as typeof residents);
     })();
   }, [open]);
 

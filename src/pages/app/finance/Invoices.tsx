@@ -103,7 +103,7 @@ export default function Invoices() {
     const [inv, ln, rs, wl, rc] = await Promise.all([
       supabase.from("invoices").select("*").order("issue_date", { ascending: false }),
       supabase.from("invoice_lines").select("*").order("sort"),
-      supabase.from("residents").select("id, name").order("display_order"),
+      supabase.from("residents").select("id, name").neq("status", "Not signed yet").order("display_order"),
       supabase.from("wallets").select("id, name, active, sort").eq("active", true).order("sort"),
       supabase.from("resident_contracts").select("id, title, resident_id, value_ugx, monthly_retainer_ugx, status"),
     ]);

@@ -37,14 +37,17 @@ export default function ContentPipeline() {
     return { item, owner: s.ownerName(item), status: statusOf(item, a), move, mine: isMine(item, a, s.meFor(item)), late: lateDays(item, s.today), due: stepDue(item, a.crew), day: postDay(item), team: [...a.crew.map((c) => s.person(c.user_id)), handler], next: move.role === "nobody" ? move.what : `With ${who.length ? who.slice(0, 2).join(" and ") : ROLE[move.role]}`, ids: [...a.crew.map((c) => c.user_id), a.handler].filter(Boolean) as string[] };
   }), [s.items, s.around, s.meFor, s.people, s.ownerName, s.today]); // eslint-disable-line react-hooks/exhaustive-deps
   const words = q.trim().toLowerCase();
+  /* Ideas for clients who have not signed stay out of the day-to-day board until you choose that client. */
+  const early = useMemo(() => new Set(s.clients.filter((c) => c.prospect).map((c) => c.id)), [s.clients]);
   const seen = useMemo(() => lines.filter((l) => {
     const i = l.item;
     if (words && !`${refCode(i.ref_no)} ${i.title} ${i.notes ?? ""} ${l.owner}`.toLowerCase().includes(words)) return false;
+    if (owner === "all" && early.has(i.resident_id ?? "")) return false;
     if (owner !== "all" && owner !== (i.resident_id ? `r:${i.resident_id}` : i.project_id ? `p:${i.project_id}` : "none")) return false;
     if (person !== "all" && !l.ids.includes(person)) return false;
     if (type !== "all" && i.content_type !== type) return false;
     return !late || l.late > 0;
-  }), [lines, words, owner, person, type, late]);
+  }), [lines, words, owner, person, type, late, early]);
   const going = seen.filter((l) => !stopped(l.item)), off = seen.filter((l) => stopped(l.item)), mine = going.filter((l) => l.mine);
   const order = (a: Line, b: Line) => Number(a.item.stage === "Archived") - Number(b.item.stage === "Archived") || Number(b.mine) - Number(a.mine) || b.late - a.late || (a.item.posted_at && b.item.posted_at ? b.item.posted_at.localeCompare(a.item.posted_at) : (a.day ?? "9").localeCompare(b.day ?? "9")) || b.item.ref_no - a.item.ref_no;
   const by = (k: Step) => going.filter((l) => STEPS[stepIndex(l.item.stage)]?.key === k).sort(order);
@@ -70,12 +73,12 @@ export default function ContentPipeline() {
         <FilterBar className="mb-0">
           <SearchInput value={q} onChange={setQ} placeholder="Search by name, client or number" />
           <MoreFilters inUse={inUse}>
-            <SelectFilter label="Client" value={owner} onChange={setOwner} options={[{ value: "all", label: "Every client" }, ...s.clients.map((c) => ({ value: `r:${c.id}`, label: c.name })), ...s.projects.map((p) => ({ value: `p:${p.id}`, label: `${p.title}, project` })), { value: "none", label: "No client yet" }]} />
+            <SelectFilter label="Client" value={owner} onChange={setOwner} options={[{ value: "all", label: "Every client" }, ...s.clients.map((c) => ({ value: `r:${c.id}`, label: c.prospect ? `${c.name} (not signed yet)` : c.name })), ...s.projects.map((p) => ({ value: `p:${p.id}`, label: `${p.title}, project` })), { value: "none", label: "No client yet" }]} />
             <SelectFilter label="Person" value={person} onChange={setPerson} options={[{ value: "all", label: "Everyone" }, ...s.staff.map((p) => ({ value: p.id, label: p.name }))]} />
             {(lateN > 0 || late) && <button type="button" aria-pressed={late} onClick={() => setLate((v) => !v)} className={cn("tab-btn focus-ring", late ? "hero-ink" : "text-signal")}>Late {lateN}</button>}
           </MoreFilters>
         </FilterBar>
-        <div className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 py-0.5 md:mx-0 md:px-0" role="group" aria-label="Type">{[["all", "Every type"], ...kinds.map((t) => [t, typeShort(t)])].map(([k, l]) => <button key={k} type="button" aria-pressed={type === k} onClick={() => setType(k)} className={cn("tab-btn focus-ring shrink-0", type === k && "hero-ink")}>{l}{k !== "all" && <span className="num font-semibold">{lines.filter((x) => x.item.content_type === k && !stopped(x.item)).length}</span>}</button>)}</div>
+        <div className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 py-0.5 md:mx-0 md:px-0" role="group" aria-label="Type">{[["all", "Every type"], ...kinds.map((t) => [t, typeShort(t)])].map(([k, l]) => <button key={k} type="button" aria-pressed={type === k} onClick={() => setType(k)} className={cn("tab-btn focus-ring shrink-0", type === k && "hero-ink")}>{l}{k !== "all" && <span className="num font-semibold">{lines.filter((x) => x.item.content_type === k && !stopped(x.item) && (owner !== "all" || !early.has(x.item.resident_id ?? ""))).length}</span>}</button>)}</div>
       </div>
 
       {!s.ready ? (s.error ? <Empty>This could not load. Check your internet.</Empty> : <div className="grid gap-3" aria-busy="true">{[0, 1, 2].map((i) => <div key={i} className="surface h-24 animate-pulse" />)}</div>)

@@ -1,3 +1,7 @@
+import { ClientPlans } from "@/pages/app/Plans";
+import SignedButton from "@/components/residents/SignedButton";
+import { useCanPlan } from "@/hooks/usePlans";
+import { isProspect } from "@/lib/plans";
 import { showStored } from "@/lib/files";
 import { readable } from "@/lib/heic";
 import { Who } from "@/components/people/Who";
@@ -66,7 +70,7 @@ type Contract = {
 };
 type OnboardingStep = { id: string; step_key: string; title: string; department: string; owner_user_id: string | null; status: string; due_on: string | null; note: string | null };
 
-const RECORD_TABS = ["overview", "content calendar", "client view", "reports", "brand files", "onboarding", "content", "shoot days", "money", "contracts", "relations", "notes"] as const;
+const RECORD_TABS = ["overview", "plans", "content calendar", "client view", "reports", "brand files", "onboarding", "content", "shoot days", "money", "contracts", "relations", "notes"] as const;
 type RecordTab = (typeof RECORD_TABS)[number];
 
 const LIVE_STAGES = ["Idea", "Approved", "Crewed", "Scheduled", "Shooting", "Editing", "Review", "Handover"];
@@ -82,6 +86,7 @@ export default function ResidentRecordPage() {
   const isAdmin = has("admin");
   const hasSiteRole = has("site_editor");
 
+  const canPlan = useCanPlan();
   const [loading, setLoading] = useState(true);
   const [query, setQuery] = useSearchParams();
   const tab = RECORD_TABS.find((t) => t === query.get("tab")?.replace("-", " ")) ?? "overview";
@@ -262,14 +267,14 @@ export default function ResidentRecordPage() {
           <PageHeader
             eyebrow={resident.territory ?? "Resident"}
             title={`${resident.name}.`}
-            lede={`With us since ${resident.since ?? "we started"}, ${items.length} pieces of content, ${active.length ? "contract active" : "no active contract"}.`}
+            lede={isProspect(resident) ? `Not signed yet, ${items.length} ${items.length === 1 ? "idea" : "ideas"} planned.` : `With us since ${resident.since ?? "we started"}, ${items.length} pieces of content, ${active.length ? "contract active" : "no active contract"}.`}
             className="max-md:hidden"
           />
           <ShellName name={resident.name} />
           <section aria-label="Client" className="hero-ink mb-3 p-5 md:hidden">
             <div className="flex items-center gap-3.5">
               <span className="grid h-14 w-14 shrink-0 place-items-center overflow-hidden rounded-lg bg-white text-lg font-extrabold text-[#17171b]">{logo ? <img src={logo} alt="" className="h-full w-full object-contain" /> : initials(resident.name)}</span>
-              <div className="min-w-0"><h2 className="text-xl font-extrabold leading-tight tracking-tight">{resident.name}</h2><p className="text-sm">{[resident.status, resident.since ? `with us since ${resident.since}` : null].filter(Boolean).join(", ")}</p></div>
+              <div className="min-w-0"><h2 className="text-xl font-extrabold leading-tight tracking-tight">{resident.name}</h2><p className="text-sm">{[resident.status, resident.since && !isProspect(resident) ? `with us since ${resident.since}` : null].filter(Boolean).join(", ")}</p></div>
             </div>
             <dl className="mt-4 grid grid-cols-2 gap-3">
               {[["Handler", <Who key="h" id={resident.handler_user_id} name={nameOf(resident.handler_user_id)} />], ["Contact person", <Who key="c" id={resident.contact_user_id} name={nameOf(resident.contact_user_id)} />], ["Contract", active.length ? "Active" : "None active"], ["Portal", resident.user_id ? "Signed up" : "Not signed up"]].map(([k, v]) => <div key={String(k)} className="min-w-0"><dt className="text-sm opacity-80">{k}</dt><dd className="break-words text-base font-bold leading-snug">{v}</dd></div>)}
@@ -319,13 +324,13 @@ export default function ResidentRecordPage() {
                 <MessageCircle className="h-4 w-4" /> Chat
               </Button>
             )}
-            <ActivateClientButton residentId={resident.id} status={resident.status} onDone={load} />
+            {isProspect(resident) ? <SignedButton id={resident.id} name={resident.name} onDone={load} /> : <ActivateClientButton residentId={resident.id} status={resident.status} onDone={load} />}
             <ResidentActions resident={resident} members={members} canInvoices={invoices.length > 0} hasSigned={contracts.some((c) => c.status === "signed" || c.status === "active")} onChanged={load} />
           </div>
 
 
           <div className="no-scrollbar mb-6 flex max-w-full gap-2 overflow-x-auto p-0.5" role="tablist">
-            {RECORD_TABS.map((t) => (
+            {RECORD_TABS.filter((t) => t !== "plans" || canPlan).map((t) => (
               <button
                 key={t}
                 role="tab"
@@ -337,6 +342,7 @@ export default function ResidentRecordPage() {
               </button>
             ))}
           </div>
+          {tab === "plans" && canPlan && <ClientPlans id={id} />}
           {tab === "overview" && (
             <>
           <SectionHeading index="00" title="Overview" className="max-md:hidden" />

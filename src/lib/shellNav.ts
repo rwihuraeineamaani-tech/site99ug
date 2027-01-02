@@ -35,7 +35,7 @@ const PLACE: [string, string[]][] = [
   ["My day", ["/app", "/app/todo", "/app/calendar", "/app/chat", "/app/approvals"]],
   ["Clients", ["/app/residents", "/app/website-requests", "/app/relations*"]],
   ["Team space", ["/app/work", "/app/briefs", "/app/announcements", "/app/kpi", "/app/kpi/desk", "/app/sops", "/app/settings", "/app/whats-new"]],
-  ["Content", ["/app/content", "/app/videos", "/app/shoots", "/app/equipment"]],
+  ["Content", ["/app/plans", "/app/content", "/app/videos", "/app/shoots", "/app/equipment"]],
   ["Strategy", ["/app/strategy*"]],
   ["Sales", ["/app/sales*"]],
   ["Talent and campaigns", ["/app/talent*"]],
@@ -149,6 +149,7 @@ const DO = {
   post: { to: "/app/videos?show=ready", label: "Post content", hint: "Everything ready to go out" },
   todo: { to: "/app/todo?new=1", label: "New to-do", hint: "With a reminder" },
   idea: { to: "/app/content?new=1", label: "New content", hint: "Video, poster, carousel, photos" },
+  plan: { to: "/app/plans?new=1", label: "New plan or board", hint: "Vision board or content plan" },
   shoot: { to: "/app/shoots", label: "Run a shoot day", hint: "Tick shots, log spending" },
   ask: { to: "/app/finance/requests?new=1", label: "Ask for money", hint: "A founder approves" },
   log: { to: "/app/finance/cashbook?new=1", label: "Log an entry", hint: "Money in or out" },
@@ -165,14 +166,14 @@ const DO = {
 } satisfies Record<string, CreateChoice>;
 type Do = keyof typeof DO;
 const DO_BY_ROLE: { roles: string[]; first: Do[] }[] = [
-  { roles: ["founder", "managing_director"], first: ["approveVideos", "approveMoney", "upload", "post", "todo", "idea", "shoot", "ask"] },
+  { roles: ["founder", "managing_director"], first: ["approveVideos", "approveMoney", "upload", "post", "todo", "idea", "shoot", "plan", "ask"] },
   { roles: ["operations_manager"], first: ["upload", "todo", "post", "idea", "shoot", "assign", "ask"] },
   { roles: ["finance_ops"], first: ["log", "pay", "todo", "receipt", "invoice", "ask"] },
-  { roles: ["sales_head"], first: ["leads", "deal", "todo", "contract", "ask", "calendar"] },
-  { roles: ["strategist"], first: ["strategy", "idea", "todo", "calendar", "ask"] },
+  { roles: ["sales_head"], first: ["leads", "deal", "plan", "todo", "contract", "ask", "calendar"] },
+  { roles: ["strategist"], first: ["strategy", "plan", "idea", "todo", "calendar", "ask"] },
   { roles: ["talent_director"], first: ["booking", "todo", "idea", "calendar", "ask"] },
   { roles: ["communications", "client_relations"], first: ["upload", "post", "todo", "idea", "shoot", "ask"] },
-  { roles: ["creative_director", "creative", "designer", "talent"], first: ["upload", "idea", "todo", "shoot", "ask"] },
+  { roles: ["creative_director", "creative", "designer", "talent"], first: ["upload", "idea", "plan", "todo", "shoot", "ask"] },
   { roles: ["legal"], first: ["contract", "todo", "calendar", "ask"] },
   { roles: ["admin"], first: ["approveVideos", "approveMoney", "upload", "post", "todo", "idea", "shoot", "ask"] },
 ];

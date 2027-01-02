@@ -28,7 +28,8 @@ export type Place = "now" | "week" | "later" | "plan" | "past";
 /** Where a day sits in the list. A day whose date has gone by without being wrapped stays on top. */
 export function placeOf(d: ShootDay, today: string): Place {
   if (closed(d)) return "past";
-  if (d.status === "draft") return "plan";
+  /* Months of planned days would bury what needs work now, so far ones wait under Later. */
+  if (d.status === "draft") return d.shoot_date && gap(today, d.shoot_date) > 21 ? "later" : "plan";
   if (d.status === "shooting" || !d.shoot_date || d.shoot_date <= today) return "now";
   return gap(today, d.shoot_date) <= 7 ? "week" : "later";
 }

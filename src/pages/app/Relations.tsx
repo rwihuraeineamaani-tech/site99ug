@@ -1,3 +1,4 @@
+import { isProspect } from "@/lib/plans";
 import { Who } from "@/components/people/Who";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
@@ -46,7 +47,7 @@ export default function RelationsPage() {
         db.from("client_feedback").select("resident_id, rating, kind"),
       ]);
       setMembers((m.data as Member[]) ?? []);
-      setResidents(((r.data as Res[]) ?? []).filter((x) => !x.archived_at));
+      setResidents(((r.data as Res[]) ?? []).filter((x) => !x.archived_at && !isProspect(x as { status?: string | null })));
       setContracts((c.data as Contract[]) ?? []);
       const overdue: Record<string, number> = {};
       ((f.data as { resident_id: string }[]) ?? []).forEach((x) => (overdue[x.resident_id] = (overdue[x.resident_id] ?? 0) + 1));

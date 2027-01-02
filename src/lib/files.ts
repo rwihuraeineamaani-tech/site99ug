@@ -14,7 +14,7 @@ export const sizeName = (n: number) => (n < 1e6 ? `${Math.max(1, Math.round(n / 
 export const MAX_FILE = 25 * 1024 * 1024, MAX_FILES = 10;
 const RISKY = /\.(exe|msi|bat|cmd|com|scr|ps1|vbs|js|mjs|jar|apk|dmg|pkg|sh|html?|svg|xhtml|lnk|reg)$/i;
 /** Why a file cannot be shared, or null when it can. */
-export const fileProblem = (f: { name: string; size: number }): string | null => (!f.size ? `${f.name} is empty.` : RISKY.test(f.name) ? `${f.name} is a program or web file, so it cannot be shared here.` : f.size > MAX_FILE ? `${f.name} is ${sizeName(f.size)}. The most is 25 MB.` : null);
+export const fileProblem = (f: { name: string; size: number }, max = MAX_FILE): string | null => (!f.size ? `${f.name} is empty.` : RISKY.test(f.name) ? `${f.name} is a program or web file, so it cannot be shared here.` : f.size > max ? `${f.name} is ${sizeName(f.size)}. The most is ${Math.round(max / 1048576)} MB.` : null);
 export const cleanName = (n: string) => n.normalize("NFKD").replace(/[^\w.-]+/g, "-").replace(/-+/g, "-").replace(/^[-.]+/, "").slice(-90) || "file";
 
 export type ViewDoc = { title: string; filename: string; load: () => Promise<Blob> };

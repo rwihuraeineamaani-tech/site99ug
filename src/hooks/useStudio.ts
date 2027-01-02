@@ -15,7 +15,7 @@ export type Item = Piece & {
   posted_links: string[]; posted_slots: Record<string, { url: string; windows: string[] }> | null; posted_from: string | null; metrics: Record<string, unknown> | null;
   client_review_note: string | null; client_reviewed_at: string | null; cancelled_reason: string | null; spontaneous?: boolean; lead: string | null; shooter: string | null; editor: string | null;
 };
-export type Client = { id: string; name: string; handler_user_id: string | null; contact_user_id: string | null; approves: boolean };
+export type Client = { id: string; name: string; handler_user_id: string | null; contact_user_id: string | null; approves: boolean; /** We plan for them, but they have not signed. */ prospect?: boolean };
 export type Project = { id: string; title: string; client: string };
 export type Person = { id: string; name: string; title: string | null; photo: string | null };
 export type ShootLink = { content_id: string; day_id: string; date: string | null; status: string; call: string | null; place: string | null; outcome: string };
@@ -26,7 +26,7 @@ async function load() {
   const [items, options, gates, projects, team, crew, videos, shoots, accounts, staff] = await Promise.all([
     supabase.from("content_items").select("*").order("planned_at", { ascending: true, nullsFirst: false }).limit(1000),
     supabase.rpc("resident_options"),
-    supabase.from("residents").select("id, client_approves_content"),
+    supabase.from("residents").select("id, client_approves_content, status"),
     supabase.from("projects").select("id, title, client").order("display_order"),
     supabase.from("team_members").select("user_id, display_name, email, title, avatar_url"),
     supabase.from("content_crew").select("*").order("sort").limit(4000),
@@ -43,6 +43,7 @@ async function load() {
   const perVideo = new Map<string, number>();
   ((open.data as { video_id: string }[]) ?? []).forEach((c) => perVideo.set(c.video_id, (perVideo.get(c.video_id) ?? 0) + 1));
   const gate = new Map(((gates.data as { id: string; client_approves_content: boolean | null }[]) ?? []).map((r) => [r.id, !!r.client_approves_content]));
+  const early = new Set(((gates.data as { id: string; status: string | null }[]) ?? []).filter((r) => r.status === "Not signed yet").map((r) => r.id));
   const byItem: Record<string, CrewRow[]> = {};
   ((crew.data as CrewRow[]) ?? []).forEach((c) => { (byItem[c.content_id] ??= []).push(c); });
   const shoot: Record<string, ShootLink> = {};
@@ -52,7 +53,7 @@ async function load() {
   ((accounts.data as { resident_id: string; platform: string; active: boolean }[]) ?? []).filter((a) => a.active).forEach((a) => { const l = (apps[a.resident_id] ??= []); if (!l.includes(a.platform)) l.push(a.platform); });
   return {
     items: ((items.data as unknown as Item[]) ?? []).map((i) => ({ ...i, platforms: i.platforms ?? [], posted_links: i.posted_links ?? [] })),
-    clients: ((options.data as unknown as Omit<Client, "approves">[]) ?? []).map((r) => ({ ...r, approves: gate.get(r.id) ?? false })) as Client[],
+    clients: ((options.data as unknown as Omit<Client, "approves">[]) ?? []).map((r) => ({ ...r, approves: gate.get(r.id) ?? false, prospect: early.has(r.id) })) as Client[],
     projects: (projects.data as Project[]) ?? [],
     people: members.map((m): Person => ({ id: m.user_id, name: m.display_name?.trim() || m.email.split("@")[0], title: m.title, photo: m.avatar_url ? photos.get(m.avatar_url) ?? null : null })).sort((a, b) => a.name.localeCompare(b.name)),
     crew: byItem, shoot, apps, staff: Object.fromEntries(staff.map((x) => [x.user_id, x.phone_on])) as Record<string, boolean>,

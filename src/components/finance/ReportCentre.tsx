@@ -50,7 +50,7 @@ export default function ReportCentre({ report }: { report: ReportKey }) {
     const [a, e, i, c] = await Promise.all([loadAccounts(),
       everyRow<Entry>((x, y) => supabase.from("cashbook_entries").select("id, wallet_id, direction, amount_ugx, entry_date, category, counterparty_name, doc_number, note, resident_id, transfer_group_id, invoice_id, reverses_id").order("entry_date").order("id").range(x, y)),
       everyRow<Invoice>((x, y) => supabase.from("invoices").select("id, party_name, number, total_ugx, amount_paid_ugx, due_date, issue_date, status, direction, resident_id").order("id").range(x, y)),
-      supabase.from("residents").select("id, name").order("name")]);
+      supabase.from("residents").select("id, name").neq("status", "Not signed yet").order("name")]);
     setAccounts(a); setEntries(e); setInvoices(i); setClients((c.data as { id: string; name: string }[]) ?? []); setReady(true);
   }, []);
   useEffect(() => { load().catch((e) => { toast.error((e as Error).message); setReady(true); }); }, [load]);
